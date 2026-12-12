@@ -8,6 +8,7 @@ use App\Concerns\ProfileValidationRules;
 use App\Models\TeamInvitation;
 use App\Models\User;
 use App\Rules\TeamName;
+use App\Support\Billing\InvoiceService;
 use App\Support\Billing\SubscriptionService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
@@ -27,6 +28,7 @@ class CreateNewUser implements CreatesNewUsers
     public function __construct(
         private readonly CreateTeam $createTeam,
         private readonly SubscriptionService $subscriptions,
+        private readonly InvoiceService $invoices,
     ) {}
 
     /**
@@ -63,6 +65,10 @@ class CreateNewUser implements CreatesNewUsers
     /**
      * Create a tenant and its 30-day Basic trial for a self-service registrant.
      *
+     * The first invoice covers the period after the trial, so the tenant can pay
+     * during the trial; activation then starts at the trial's end, so paying early
+     * never shortens the trial.
+     *
      * @param  array<string, string>  $input
      */
     private function createSelfServiceUser(array $input): User
@@ -70,7 +76,8 @@ class CreateNewUser implements CreatesNewUsers
         return DB::transaction(function () use ($input): User {
             $user = $this->createUser($input);
             $team = $this->createTeam->handle($user, $input['team_name']);
-            $this->subscriptions->startTrial($team, 'basic');
+            $subscription = $this->subscriptions->startTrial($team, 'basic');
+            $this->invoices->issueNext($subscription);
 
             return $user;
         });

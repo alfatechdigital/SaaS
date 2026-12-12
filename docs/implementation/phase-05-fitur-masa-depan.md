@@ -107,7 +107,7 @@ Idiom fitur yang belum ada: katalog/produk, pesanan, keranjang, pembayaran, What
 | Aspek                   | Keterangan                                                                                                                            |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
 | **Status**              | ✅ **Disetujui 2026-09-30** — gelombang 1, **hanya sisi langganan SaaS** (tenant → platform). UI upgrade/downgrade tetap gelombang 2. |
-| **Fondasi siap**        | ✅ Entitlement (Fase 4); ✅ tabel + mesin status (B-2.1); ✅ service + sumber entitlement billing (B-2.2); ✅ invoice + dunning (B-2.3); ✅ driver Midtrans (B-2.4); ✅ webhook terverifikasi (B-2.5); ✅ rekonsiliasi + kuota dasar + gating backend (B-2.6); ✅ add-on + UI "Paket saya" + panel platform (B-2.7); ✅ registrasi self-service + trial Basic + retensi 30 hari (B-2.8) |
+| **Fondasi siap**        | ✅ Entitlement (Fase 4); ✅ tabel + mesin status (B-2.1); ✅ service + sumber entitlement billing (B-2.2); ✅ invoice + dunning (B-2.3); ✅ driver Midtrans (B-2.4); ✅ webhook terverifikasi (B-2.5); ✅ rekonsiliasi + kuota dasar + gating backend (B-2.6); ✅ add-on + UI "Paket saya" + panel platform (B-2.7); ✅ registrasi self-service + trial Basic + retensi 30 hari (B-2.8); ✅ test end-to-end sandbox (B-2.9) |
 | **Sisa pekerjaan**      | Upgrade/downgrade & pembelian add-on mandiri (gelombang 2)                                                                            |
 | **Catatan Indonesia**   | Midtrans/Xendit **bukan** subscription billing penuh — status langganan kemungkinan harus dikelola sendiri (job pengecekan periode)   |
 | **Risiko utama**        | Uang nyata: kesalahan status = kerugian finansial; webhook tidak idempoten; penagihan ganda                                           |
@@ -168,7 +168,7 @@ Keputusan yang perlu diingat:
 
 - **Satu invoice per periode dijamin database.** Unique index `(subscription_id, period_start)` membuat job yang jalan dua kali atau webhook yang dikirim ulang tidak mungkin menagih bulan yang sama dua kali (RSK-02).
 - **Harga dibekukan saat invoice terbit.** `amount` disalin dari config; perubahan harga setelahnya tidak menulis ulang tagihan yang sudah dikirim.
-- **Trial tidak ditagih saat habis.** Trial berakhir → `expired` sesuai diagram §4.5.3; invoice pertama tercatat saat trial dikonversi menjadi berbayar (dan nanti bisa diterbitkan saat onboarding, tugas 30 Nov).
+- **Trial tidak ditagih saat habis.** Trial berakhir → `expired` sesuai diagram §4.5.3. Sejak onboarding self-service (tugas 30 Nov), invoice pertama diterbitkan saat registrasi untuk periode **setelah** trial, sehingga tenant bisa membayar lebih awal; pembayaran tidak memotong trial karena aktivasi dimulai di akhir trial.
 - **Pembayaran terlambat tidak menagih ganda.** Periode baru mulai saat pembayaran, sehingga invoice lama yang sudah terbit untuk periode yang dilewati di-`void`, lalu invoice periode baru dicatat lunas — riwayatnya tetap terlihat.
 - **Pengingat dihitung dari `due_at` (akhir periode), tiga kali, berhenti sendiri.** Progres disimpan di `reminders_sent`, jadi command aman dijalankan berkali-kali sehari dan pengingat terakhir (hari ke-6) selalu jatuh sebelum grace 7 hari habis.
 - **Email dikirim langsung.** Janji §B.4.3 adalah tiga pengingat; pengingat yang hilang karena worker mati akan memutus langganan tanpa pemberitahuan.
@@ -269,6 +269,23 @@ Keputusan yang perlu diingat:
 - **Panel tidak mengubah paket tenant.** Satu-satunya perubahan entitlement dari panel adalah add-on; paket mengikuti langganan supaya transisi status tidak bisa dilompati.
 
 Test: `TenantAddonTest` (satu baris per fitur, revoke mengakhiri tanpa menghapus, add-on kedaluwarsa berhenti berlaku, isolasi tenant), `AddonEntitlementTest` (add-on memberi fitur tanpa mengubah plan, Basic + add-on boleh membuka modul Pro, fitur default tetap), `TenantBillingPageTest` (halaman menampilkan paket/kuota/tagihan, semua anggota boleh membaca, owner membuka link Snap, klik kedua memakai transaksi yang sama, invoice lunas ditolak, anggota tidak boleh membayar, invoice tenant lain 404, driver `none` menolak), `PlatformPlanTest` (otorisasi platform, isi komersial + kontrak, ubah harga + audit, validasi harga), `PlatformTenantBillingTest` (otorisasi, props langganan/fitur/kuota, grant + audit + efek entitlement, fitur yang sudah termasuk ditolak, revoke + audit, daftar grantable mengecualikan fitur paket).
+
+#### B-2.9 Test end-to-end sandbox — ✅ Selesai 2026-12-12 (tugas 01 Des)
+
+| Bagian | Yang dibangun |
+| --- | --- |
+| **Skenario** | `BillingSandboxEndToEndTest` menjalankan empat skenario jadwal: langganan baru, perpanjangan, gagal bayar, dan pembatalan — plus rekonsiliasi untuk webhook yang hilang |
+| **Permukaan nyata** | Registrasi → halaman "Paket saya" → `billing.pay` → webhook Midtrans bertanda tangan → `subscriptions:check-period` → `billing:reconcile` → `tenants:prune-expired`, semuanya lewat route/command asli |
+| **Driver asli** | `MidtransGateway` sungguhan; hanya socket yang di-fake, sehingga host sandbox, Basic auth, payload Snap, dan lookup status tetap dieksekusi seperti di produksi |
+| **Celah yang ditutup** | Invoice pertama kini diterbitkan saat registrasi (periode setelah trial), sehingga tenant trial punya tagihan yang bisa dibayar dan alur "langganan baru" bisa diuji ujung ke ujung |
+
+Urutan yang diuji:
+
+1. **Langganan baru** — registrasi membuat trial Basic 30 hari + invoice periode berikutnya; owner membayar lewat tombol, webhook settlement melunasi invoice, langganan aktif tepat pada periode yang ditagih.
+2. **Perpanjangan** — periode berbayar berakhir → job harian menandai `past_due` dan menerbitkan invoice berikutnya → pembayaran memperpanjang periode tanpa menumpuk invoice.
+3. **Gagal bayar** — webhook `deny` meng-`void` invoice, akses bertahan selama grace 7 hari, lalu langganan `expired` + tenant disuspend; setelah retensi 30 hari tenant dihapus permanen.
+4. **Pembatalan** — pembatalan tidak menghentikan periode berjalan; saat periode tutup langganan `canceled`, tenant disuspend, dan tidak ada invoice perpanjangan.
+5. **Rekonsiliasi** — webhook yang tidak pernah datang diselesaikan dengan menarik status transaksi dari host API sandbox.
 
 ### Item B-3 — WhatsApp Integration ✅ **GELOMBANG 1**
 

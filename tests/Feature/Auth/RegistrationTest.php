@@ -4,6 +4,7 @@ namespace Tests\Feature\Auth;
 
 use App\Enums\SubscriptionStatus;
 use App\Enums\TeamRole;
+use App\Models\Invoice;
 use App\Models\Subscription;
 use App\Models\Team;
 use App\Models\TeamInvitation;
@@ -64,6 +65,11 @@ class RegistrationTest extends TestCase
                 $subscription->current_period_start->addDays(30),
             ),
         );
+
+        $invoice = Invoice::withoutTeamScope()->where('team_id', $team->id)->sole();
+        $this->assertTrue($invoice->isOpen());
+        $this->assertSame(149000, $invoice->amount);
+        $this->assertTrue($invoice->period_start->equalTo($subscription->trial_ends_at));
     }
 
     public function test_registration_screen_includes_team_invitation_context()

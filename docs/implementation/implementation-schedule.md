@@ -165,7 +165,7 @@ gantt
 ### 5.0 Progress Tracker
 
 > Centang tugas yang **sudah selesai & ter-commit**. Sumber kebenaran status tetap commit di `main`.
-> **Status per 30 Nov 2026:** ✅ selesai sampai **30 Nov 2026** — WhatsApp dua arah + hardening, UI koneksi nomor tenant, Basic readiness (F-7), **SaaS billing (1)–(8): tabel + mesin status, subscription service + entitlement billing, invoice + periode + dunning, driver Midtrans, webhook terverifikasi, rekonsiliasi + kuota dasar + gating backend, add-on + UI "Paket saya" + panel platform (F-8), serta registrasi self-service dengan trial Basic + retensi 30 hari (F-9)**. **CHECKPOINT-1 lulus**. Berikutnya **01 Des** (test sandbox).
+> **Status per 01 Des 2026:** ✅ selesai sampai **01 Des 2026** — WhatsApp dua arah + hardening, UI koneksi nomor tenant, Basic readiness (F-7), **SaaS billing (1)–(9): tabel + mesin status, subscription service + entitlement billing, invoice + periode + dunning, driver Midtrans, webhook terverifikasi, rekonsiliasi + kuota dasar + gating backend, add-on + UI "Paket saya" + panel platform (F-8), registrasi self-service dengan trial Basic + retensi 30 hari (F-9), serta test end-to-end sandbox untuk langganan baru, perpanjangan, gagal bayar, dan pembatalan**. **CHECKPOINT-1 lulus**. Berikutnya **02 Des** (hardening).
 
 **Oktober 2026 — Fondasi & Prioritas Urgent**
 
@@ -209,7 +209,7 @@ gantt
 
 **Desember 2026 — Billing, Payment Lite, Freeze**
 
-- [ ] **01 Des** — SaaS billing (9) test sandbox
+- [x] **01 Des** — SaaS billing (9) test sandbox ✅
 - [ ] **02 Des** — SaaS billing (10) hardening
 - [ ] **03 Des** 🚦 — SaaS billing (11) + **Gate Fase 4** — **CHECKPOINT-2**
 - [ ] **07 Des** — Payment Lite (1) invoice tenant
@@ -452,3 +452,4 @@ Sebuah tugas selesai **hanya bila** (master plan §19.2):
 | 2.6.0 | 2026-11-26 | **23 Nov selesai:** SaaS billing (4) — kontrak `PaymentGateway` + DTO/enum status, `MidtransGateway` (Snap create + status lookup, Basic auth, sandbox default), `UnconfiguredPaymentGateway` (`BILLING_DRIVER=none`) yang menolak semua panggilan, `InvoicePayment` (satu link per invoice, disimpan di `payment_token`/`payment_url`), serta binding driver. Detail di [phase-05 B-2.4](phase-05-fitur-masa-depan.md#b24-integrasi-provider-midtrans--selesai-2026-11-26-tugas-23-nov). Suite **571 test / 2426 assertion** hijau | AI agent + Software Architect |
 | 2.7.0 | 2026-11-26 | **24 Nov selesai:** SaaS billing (5) — route `POST /webhooks/midtrans` di luar grup `web`, middleware `VerifyMidtransSignature` (SHA-512 + `hash_equals`, 400/403/503), tabel `payment_events` (unique provider+order+transaction+status) untuk idempotensi, `MidtransWebhookProcessor` (settlement → invoice lunas + aktivasi untuk periode invoice; expire/deny → `void`; nominal beda ditolak; kegagalan → 5xx agar provider retry). Detail di [phase-05 B-2.5](phase-05-fitur-masa-depan.md#b25-webhook-pembayaran-idempoten--terverifikasi--selesai-2026-11-26-tugas-24-nov). Suite **583 test / 2471 assertion** hijau | AI agent + Software Architect |
 | 2.8.0 | 2026-11-30 | **30 Nov selesai:** SaaS billing (8) + onboarding self-service (F-9) — registrasi publik dengan verifikasi email, tenant + trial Basic 30 hari atomik, throttling per email/IP, suspend tenant saat subscription berakhir, dan job retensi harian yang menghapus permanen tenant setelah 30 hari. Notifikasi dunning kini mencatat pengiriman dan memiliki tautan ke halaman billing. Suite **638 test / 2721 assertion** hijau | AI agent + Software Architect |
+| 2.9.0 | 2026-12-12 | **01 Des selesai:** SaaS billing (9) — test end-to-end sandbox menjalankan langganan baru, perpanjangan, gagal bayar, pembatalan, dan rekonsiliasi lewat route/command asli dengan `MidtransGateway` sungguhan (hanya socket di-fake). Celah ditutup: invoice pertama kini diterbitkan saat registrasi untuk periode setelah trial, sehingga tenant trial punya tagihan yang bisa dibayar. Detail di [phase-05 B-2.9](phase-05-fitur-masa-depan.md#b29-test-end-to-end-sandbox--selesai-2026-12-12-tugas-01-des). Suite **643 test / 2775 assertion** hijau | AI agent + Software Architect |
