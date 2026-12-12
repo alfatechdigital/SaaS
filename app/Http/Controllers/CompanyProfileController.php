@@ -4,8 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Concerns\AuthorizesTeamModule;
 use App\Enums\Feature;
+use App\Enums\PublicTemplate;
 use App\Enums\TeamPermission;
 use App\Http\Requests\CompanyProfile\UpdateCompanyProfileRequest;
+use App\Http\Requests\CompanyProfile\UpdatePublicTemplateRequest;
 use App\Http\Resources\CompanyProfileResource;
 use App\Models\CompanyProfile;
 use App\Support\CurrentTeam;
@@ -34,6 +36,15 @@ class CompanyProfileController extends Controller
             'profile' => $profile === null
                 ? null
                 : CompanyProfileResource::make($profile)->resolve(),
+            'template' => $team->publicTemplate()->value,
+            'templates' => array_map(
+                static fn (PublicTemplate $template): array => [
+                    'value' => $template->value,
+                    'label' => $template->label(),
+                    'description' => $template->description(),
+                ],
+                PublicTemplate::available(),
+            ),
         ]);
     }
 
@@ -55,6 +66,28 @@ class CompanyProfileController extends Controller
         Inertia::flash('toast', [
             'type' => 'success',
             'message' => __('Profil perusahaan diperbarui.'),
+        ]);
+
+        return back();
+    }
+
+    /**
+     * Change the public page template.
+     *
+     * The choice is a tenant preference (`teams.settings`), not a domain record:
+     * switching templates changes presentation only and never touches content.
+     */
+    public function updateTemplate(UpdatePublicTemplateRequest $request): RedirectResponse
+    {
+        $team = $request->team();
+
+        $this->authorizeFeature($team, Feature::TemplateSelection);
+
+        $team->setSetting('public_template', $request->validated('template'));
+
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => __('Template halaman publik diperbarui.'),
         ]);
 
         return back();

@@ -84,6 +84,7 @@ Route::prefix('{current_team}')
 
         Route::get('company-profile', [CompanyProfileController::class, 'edit'])->name('company-profile.edit');
         Route::put('company-profile', [CompanyProfileController::class, 'update'])->name('company-profile.update');
+        Route::put('company-profile/template', [CompanyProfileController::class, 'updateTemplate'])->name('company-profile.template');
 
         // CRUD is modal-based, so no create/show/edit pages are needed. See ADR-12.
         Route::resource('projects', ProjectController::class)->except(['create', 'show', 'edit']);

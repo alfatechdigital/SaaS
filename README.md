@@ -263,6 +263,12 @@ Isi landing disimpan di tabel `platform_settings` (key `landing`) dan diedit dar
 - Seeder bersifat **idempoten dan tidak menimpa**: editan operator tetap utuh walau seeder dijalankan ulang.
 - Tanpa baris di database pun halaman tetap tampil, karena default-nya ada di kode (`App\Support\PlatformLanding`).
 
+### Template halaman publik
+
+- Template hanya mengubah **tampilan**; konten profil, layanan, portofolio, dan FAQ tetap sama.
+- Tersedia **Klasik** (default) dan **Modern**; Editorial menyusul.
+- Pilih di **Profil Perusahaan → Template Halaman Publik**. Pilihan disimpan di `teams.settings.public_template` (tanpa migrasi) dan digerbangi entitlement `template_selection` di backend.
+
 ### Dua dashboard yang berbeda
 
 | | Dashboard SaaS | Dashboard tenant |

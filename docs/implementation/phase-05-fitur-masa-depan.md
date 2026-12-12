@@ -591,11 +591,12 @@ Test suite setelah UI: **486 kasus hijau**, `phpstan` 0 error, `pint` bersih, `v
 
 | Aspek                   | Keterangan                                                                                                                                          |
 | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Status**              | 🔄 **04 Des selesai**; template universal 05–06 Des                                                                                                  |
+| **Status**              | 🔄 **04–05 Des selesai**: landing dinamis + login operator + arsitektur template & pemilih; template Editorial 06 Des |
 | **Latar**               | Temuan CHECKPOINT-2: landing masih halaman software house hardcoded, `/p/{slug}` hanya satu tampilan, padahal `template_selection` sudah dijanjikan di Basic |
 | **Keputusan 2026-12-12** (Product Owner) | Konten landing **diedit dari Dashboard SaaS** (bagian terpandu); harga selalu dari katalog paket; **3 template universal** (Klasik, Modern, Editorial) yang boleh dipakai siapa saja; **login operator terpisah** |
 | **04 Des**              | `platform_settings` + `PlatformLanding` + `PlatformLandingSeeder` (idempoten), `HomeController`, editor `/platform/landing` + audit `landing.updated`, landing baru, `/platform/login` + redirect operator |
-| **05–06 Des**           | `teams.settings.public_template` + pemilih template, template Modern & Editorial, QA isolasi/SEO/responsif                                                |
+| **05 Des**              | `teams.settings.public_template` + enum `PublicTemplate`, `Template` picker di CMS profil, halaman publik dipecah menjadi shell + `templates/Klasik.vue` + `templates/Modern.vue`, gating `template_selection` di backend |
+| **06 Des**              | Template Editorial + QA isolasi/SEO/responsif                                                        |
 | **Batas**               | Tanpa custom domain dan page builder bebas (gelombang 2); data tetap profil + portofolio, tanpa migrasi domain baru                                   |
 
 ---

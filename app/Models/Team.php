@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Concerns\GeneratesUniqueTeamSlugs;
 use App\Data\WhatsAppCredentials;
 use App\Enums\Feature;
+use App\Enums\PublicTemplate;
 use App\Enums\TeamRole;
 use App\Support\Entitlements;
 use Carbon\CarbonImmutable;
@@ -370,6 +371,21 @@ class Team extends Model
     public function currentSubscription(): HasOne
     {
         return $this->hasOne(Subscription::class)->whereNull('ended_at');
+    }
+
+    /**
+     * The visual template chosen for the public page, defaulting to Klasik.
+     *
+     * Stored in `teams.settings` (no migration): a template is a preference, not a
+     * domain record, and an unknown or stale value must never break the page.
+     */
+    public function publicTemplate(): PublicTemplate
+    {
+        $value = $this->setting('public_template');
+
+        return is_string($value)
+            ? (PublicTemplate::tryFrom($value) ?? PublicTemplate::Klasik)
+            : PublicTemplate::Klasik;
     }
 
     /**

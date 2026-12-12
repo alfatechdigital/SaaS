@@ -63,6 +63,8 @@ class PublicCompanyProfileController extends Controller
             // Raw head markup Inertia merges in through `serverHead` — the JSON-LD
             // script, which a Vue template cannot express (see resources/js/app.ts).
             'seoHead' => $seo->head(),
+            // Presentation only (tugas 05 Des): the same data, three layouts.
+            'template' => $team->publicTemplate()->value,
         ]);
     }
 }

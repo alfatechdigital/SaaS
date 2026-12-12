@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { Head, useForm, usePage } from '@inertiajs/vue3';
-import { update as companyProfileUpdate } from '@/routes/company-profile';
+import {
+    update as companyProfileUpdate,
+    template as companyProfileTemplate,
+} from '@/routes/company-profile';
 import { companyProfile as publicCompanyProfile } from '@/routes/public';
 import type { CompanyFaq, CompanyProfile, CompanyService } from '@/types';
 
@@ -15,12 +18,16 @@ import type { CompanyFaq, CompanyProfile, CompanyService } from '@/types';
  */
 const props = defineProps<{
     profile: CompanyProfile | null;
+    template: string;
+    templates: { value: string; label: string; description: string }[];
 }>();
 
 const page = usePage();
 const teamSlug = computed(() => page.props.currentTeam?.slug ?? '');
 
 const activeTab = ref<'editor' | 'preview'>('editor');
+
+const templateForm = useForm({ template: props.template });
 
 const form = useForm({
     company_name: props.profile?.companyName ?? '',
@@ -85,6 +92,15 @@ function save(): void {
         preserveScroll: true,
     });
 }
+
+function saveTemplate(): void {
+    templateForm.put(
+        companyProfileTemplate.url({ current_team: teamSlug.value }),
+        {
+            preserveScroll: true,
+        },
+    );
+}
 </script>
 
 <template>
@@ -148,240 +164,308 @@ function save(): void {
         </div>
 
         <!-- Editor -->
-        <form
-            v-if="activeTab === 'editor'"
-            class="space-y-6"
-            @submit.prevent="save"
-        >
+        <div v-if="activeTab === 'editor'" class="space-y-6">
             <div :class="cardClass">
-                <h2
-                    class="flex items-center gap-2 text-sm font-bold tracking-tight text-slate-900 dark:text-slate-100"
-                >
-                    <span
-                        class="material-symbols-outlined text-[20px] text-blue-700 dark:text-blue-400"
-                        >domain</span
-                    >
-                    <span>Identitas &amp; Informasi Utama</span>
-                </h2>
-
-                <div
-                    class="grid grid-cols-1 gap-4 text-xs sm:grid-cols-2 sm:text-sm"
-                >
+                <div class="flex flex-wrap items-start justify-between gap-3">
                     <div>
-                        <label :class="labelClass">Nama Resmi Perusahaan</label>
-                        <input
-                            v-model="form.company_name"
-                            :class="inputClass"
-                        />
-                        <p
-                            v-if="form.errors.company_name"
-                            class="mt-1 text-[11px] text-rose-600"
+                        <h2
+                            class="flex items-center gap-2 text-sm font-bold tracking-tight text-slate-900 dark:text-slate-100"
                         >
-                            {{ form.errors.company_name }}
+                            <span
+                                class="material-symbols-outlined text-[20px] text-blue-700 dark:text-blue-400"
+                                >dashboard_customize</span
+                            >
+                            <span>Template Halaman Publik</span>
+                        </h2>
+                        <p
+                            class="mt-1 text-xs text-slate-500 dark:text-slate-400"
+                        >
+                            Template hanya mengubah tampilan; konten profil dan
+                            portofolio tetap sama.
                         </p>
                     </div>
-
-                    <div>
-                        <label :class="labelClass">Email Resmi</label>
-                        <input
-                            v-model="form.email"
-                            type="email"
-                            :class="inputClass"
-                        />
-                        <p
-                            v-if="form.errors.email"
-                            class="mt-1 text-[11px] text-rose-600"
-                        >
-                            {{ form.errors.email }}
-                        </p>
-                    </div>
-
-                    <div>
-                        <label :class="labelClass"
-                            >Nomor Telepon / WhatsApp</label
-                        >
-                        <input v-model="form.phone" :class="inputClass" />
-                    </div>
-
-                    <div>
-                        <label :class="labelClass">Website URL</label>
-                        <input
-                            v-model="form.social_links.website"
-                            :class="inputClass"
-                        />
-                    </div>
-                </div>
-
-                <div class="text-xs sm:text-sm">
-                    <label :class="labelClass">Alamat Kantor</label>
-                    <input v-model="form.address" :class="inputClass" />
-                </div>
-
-                <div class="text-xs sm:text-sm">
-                    <label :class="labelClass"
-                        >Tentang Kami (About Story)</label
-                    >
-                    <textarea
-                        v-model="form.about"
-                        rows="4"
-                        :class="textareaClass"
-                    />
-                </div>
-            </div>
-
-            <!-- Services -->
-            <div :class="cardClass">
-                <div class="flex items-center justify-between">
-                    <h2
-                        class="flex items-center gap-2 text-sm font-bold tracking-tight text-slate-900 dark:text-slate-100"
-                    >
-                        <span
-                            class="material-symbols-outlined text-[20px] text-blue-700 dark:text-blue-400"
-                        >
-                            design_services
-                        </span>
-                        <span>Layanan Unggulan Software House</span>
-                    </h2>
                     <button
                         type="button"
-                        class="flex items-center gap-1 text-xs font-bold text-blue-700 hover:text-blue-800 dark:text-blue-400"
-                        @click="addService"
+                        :disabled="templateForm.processing"
+                        class="rounded-xl bg-[#1e40af] px-3.5 py-2 text-xs font-bold text-white transition-all hover:bg-blue-700 disabled:opacity-60"
+                        @click="saveTemplate"
                     >
-                        <span class="material-symbols-outlined text-[16px]"
-                            >add</span
-                        >
-                        <span>Tambah Layanan</span>
+                        Simpan template
                     </button>
+                </div>
+
+                <div class="mt-4 grid gap-3 sm:grid-cols-2">
+                    <label
+                        v-for="option in templates"
+                        :key="option.value"
+                        class="cursor-pointer rounded-xl border p-4 transition-all"
+                        :class="
+                            templateForm.template === option.value
+                                ? 'border-blue-600 bg-blue-50/60 ring-2 ring-blue-100 dark:bg-blue-950/30 dark:ring-blue-900'
+                                : 'border-slate-200 hover:border-slate-300 dark:border-slate-700'
+                        "
+                    >
+                        <input
+                            v-model="templateForm.template"
+                            type="radio"
+                            name="public_template"
+                            class="sr-only"
+                            :value="option.value"
+                        />
+                        <p
+                            class="text-sm font-bold text-slate-900 dark:text-slate-100"
+                        >
+                            {{ option.label }}
+                        </p>
+                        <p
+                            class="mt-1 text-xs leading-relaxed text-slate-500 dark:text-slate-400"
+                        >
+                            {{ option.description }}
+                        </p>
+                    </label>
                 </div>
 
                 <p
-                    v-if="form.errors.services"
-                    class="text-[11px] text-rose-600"
+                    v-if="templateForm.errors.template"
+                    class="mt-2 text-[11px] text-rose-600"
                 >
-                    {{ form.errors.services }}
+                    {{ templateForm.errors.template }}
                 </p>
-
-                <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
-                    <div
-                        v-for="(service, index) in form.services"
-                        :key="service.id"
-                        class="space-y-3 rounded-xl border border-slate-200 bg-slate-50/50 p-4 dark:border-slate-700 dark:bg-slate-800/40"
-                    >
-                        <div class="flex items-center justify-between">
-                            <span
-                                class="text-xs font-bold text-slate-700 dark:text-slate-300"
-                            >
-                                Layanan #{{ index + 1 }}
-                            </span>
-                            <button
-                                type="button"
-                                class="p-1 text-rose-500 hover:text-rose-700"
-                                title="Hapus layanan"
-                                @click="removeService(index)"
-                            >
-                                <span
-                                    class="material-symbols-outlined text-[16px]"
-                                    >delete</span
-                                >
-                            </button>
-                        </div>
-                        <input
-                            v-model="service.name"
-                            placeholder="Nama Layanan"
-                            class="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-900 focus:ring-2 focus:ring-blue-600 focus:outline-none sm:text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-                        />
-                        <textarea
-                            v-model="service.desc"
-                            rows="2"
-                            placeholder="Deskripsi ruang lingkup layanan..."
-                            class="w-full rounded-lg border border-slate-200 bg-white p-2.5 text-xs leading-relaxed text-slate-900 focus:ring-2 focus:ring-blue-600 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-                        />
-                    </div>
-                </div>
             </div>
 
-            <!-- FAQ -->
-            <div :class="cardClass">
-                <div class="flex items-center justify-between">
+            <form class="space-y-6" @submit.prevent="save">
+                <div :class="cardClass">
                     <h2
                         class="flex items-center gap-2 text-sm font-bold tracking-tight text-slate-900 dark:text-slate-100"
                     >
                         <span
                             class="material-symbols-outlined text-[20px] text-blue-700 dark:text-blue-400"
-                            >help</span
+                            >domain</span
                         >
-                        <span>Frequently Asked Questions (FAQ)</span>
+                        <span>Identitas &amp; Informasi Utama</span>
                     </h2>
-                    <button
-                        type="button"
-                        class="flex items-center gap-1 text-xs font-bold text-blue-700 hover:text-blue-800 dark:text-blue-400"
-                        @click="addFaq"
-                    >
-                        <span class="material-symbols-outlined text-[16px]"
-                            >add</span
-                        >
-                        <span>Tambah FAQ</span>
-                    </button>
-                </div>
 
-                <div class="space-y-3">
                     <div
-                        v-for="(item, index) in form.faq"
-                        :key="index"
-                        class="space-y-2 rounded-xl border border-slate-200 bg-slate-50/50 p-4 dark:border-slate-700 dark:bg-slate-800/40"
+                        class="grid grid-cols-1 gap-4 text-xs sm:grid-cols-2 sm:text-sm"
                     >
-                        <div class="flex items-center justify-between">
-                            <span
-                                class="text-xs font-bold text-slate-700 dark:text-slate-300"
+                        <div>
+                            <label :class="labelClass"
+                                >Nama Resmi Perusahaan</label
                             >
-                                Pertanyaan #{{ index + 1 }}
-                            </span>
-                            <button
-                                type="button"
-                                class="p-1 text-rose-500 hover:text-rose-700"
-                                title="Hapus FAQ"
-                                @click="removeFaq(index)"
+                            <input
+                                v-model="form.company_name"
+                                :class="inputClass"
+                            />
+                            <p
+                                v-if="form.errors.company_name"
+                                class="mt-1 text-[11px] text-rose-600"
                             >
-                                <span
-                                    class="material-symbols-outlined text-[16px]"
-                                    >delete</span
-                                >
-                            </button>
+                                {{ form.errors.company_name }}
+                            </p>
                         </div>
-                        <input
-                            v-model="item.question"
-                            placeholder="Pertanyaan..."
-                            class="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-900 focus:ring-2 focus:ring-blue-600 focus:outline-none sm:text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-                        />
+
+                        <div>
+                            <label :class="labelClass">Email Resmi</label>
+                            <input
+                                v-model="form.email"
+                                type="email"
+                                :class="inputClass"
+                            />
+                            <p
+                                v-if="form.errors.email"
+                                class="mt-1 text-[11px] text-rose-600"
+                            >
+                                {{ form.errors.email }}
+                            </p>
+                        </div>
+
+                        <div>
+                            <label :class="labelClass"
+                                >Nomor Telepon / WhatsApp</label
+                            >
+                            <input v-model="form.phone" :class="inputClass" />
+                        </div>
+
+                        <div>
+                            <label :class="labelClass">Website URL</label>
+                            <input
+                                v-model="form.social_links.website"
+                                :class="inputClass"
+                            />
+                        </div>
+                    </div>
+
+                    <div class="text-xs sm:text-sm">
+                        <label :class="labelClass">Alamat Kantor</label>
+                        <input v-model="form.address" :class="inputClass" />
+                    </div>
+
+                    <div class="text-xs sm:text-sm">
+                        <label :class="labelClass"
+                            >Tentang Kami (About Story)</label
+                        >
                         <textarea
-                            v-model="item.answer"
-                            rows="2"
-                            placeholder="Jawaban resmi..."
-                            class="w-full rounded-lg border border-slate-200 bg-white p-2.5 text-xs text-slate-900 focus:ring-2 focus:ring-blue-600 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                            v-model="form.about"
+                            rows="4"
+                            :class="textareaClass"
                         />
                     </div>
                 </div>
-            </div>
 
-            <div
-                class="sticky bottom-4 flex items-center justify-end gap-3 rounded-2xl border border-slate-200 bg-white/95 p-4 shadow-lg backdrop-blur-md dark:border-slate-700 dark:bg-slate-900/95"
-            >
-                <button
-                    type="submit"
-                    :disabled="form.processing"
-                    class="flex items-center gap-2 rounded-xl bg-[#1e40af] px-6 py-2.5 text-xs font-bold text-white shadow-sm transition-all hover:bg-blue-700 disabled:opacity-50 sm:text-sm"
-                >
-                    <span class="material-symbols-outlined text-[18px]"
-                        >save</span
+                <!-- Services -->
+                <div :class="cardClass">
+                    <div class="flex items-center justify-between">
+                        <h2
+                            class="flex items-center gap-2 text-sm font-bold tracking-tight text-slate-900 dark:text-slate-100"
+                        >
+                            <span
+                                class="material-symbols-outlined text-[20px] text-blue-700 dark:text-blue-400"
+                            >
+                                design_services
+                            </span>
+                            <span>Layanan Unggulan Software House</span>
+                        </h2>
+                        <button
+                            type="button"
+                            class="flex items-center gap-1 text-xs font-bold text-blue-700 hover:text-blue-800 dark:text-blue-400"
+                            @click="addService"
+                        >
+                            <span class="material-symbols-outlined text-[16px]"
+                                >add</span
+                            >
+                            <span>Tambah Layanan</span>
+                        </button>
+                    </div>
+
+                    <p
+                        v-if="form.errors.services"
+                        class="text-[11px] text-rose-600"
                     >
-                    <span>{{
-                        form.processing
-                            ? 'Menyimpan...'
-                            : 'Simpan Perubahan CMS'
-                    }}</span>
-                </button>
-            </div>
-        </form>
+                        {{ form.errors.services }}
+                    </p>
+
+                    <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+                        <div
+                            v-for="(service, index) in form.services"
+                            :key="service.id"
+                            class="space-y-3 rounded-xl border border-slate-200 bg-slate-50/50 p-4 dark:border-slate-700 dark:bg-slate-800/40"
+                        >
+                            <div class="flex items-center justify-between">
+                                <span
+                                    class="text-xs font-bold text-slate-700 dark:text-slate-300"
+                                >
+                                    Layanan #{{ index + 1 }}
+                                </span>
+                                <button
+                                    type="button"
+                                    class="p-1 text-rose-500 hover:text-rose-700"
+                                    title="Hapus layanan"
+                                    @click="removeService(index)"
+                                >
+                                    <span
+                                        class="material-symbols-outlined text-[16px]"
+                                        >delete</span
+                                    >
+                                </button>
+                            </div>
+                            <input
+                                v-model="service.name"
+                                placeholder="Nama Layanan"
+                                class="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-900 focus:ring-2 focus:ring-blue-600 focus:outline-none sm:text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                            />
+                            <textarea
+                                v-model="service.desc"
+                                rows="2"
+                                placeholder="Deskripsi ruang lingkup layanan..."
+                                class="w-full rounded-lg border border-slate-200 bg-white p-2.5 text-xs leading-relaxed text-slate-900 focus:ring-2 focus:ring-blue-600 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                            />
+                        </div>
+                    </div>
+                </div>
+
+                <!-- FAQ -->
+                <div :class="cardClass">
+                    <div class="flex items-center justify-between">
+                        <h2
+                            class="flex items-center gap-2 text-sm font-bold tracking-tight text-slate-900 dark:text-slate-100"
+                        >
+                            <span
+                                class="material-symbols-outlined text-[20px] text-blue-700 dark:text-blue-400"
+                                >help</span
+                            >
+                            <span>Frequently Asked Questions (FAQ)</span>
+                        </h2>
+                        <button
+                            type="button"
+                            class="flex items-center gap-1 text-xs font-bold text-blue-700 hover:text-blue-800 dark:text-blue-400"
+                            @click="addFaq"
+                        >
+                            <span class="material-symbols-outlined text-[16px]"
+                                >add</span
+                            >
+                            <span>Tambah FAQ</span>
+                        </button>
+                    </div>
+
+                    <div class="space-y-3">
+                        <div
+                            v-for="(item, index) in form.faq"
+                            :key="index"
+                            class="space-y-2 rounded-xl border border-slate-200 bg-slate-50/50 p-4 dark:border-slate-700 dark:bg-slate-800/40"
+                        >
+                            <div class="flex items-center justify-between">
+                                <span
+                                    class="text-xs font-bold text-slate-700 dark:text-slate-300"
+                                >
+                                    Pertanyaan #{{ index + 1 }}
+                                </span>
+                                <button
+                                    type="button"
+                                    class="p-1 text-rose-500 hover:text-rose-700"
+                                    title="Hapus FAQ"
+                                    @click="removeFaq(index)"
+                                >
+                                    <span
+                                        class="material-symbols-outlined text-[16px]"
+                                        >delete</span
+                                    >
+                                </button>
+                            </div>
+                            <input
+                                v-model="item.question"
+                                placeholder="Pertanyaan..."
+                                class="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-900 focus:ring-2 focus:ring-blue-600 focus:outline-none sm:text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                            />
+                            <textarea
+                                v-model="item.answer"
+                                rows="2"
+                                placeholder="Jawaban resmi..."
+                                class="w-full rounded-lg border border-slate-200 bg-white p-2.5 text-xs text-slate-900 focus:ring-2 focus:ring-blue-600 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                            />
+                        </div>
+                    </div>
+                </div>
+
+                <div
+                    class="sticky bottom-4 flex items-center justify-end gap-3 rounded-2xl border border-slate-200 bg-white/95 p-4 shadow-lg backdrop-blur-md dark:border-slate-700 dark:bg-slate-900/95"
+                >
+                    <button
+                        type="submit"
+                        :disabled="form.processing"
+                        class="flex items-center gap-2 rounded-xl bg-[#1e40af] px-6 py-2.5 text-xs font-bold text-white shadow-sm transition-all hover:bg-blue-700 disabled:opacity-50 sm:text-sm"
+                    >
+                        <span class="material-symbols-outlined text-[18px]"
+                            >save</span
+                        >
+                        <span>{{
+                            form.processing
+                                ? 'Menyimpan...'
+                                : 'Simpan Perubahan CMS'
+                        }}</span>
+                    </button>
+                </div>
+            </form>
+        </div>
 
         <!-- Live preview -->
         <div
