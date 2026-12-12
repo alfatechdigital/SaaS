@@ -144,6 +144,7 @@ class SubscriptionServiceTest extends TestCase
         $this->assertSame(SubscriptionStatus::Expired, $subscription->status);
         $this->assertFalse($subscription->grantsAccess());
         $this->assertTrue($expiredAt->equalTo($subscription->ended_at));
+        $this->assertTrue($subscription->team->fresh()->isSuspended());
     }
 
     public function test_a_trial_that_runs_out_expires(): void
@@ -154,6 +155,7 @@ class SubscriptionServiceTest extends TestCase
 
         $this->assertSame(SubscriptionStatus::Expired, $subscription->status);
         $this->assertNotNull($subscription->ended_at);
+        $this->assertTrue($subscription->team->fresh()->isSuspended());
     }
 
     public function test_canceling_a_trial_ends_it_immediately(): void
@@ -167,6 +169,7 @@ class SubscriptionServiceTest extends TestCase
         $this->assertTrue($canceledAt->equalTo($subscription->canceled_at));
         $this->assertTrue($canceledAt->equalTo($subscription->ended_at));
         $this->assertFalse($subscription->grantsAccess());
+        $this->assertTrue($subscription->team->fresh()->isSuspended());
     }
 
     public function test_canceling_a_paid_subscription_keeps_access_until_the_period_ends(): void
@@ -175,6 +178,7 @@ class SubscriptionServiceTest extends TestCase
         $requestedAt = CarbonImmutable::parse('2026-11-20 10:00:00');
 
         $this->service->cancel($subscription, $requestedAt);
+        $subscription->refresh();
 
         $this->assertSame(SubscriptionStatus::Active, $subscription->status);
         $this->assertTrue($requestedAt->equalTo($subscription->canceled_at));
@@ -198,6 +202,7 @@ class SubscriptionServiceTest extends TestCase
         $this->assertSame(SubscriptionStatus::Canceled, $subscription->status);
         $this->assertTrue($closedAt->equalTo($subscription->ended_at));
         $this->assertFalse($subscription->canTransitionTo(SubscriptionStatus::Active));
+        $this->assertTrue($subscription->team->fresh()->isSuspended());
     }
 
     public function test_a_trial_cannot_jump_straight_to_past_due(): void

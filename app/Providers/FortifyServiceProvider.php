@@ -81,22 +81,9 @@ class FortifyServiceProvider extends ServiceProvider
             'status' => $request->session()->get('status'),
         ]));
 
-        // Registration is invitation-only (PDR-06): without a valid pending
-        // invitation the screen is not available at all.
         Fortify::registerView(function (Request $request) {
-            $invitation = $this->teamInvitation($request);
-
-            if (! $invitation) {
-                Inertia::flash('toast', [
-                    'type' => 'error',
-                    'message' => __('Registration is by invitation only.'),
-                ]);
-
-                return to_route('login');
-            }
-
             return Inertia::render('auth/Register', [
-                'teamInvitation' => $invitation,
+                'teamInvitation' => $this->teamInvitation($request),
             ]);
         });
 

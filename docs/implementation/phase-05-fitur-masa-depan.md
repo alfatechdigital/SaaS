@@ -107,8 +107,8 @@ Idiom fitur yang belum ada: katalog/produk, pesanan, keranjang, pembayaran, What
 | Aspek                   | Keterangan                                                                                                                            |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
 | **Status**              | ✅ **Disetujui 2026-09-30** — gelombang 1, **hanya sisi langganan SaaS** (tenant → platform). UI upgrade/downgrade tetap gelombang 2. |
-| **Fondasi siap**        | ✅ Entitlement (Fase 4); ✅ tabel + mesin status (B-2.1); ✅ service + sumber entitlement billing (B-2.2); ✅ invoice + dunning (B-2.3); ✅ driver Midtrans (B-2.4); ✅ webhook terverifikasi (B-2.5); ✅ rekonsiliasi + kuota dasar + gating backend (B-2.6); ✅ add-on + UI "Paket saya" + panel platform (B-2.7) |
-| **Sisa pekerjaan**      | Onboarding self-service + retensi (30 Nov); upgrade/downgrade & pembelian add-on mandiri (gelombang 2)                                  |
+| **Fondasi siap**        | ✅ Entitlement (Fase 4); ✅ tabel + mesin status (B-2.1); ✅ service + sumber entitlement billing (B-2.2); ✅ invoice + dunning (B-2.3); ✅ driver Midtrans (B-2.4); ✅ webhook terverifikasi (B-2.5); ✅ rekonsiliasi + kuota dasar + gating backend (B-2.6); ✅ add-on + UI "Paket saya" + panel platform (B-2.7); ✅ registrasi self-service + trial Basic + retensi 30 hari (B-2.8) |
+| **Sisa pekerjaan**      | Upgrade/downgrade & pembelian add-on mandiri (gelombang 2)                                                                            |
 | **Catatan Indonesia**   | Midtrans/Xendit **bukan** subscription billing penuh — status langganan kemungkinan harus dikelola sendiri (job pengecekan periode)   |
 | **Risiko utama**        | Uang nyata: kesalahan status = kerugian finansial; webhook tidak idempoten; penagihan ganda                                           |
 | **Prasyarat keputusan** | D-05, PDR-05                                                                                                                          |
@@ -533,9 +533,9 @@ Test suite setelah UI: **486 kasus hijau**, `phpstan` 0 error, `pint` bersih, `v
 
 | Aspek                   | Keterangan                                                                                                         |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| **Status**              | ❓ Terbuka (PDR-03, D-10) — saat ini invitation-only                                                               |
-| **Fondasi siap**        | ✅ `CreateTeam` action, alur invitation                                                                            |
-| **Sisa pekerjaan**      | Registrasi publik, pembuatan tenant otomatis, verifikasi email, onboarding wizard, anti-abuse (rate limit/CAPTCHA) |
+| **Status**              | ✅ **Selesai 2026-11-30** — registrasi publik, trial Basic, verifikasi email, throttling, dan retensi 30 hari              |
+| **Fondasi siap**        | ✅ `CreateTeam` action, `SubscriptionService`, alur invitation                                                         |
+| **Sisa pekerjaan**      | —                                                                                                                   |
 | **Risiko utama**        | **Tinggi**: spam tenant, penyalahgunaan, beban moderasi; juga membatalkan aturan "satu user = satu tenant"         |
 | **Prasyarat keputusan** | PDR-03, D-10, D-11                                                                                                 |
 | **Estimasi besar**      | Sedang secara kode, tinggi secara operasional                                                                      |
@@ -708,7 +708,7 @@ Dokumen ini "selesai" bila:
 | B-8 SEO & content tooling lanjutan  | ⚠️ **Gelombang 1 versi dasar**; lanjutan → gelombang 2                           |
 | B-9 Analytics & reporting           | DEFERRED                                                                         |
 | B-10 Quota/usage/add-on             | ⚠️ **Sebagian gelombang 1** (kuota dasar); sisanya DEFERRED                      |
-| B-11 Onboarding self-service        | DEFERRED                                                                         |
+| B-11 Onboarding self-service        | ✅ **Selesai gelombang 1**                                                        |
 | B-12 Object storage & media manager | DEFERRED                                                                         |
 | B-13 Multi-domain/subdomain         | DEFERRED                                                                         |
 

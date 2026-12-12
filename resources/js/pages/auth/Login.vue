@@ -111,20 +111,17 @@ defineProps<{
             </Button>
         </div>
 
-        <!-- Registration is invitation-only (PDR-06), so the sign-up link would
-             send anyone without an invitation straight back here. -->
-        <div
-            v-if="teamInvitation"
-            class="text-muted-foreground text-center text-sm"
-        >
+        <div class="text-muted-foreground text-center text-sm">
             Don't have an account?
             <TextLink
                 :href="
-                    register({
-                        query: {
-                            invitation: teamInvitation?.code,
-                        },
-                    })
+                    teamInvitation
+                        ? register({
+                              query: {
+                                  invitation: teamInvitation.code,
+                              },
+                          })
+                        : register()
                 "
                 :tabindex="5"
                 data-test="register-link"

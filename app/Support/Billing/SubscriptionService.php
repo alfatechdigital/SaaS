@@ -11,6 +11,7 @@ use App\Models\Subscription;
 use App\Models\Team;
 use App\Support\TenantContext;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Every write to a subscription goes through here.
@@ -152,9 +153,15 @@ final class SubscriptionService
     {
         $this->assertCanTransitionTo($subscription, SubscriptionStatus::Expired);
 
-        $subscription->status = SubscriptionStatus::Expired;
-        $subscription->ended_at = $at ?? CarbonImmutable::now();
-        $subscription->save();
+        $endedAt = $at ?? CarbonImmutable::now();
+
+        DB::transaction(function () use ($subscription, $endedAt): void {
+            $subscription->status = SubscriptionStatus::Expired;
+            $subscription->ended_at = $endedAt;
+            $subscription->save();
+
+            $subscription->team->update(['suspended_at' => $endedAt]);
+        });
 
         return $subscription;
     }
@@ -183,11 +190,16 @@ final class SubscriptionService
         $subscription->canceled_at = $requestedAt;
 
         if ($subscription->status === SubscriptionStatus::Trialing) {
-            $subscription->status = SubscriptionStatus::Canceled;
-            $subscription->ended_at = $requestedAt;
-        }
+            DB::transaction(function () use ($subscription, $requestedAt): void {
+                $subscription->status = SubscriptionStatus::Canceled;
+                $subscription->ended_at = $requestedAt;
+                $subscription->save();
 
-        $subscription->save();
+                $subscription->team->update(['suspended_at' => $requestedAt]);
+            });
+        } else {
+            $subscription->save();
+        }
 
         return $subscription;
     }
@@ -204,9 +216,15 @@ final class SubscriptionService
     {
         $this->assertCanTransitionTo($subscription, SubscriptionStatus::Canceled);
 
-        $subscription->status = SubscriptionStatus::Canceled;
-        $subscription->ended_at = $at ?? CarbonImmutable::now();
-        $subscription->save();
+        $endedAt = $at ?? CarbonImmutable::now();
+
+        DB::transaction(function () use ($subscription, $endedAt): void {
+            $subscription->status = SubscriptionStatus::Canceled;
+            $subscription->ended_at = $endedAt;
+            $subscription->save();
+
+            $subscription->team->update(['suspended_at' => $endedAt]);
+        });
 
         return $subscription;
     }

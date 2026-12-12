@@ -2,11 +2,15 @@
 
 namespace Tests\Feature\Auth;
 
+use App\Enums\SubscriptionStatus;
 use App\Enums\TeamRole;
+use App\Models\Subscription;
 use App\Models\Team;
 use App\Models\TeamInvitation;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\RateLimiter;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -14,21 +18,52 @@ class RegistrationTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_the_login_page_does_not_offer_signup_without_an_invitation()
+    public function test_the_login_page_offers_self_service_signup()
     {
-        // PDR-06: registration is invitation-only, so advertising "Sign up" on the
-        // login screen would only bounce people back to the same screen.
         $this->get(route('login'))
             ->assertOk()
-            ->assertDontSee('Sign up');
+            ->assertSee('Sign up');
     }
 
-    public function test_registration_is_unavailable_without_an_invitation()
+    public function test_registration_screen_offers_self_service_signup()
     {
-        // PDR-06: self-service signup is closed.
         $response = $this->get(route('register'));
 
-        $response->assertRedirect(route('login'));
+        $response->assertOk();
+        $response->assertInertia(fn (Assert $page) => $page
+            ->component('auth/Register')
+            ->where('teamInvitation', null),
+        );
+    }
+
+    public function test_self_service_registration_creates_a_user_tenant_and_basic_trial()
+    {
+        $response = $this->post(route('register.store'), [
+            'name' => 'Test User',
+            'email' => 'test@example.com',
+            'password' => 'password',
+            'password_confirmation' => 'password',
+            'team_name' => 'Example Company',
+        ]);
+
+        $this->assertAuthenticated();
+        $response->assertRedirect(route('dashboard'));
+
+        $user = User::where('email', 'test@example.com')->firstOrFail();
+        $team = $user->currentTeam;
+
+        $this->assertNotNull($team);
+        $this->assertSame('Example Company', $team->name);
+        $this->assertSame(1, $user->teams()->count());
+        $this->assertFalse($user->hasVerifiedEmail());
+        $subscription = Subscription::withoutTeamScope()->where('team_id', $team->id)->sole();
+        $this->assertSame(SubscriptionStatus::Trialing, $subscription->status);
+        $this->assertSame('basic', $subscription->plan_code);
+        $this->assertTrue(
+            $subscription->trial_ends_at->equalTo(
+                $subscription->current_period_start->addDays(30),
+            ),
+        );
     }
 
     public function test_registration_screen_includes_team_invitation_context()
@@ -89,7 +124,7 @@ class RegistrationTest extends TestCase
         $this->assertSame(1, Team::query()->count());
     }
 
-    public function test_registration_without_an_invitation_is_rejected()
+    public function test_self_service_registration_requires_a_team_name()
     {
         $response = $this->post(route('register.store'), [
             'name' => 'Test User',
@@ -98,11 +133,37 @@ class RegistrationTest extends TestCase
             'password_confirmation' => 'password',
         ]);
 
-        $response->assertSessionHasErrors('invitation');
+        $response->assertSessionHasErrors('team_name');
 
         $this->assertGuest();
         $this->assertDatabaseMissing('users', ['email' => 'test@example.com']);
         $this->assertDatabaseCount('teams', 0);
+    }
+
+    public function test_registration_is_rate_limited_by_email_and_ip()
+    {
+        RateLimiter::clear('test@example.com|127.0.0.1');
+
+        $payload = [
+            'name' => 'Test User',
+            'email' => 'test@example.com',
+            'password' => 'password',
+            'password_confirmation' => 'password',
+            'team_name' => 'Example Company',
+        ];
+
+        for ($attempt = 1; $attempt <= 6; $attempt++) {
+            Auth::logout();
+            $response = $this->post(route('register.store'), $payload);
+
+            if ($attempt === 6) {
+                $response->assertSessionHasErrors('email');
+                $this->assertStringContainsString(
+                    'Too many registration attempts',
+                    session('errors')->first('email'),
+                );
+            }
+        }
     }
 
     public function test_registration_with_an_expired_invitation_is_rejected()

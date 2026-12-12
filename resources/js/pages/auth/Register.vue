@@ -41,14 +41,26 @@ defineOptions({
         class="flex flex-col gap-6"
     >
         <div class="grid gap-6">
-            <!-- Registration is invitation-only (PDR-06), so the code shown on
-                 this page must travel with the form. -->
             <input
                 v-if="teamInvitation"
                 type="hidden"
                 name="invitation"
                 :value="teamInvitation.code"
             />
+
+            <div v-if="!teamInvitation" class="grid gap-2">
+                <Label for="team_name">Team name</Label>
+                <Input
+                    id="team_name"
+                    type="text"
+                    required
+                    :tabindex="1"
+                    autocomplete="organization"
+                    name="team_name"
+                    placeholder="Your company or organization"
+                />
+                <InputError :message="errors.team_name" />
+            </div>
 
             <div class="grid gap-2">
                 <Label for="name">Name</Label>
@@ -57,7 +69,7 @@ defineOptions({
                     type="text"
                     required
                     autofocus
-                    :tabindex="1"
+                    :tabindex="2"
                     autocomplete="name"
                     name="name"
                     placeholder="Full name"
@@ -71,7 +83,7 @@ defineOptions({
                     id="email"
                     type="email"
                     required
-                    :tabindex="2"
+                    :tabindex="3"
                     autocomplete="email"
                     name="email"
                     placeholder="email@example.com"
@@ -84,7 +96,7 @@ defineOptions({
                 <PasswordInput
                     id="password"
                     required
-                    :tabindex="3"
+                    :tabindex="4"
                     autocomplete="new-password"
                     name="password"
                     placeholder="Password"
@@ -98,7 +110,7 @@ defineOptions({
                 <PasswordInput
                     id="password_confirmation"
                     required
-                    :tabindex="4"
+                    :tabindex="5"
                     autocomplete="new-password"
                     name="password_confirmation"
                     placeholder="Confirm password"
@@ -110,7 +122,7 @@ defineOptions({
             <Button
                 type="submit"
                 class="mt-2 w-full"
-                tabindex="5"
+                tabindex="6"
                 :disabled="processing"
                 data-test="register-user-button"
             >
@@ -132,7 +144,7 @@ defineOptions({
                         : login()
                 "
                 class="underline underline-offset-4"
-                :tabindex="6"
+                :tabindex="7"
                 data-test="team-invitation-login-link"
             >
                 Log in

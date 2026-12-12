@@ -12,8 +12,7 @@ use Illuminate\Notifications\Notification;
  *
  * Sent directly rather than queued: §B.4.3 promises three reminders before the
  * tenant is cut off, and a reminder lost to a dead worker would break that
- * promise silently. There is no billing page to link to yet (UI lands 26 Nov), so
- * the message carries everything the owner needs: number, amount, and deadline.
+ * promise silently.
  */
 class SubscriptionPaymentReminder extends Notification
 {
@@ -41,7 +40,11 @@ class SubscriptionPaymentReminder extends Notification
             ->line(__('Jumlah: Rp:amount', ['amount' => number_format($this->invoice->amount, 0, ',', '.')]))
             ->line(__('Jatuh tempo: :date', ['date' => $this->invoice->due_at->translatedFormat('j F Y')]))
             ->line(__('Akses fitur tetap aktif sampai :date.', ['date' => $graceDeadline->translatedFormat('j F Y')]))
-            ->line(__('Setelah tanggal itu langganan berakhir otomatis dan data disimpan sesuai kebijakan retensi.'));
+            ->line(__('Setelah tanggal itu langganan berakhir otomatis dan data disimpan sesuai kebijakan retensi.'))
+            ->action(
+                __('Lihat tagihan'),
+                route('billing.show', ['current_team' => $this->team->slug]),
+            );
     }
 
     /**

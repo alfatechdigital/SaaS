@@ -64,6 +64,12 @@ final class InvoiceDunning
         $invoice->reminded_at = $now;
         $invoice->save();
 
+        Log::info('Sent a subscription payment reminder.', [
+            'invoice_id' => (int) $invoice->getKey(),
+            'team_id' => (int) $invoice->team_id,
+            'reminders_sent' => (int) $invoice->reminders_sent,
+        ]);
+
         return true;
     }
 }

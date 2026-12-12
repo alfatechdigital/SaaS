@@ -2,26 +2,32 @@
 
 namespace App\Actions\Fortify;
 
+use App\Actions\Teams\CreateTeam;
 use App\Concerns\PasswordValidationRules;
 use App\Concerns\ProfileValidationRules;
 use App\Models\TeamInvitation;
 use App\Models\User;
+use App\Rules\TeamName;
+use App\Support\Billing\SubscriptionService;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Laravel\Fortify\Contracts\CreatesNewUsers;
 
 /**
- * Registration is invitation-only (PDR-06).
- *
- * A user account is therefore only ever created as part of accepting a tenant
- * invitation — so a registrant never receives a tenant of their own. This is
- * what closed the "every signup becomes a tenant" hole (M-4).
+ * Registration is self-service for a new tenant, while an invitation still
+ * lets a new user join an existing tenant.
  */
 class CreateNewUser implements CreatesNewUsers
 {
     use PasswordValidationRules, ProfileValidationRules;
+
+    public function __construct(
+        private readonly CreateTeam $createTeam,
+        private readonly SubscriptionService $subscriptions,
+    ) {}
 
     /**
      * Validate and create a newly registered user.
@@ -30,13 +36,54 @@ class CreateNewUser implements CreatesNewUsers
      */
     public function create(array $input): User
     {
+        $this->ensureRegistrationIsNotLimited($input['email'] ?? '');
+
         Validator::make($input, [
             ...$this->profileRules(),
             'password' => $this->passwordRules(),
-            'invitation' => ['required', 'string'],
+            'invitation' => ['nullable', 'string'],
+            'team_name' => [
+                'required_without:invitation',
+                'nullable',
+                'string',
+                'max:255',
+                new TeamName,
+            ],
         ])->validate();
 
-        $invitation = $this->pendingInvitation($input['invitation']);
+        $invitationCode = $input['invitation'] ?? null;
+
+        if (is_string($invitationCode) && $invitationCode !== '') {
+            return $this->createInvitedUser($input, $invitationCode);
+        }
+
+        return $this->createSelfServiceUser($input);
+    }
+
+    /**
+     * Create a tenant and its 30-day Basic trial for a self-service registrant.
+     *
+     * @param  array<string, string>  $input
+     */
+    private function createSelfServiceUser(array $input): User
+    {
+        return DB::transaction(function () use ($input): User {
+            $user = $this->createUser($input);
+            $team = $this->createTeam->handle($user, $input['team_name']);
+            $this->subscriptions->startTrial($team, 'basic');
+
+            return $user;
+        });
+    }
+
+    /**
+     * Create a user by accepting a pending invitation to an existing tenant.
+     *
+     * @param  array<string, string>  $input
+     */
+    private function createInvitedUser(array $input, string $invitationCode): User
+    {
+        $invitation = $this->pendingInvitation($invitationCode);
 
         if (Str::lower($invitation->email) !== Str::lower($input['email'])) {
             throw ValidationException::withMessages([
@@ -45,11 +92,7 @@ class CreateNewUser implements CreatesNewUsers
         }
 
         return DB::transaction(function () use ($input, $invitation) {
-            $user = User::create([
-                'name' => $input['name'],
-                'email' => $input['email'],
-                'password' => $input['password'],
-            ]);
+            $user = $this->createUser($input);
 
             $invitation->team->memberships()->create([
                 'user_id' => $user->id,
@@ -62,6 +105,34 @@ class CreateNewUser implements CreatesNewUsers
 
             return $user;
         });
+    }
+
+    /**
+     * @param  array<string, string>  $input
+     */
+    private function createUser(array $input): User
+    {
+        return User::create([
+            'name' => $input['name'],
+            'email' => $input['email'],
+            'password' => $input['password'],
+        ]);
+    }
+
+    /**
+     * Limit registration attempts by email and source IP.
+     */
+    private function ensureRegistrationIsNotLimited(string $email): void
+    {
+        $key = Str::lower($email).'|'.request()->ip();
+
+        if (RateLimiter::tooManyAttempts($key, 5)) {
+            throw ValidationException::withMessages([
+                'email' => __('Too many registration attempts. Please try again later.'),
+            ]);
+        }
+
+        RateLimiter::hit($key, 60);
     }
 
     /**

@@ -36,3 +36,8 @@ Schedule::command('subscriptions:check-period')->dailyAt('00:30')->description('
 // dunning terus menagih uang yang sudah masuk. Dijalankan setelah job periode
 // supaya yang ditagih hari ini ikut diperiksa.
 Schedule::command('billing:reconcile')->dailyAt('01:00')->description('Rekonsiliasi invoice dengan status transaksi provider');
+
+// B-2 — expired tenant data remains available for 30 days, then is removed
+// permanently. The command queries all tenants explicitly and skips teams that
+// have started a newer subscription.
+Schedule::command('tenants:prune-expired')->dailyAt('02:30')->description('Hapus tenant kedaluwarsa setelah masa retensi');
