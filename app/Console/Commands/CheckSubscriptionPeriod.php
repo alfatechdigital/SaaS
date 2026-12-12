@@ -6,6 +6,8 @@ use App\Models\Subscription;
 use App\Support\Billing\SubscriptionPeriodChecker;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Log;
+use Throwable;
 
 /**
  * The daily clock of the subscription lifecycle (B-2, tugas 19 Nov).
@@ -16,6 +18,10 @@ use Illuminate\Console\Command;
  * Every row is processed through {@see SubscriptionPeriodChecker}, which opens its
  * own tenant context — the command itself must not run any tenant-scoped query
  * (Fase 2, tugas 2.6.4).
+ *
+ * One broken tenant must not stop the others: a failure is logged and counted,
+ * the loop continues, and the command exits non-zero so the scheduler and the log
+ * both show that a retry is needed (tugas 02 Des).
  */
 class CheckSubscriptionPeriod extends Command
 {
@@ -47,11 +53,29 @@ class CheckSubscriptionPeriod extends Command
             ->where('current_period_end', '<=', $now)
             ->get();
 
+        $failed = 0;
+
         foreach ($due as $subscription) {
-            $checker->check($subscription, $now);
+            try {
+                $checker->check($subscription, $now);
+            } catch (Throwable $exception) {
+                $failed++;
+
+                Log::error('Gagal menutup periode langganan; akan dicoba lagi pada jadwal berikutnya.', [
+                    'subscription_id' => (int) $subscription->getKey(),
+                    'team_id' => (int) $subscription->team_id,
+                    'error' => $exception->getMessage(),
+                ]);
+            }
         }
 
         $this->components->info(sprintf('%d langganan diperiksa.', $due->count()));
+
+        if ($failed > 0) {
+            $this->components->error(sprintf('%d langganan gagal diproses.', $failed));
+
+            return self::FAILURE;
+        }
 
         return self::SUCCESS;
     }

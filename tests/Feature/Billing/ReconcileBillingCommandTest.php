@@ -33,6 +33,22 @@ class ReconcileBillingCommandTest extends TestCase
         Http::assertNothingSent();
     }
 
+    public function test_it_refuses_to_run_without_a_server_key(): void
+    {
+        config([
+            'billing.driver' => 'midtrans',
+            'billing.midtrans.server_key' => '',
+        ]);
+
+        Http::fake();
+
+        $this->artisan('billing:reconcile')
+            ->expectsOutputToContain('MIDTRANS_SERVER_KEY')
+            ->assertFailed();
+
+        Http::assertNothingSent();
+    }
+
     public function test_it_reports_what_the_pass_found(): void
     {
         config([

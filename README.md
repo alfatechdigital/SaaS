@@ -441,6 +441,16 @@ Halaman publik, robots, dan sitemap memakai satu predicate yang sama — `Team::
 
 > **Jalankan `npm run build` sebelum `php artisan test`** bila `public/build` belum ada, agar test yang me-render halaman Inertia tidak gagal.
 
+### Billing & langganan
+
+| Perintah                           | Fungsi                                                              |
+| ---------------------------------- | ------------------------------------------------------------------- |
+| `php artisan subscriptions:check-period` | Tutup periode, terbitkan invoice, `past_due`, `expired`, dunning |
+| `php artisan billing:reconcile`    | Tarik status transaksi untuk invoice yang webhook-nya terlewat      |
+| `php artisan tenants:prune-expired` | Hapus permanen tenant setelah retensi 30 hari                      |
+
+Ketiganya berjalan harian lewat penjadwal. Prosedur pemulihan (webhook hilang, nominal tidak cocok, refund, checklist sandbox → produksi) ada di [runbook billing](docs/operations/billing-runbook.md).
+
 ---
 
 ## Audit Platform & Backup

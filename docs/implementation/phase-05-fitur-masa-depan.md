@@ -107,7 +107,7 @@ Idiom fitur yang belum ada: katalog/produk, pesanan, keranjang, pembayaran, What
 | Aspek                   | Keterangan                                                                                                                            |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
 | **Status**              | ✅ **Disetujui 2026-09-30** — gelombang 1, **hanya sisi langganan SaaS** (tenant → platform). UI upgrade/downgrade tetap gelombang 2. |
-| **Fondasi siap**        | ✅ Entitlement (Fase 4); ✅ tabel + mesin status (B-2.1); ✅ service + sumber entitlement billing (B-2.2); ✅ invoice + dunning (B-2.3); ✅ driver Midtrans (B-2.4); ✅ webhook terverifikasi (B-2.5); ✅ rekonsiliasi + kuota dasar + gating backend (B-2.6); ✅ add-on + UI "Paket saya" + panel platform (B-2.7); ✅ registrasi self-service + trial Basic + retensi 30 hari (B-2.8); ✅ test end-to-end sandbox (B-2.9) |
+| **Fondasi siap**        | ✅ Entitlement (Fase 4); ✅ tabel + mesin status (B-2.1); ✅ service + sumber entitlement billing (B-2.2); ✅ invoice + dunning (B-2.3); ✅ driver Midtrans (B-2.4); ✅ webhook terverifikasi (B-2.5); ✅ rekonsiliasi + kuota dasar + gating backend (B-2.6); ✅ add-on + UI "Paket saya" + panel platform (B-2.7); ✅ registrasi self-service + trial Basic + retensi 30 hari (B-2.8); ✅ test end-to-end sandbox (B-2.9); ✅ hardening + runbook operasional (B-2.10) |
 | **Sisa pekerjaan**      | Upgrade/downgrade & pembelian add-on mandiri (gelombang 2)                                                                            |
 | **Catatan Indonesia**   | Midtrans/Xendit **bukan** subscription billing penuh — status langganan kemungkinan harus dikelola sendiri (job pengecekan periode)   |
 | **Risiko utama**        | Uang nyata: kesalahan status = kerugian finansial; webhook tidak idempoten; penagihan ganda                                           |
@@ -286,6 +286,16 @@ Urutan yang diuji:
 3. **Gagal bayar** — webhook `deny` meng-`void` invoice, akses bertahan selama grace 7 hari, lalu langganan `expired` + tenant disuspend; setelah retensi 30 hari tenant dihapus permanen.
 4. **Pembatalan** — pembatalan tidak menghentikan periode berjalan; saat periode tutup langganan `canceled`, tenant disuspend, dan tidak ada invoice perpanjangan.
 5. **Rekonsiliasi** — webhook yang tidak pernah datang diselesaikan dengan menarik status transaksi dari host API sandbox.
+
+#### B-2.10 Hardening billing — ✅ Selesai 2026-12-12 (tugas 02 Des)
+
+| Bagian | Yang diperkuat |
+| --- | --- |
+| **Isolasi kegagalan** | `subscriptions:check-period` memproses tiap tenant dalam `try/catch`: satu tenant rusak tidak menghentikan tenant lain, kegagalan dicatat, dan command keluar dengan kode 1 agar penjadwal melihatnya |
+| **Provider belum siap** | `billing:reconcile` berhenti lebih awal dengan pesan jelas bila `MIDTRANS_SERVER_KEY` kosong, alih-alih melaporkan puluhan kegagalan yang sama |
+| **Tenant sudah dihapus** | Notifikasi untuk invoice milik tenant yang dihapus tidak lagi menyebabkan 5xx berulang; kejadian dicatat dan event ditandai selesai untuk tindak lanjut manual |
+| **Log keputusan** | Pelunasan + aktivasi mencatat invoice, tenant, periode, transaksi, dan sumber; pembayaran yang tidak mengaktifkan apa pun naik dari `info` ke `warning` |
+| **Runbook** | [docs/operations/billing-runbook.md](../../operations/billing-runbook.md): jadwal, arti kode keluar, log yang dipantau, pemulihan lima skenario, dan checklist sandbox → produksi |
 
 ### Item B-3 — WhatsApp Integration ✅ **GELOMBANG 1**
 

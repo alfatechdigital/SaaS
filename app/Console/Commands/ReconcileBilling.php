@@ -39,6 +39,16 @@ class ReconcileBilling extends Command
             return self::SUCCESS;
         }
 
+        $serverKey = config('billing.midtrans.server_key');
+
+        // A missing key makes every lookup fail with the same error; saying so
+        // once is more useful than a pass that silently reports 100 failures.
+        if (! is_string($serverKey) || $serverKey === '') {
+            $this->components->error('MIDTRANS_SERVER_KEY belum diisi; rekonsiliasi dilewati.');
+
+            return self::FAILURE;
+        }
+
         $report = $reconciler->reconcile();
 
         $this->components->info($report->summary());

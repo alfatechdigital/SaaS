@@ -66,6 +66,34 @@ class CheckSubscriptionPeriodCommandTest extends TestCase
         $this->assertSame(1, $invoice->reminders_sent);
     }
 
+    public function test_one_broken_subscription_does_not_stop_the_others(): void
+    {
+        Notification::fake();
+
+        $healthyTeam = $this->tenantWithOwner();
+        $brokenTeam = $this->tenantWithOwner();
+
+        $healthy = Subscription::factory()->for($healthyTeam)->active()->create([
+            'current_period_start' => now()->subMonth(),
+            'current_period_end' => now()->subDay(),
+        ]);
+
+        // `ghost` has no price in config/billing.php, so issuing its invoice throws.
+        $broken = Subscription::factory()->for($brokenTeam)->active()->create([
+            'plan_code' => 'ghost',
+            'current_period_start' => now()->subMonth(),
+            'current_period_end' => now()->subDay(),
+        ]);
+
+        // A partial failure must be visible to the scheduler, not swallowed.
+        $this->artisan('subscriptions:check-period')->assertExitCode(1);
+
+        $this->assertSame(SubscriptionStatus::PastDue, $this->statusOf($healthyTeam, $healthy));
+        $this->assertSame(1, $this->invoiceCount($healthyTeam, $healthy));
+        $this->assertSame(SubscriptionStatus::Active, $this->statusOf($brokenTeam, $broken));
+        $this->assertSame(0, $this->invoiceCount($brokenTeam, $broken));
+    }
+
     private function tenantWithOwner(): Team
     {
         $team = Team::factory()->create();

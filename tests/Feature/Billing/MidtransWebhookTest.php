@@ -193,6 +193,21 @@ class MidtransWebhookTest extends TestCase
         $this->assertSame(2, PaymentEvent::query()->count());
     }
 
+    public function test_a_notification_for_a_deleted_tenant_is_accepted_without_crashing(): void
+    {
+        [$invoice, , $team] = $this->trialWithRenewalInvoice();
+
+        $team->delete();
+
+        $this->postJson('/webhooks/midtrans', $this->payload($invoice))->assertOk();
+
+        $event = PaymentEvent::query()->sole();
+        $untouched = Invoice::query()->withoutTeamScope()->whereKey($invoice->id)->sole();
+
+        $this->assertTrue($event->isProcessed());
+        $this->assertSame(InvoiceStatus::Open, $untouched->status);
+    }
+
     public function test_an_incomplete_payload_is_a_bad_request(): void
     {
         $this->postJson('/webhooks/midtrans', ['order_id' => 'INV-20261231-1'])
