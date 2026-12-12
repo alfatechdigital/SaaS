@@ -32,6 +32,12 @@ use Illuminate\Support\Carbon;
  *
  * Data is ported from the React template's `src/services/seedData.ts`.
  * All records are scoped to a single team, per ADR-03.
+ *
+ * **Not idempotent on purpose.** It creates the demo team and its users
+ * unconditionally, so it belongs to a fresh database (`migrate:fresh --seed`).
+ * On an installation that already has data, run only the seeder you need — for
+ * example `php artisan db:seed --class=PlatformLandingSeeder`, which is safe to
+ * repeat.
  */
 class AlfatechDemoSeeder extends Seeder
 {

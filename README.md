@@ -259,6 +259,7 @@ Setelah aplikasi berjalan di `http://localhost:8000`:
 Isi landing disimpan di tabel `platform_settings` (key `landing`) dan diedit dari **Dashboard SaaS → Landing** (`/platform/landing`). Harga tidak diisi di sana; halaman selalu membaca katalog paket.
 
 - `php artisan migrate --seed` (atau `php artisan db:seed --class=PlatformLandingSeeder`) mengisi baris default bila belum ada.
+- **`migrate --seed` / `db:seed` penuh hanya untuk database baru.** Di instalasi yang sudah berisi data, jalankan seeder spesifik: `php artisan db:seed --class=PlatformLandingSeeder` (aman diulang) atau `--class=PlanSeeder`.
 - Seeder bersifat **idempoten dan tidak menimpa**: editan operator tetap utuh walau seeder dijalankan ulang.
 - Tanpa baris di database pun halaman tetap tampil, karena default-nya ada di kode (`App\Support\PlatformLanding`).
 
