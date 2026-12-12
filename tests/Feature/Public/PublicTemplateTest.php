@@ -37,6 +37,16 @@ class PublicTemplateTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page->where('template', 'modern'));
     }
 
+    public function test_the_editorial_template_is_passed_to_the_page(): void
+    {
+        $team = Team::factory()->create();
+        $team->setSetting('public_template', 'editorial');
+
+        $this->get(route('public.company-profile', ['team' => $team->slug]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->where('template', 'editorial'));
+    }
+
     public function test_an_unknown_stored_value_falls_back_to_the_default(): void
     {
         $team = Team::factory()->create();

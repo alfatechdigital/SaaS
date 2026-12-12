@@ -165,7 +165,7 @@ gantt
 ### 5.0 Progress Tracker
 
 > Centang tugas yang **sudah selesai & ter-commit**. Sumber kebenaran status tetap commit di `main`.
-> **Status per 05 Des 2026:** 🔄 **lembur UX 04–06 Des** — landing SaaS dinamis + editor + login operator (04 Des) dan **arsitektur template universal + pemilih + template Klasik/Modern** (05 Des) selesai; template Editorial + QA menyusul 06 Des. Sebelumnya selesai sampai **03 Des**: WhatsApp dua arah + hardening, Basic readiness (F-7), **SaaS billing (1)–(11)** termasuk Gate Fase 4 / **CHECKPOINT-2**. **CHECKPOINT-1 & CHECKPOINT-2 lulus**. Berikutnya **06 Des** (Editorial + QA).
+> **Status per 06 Des 2026:** ✅ **lembur UX 04–06 Des selesai** — landing SaaS dinamis + editor + login operator, arsitektur template universal + pemilih, serta **tiga template (Klasik, Modern, Editorial)**. Sebelumnya selesai sampai **03 Des**: WhatsApp dua arah + hardening, Basic readiness (F-7), **SaaS billing (1)–(11)** termasuk Gate Fase 4 / **CHECKPOINT-2**. **CHECKPOINT-1 & CHECKPOINT-2 lulus**. Berikutnya **07 Des** (Payment Lite).
 
 **Oktober 2026 — Fondasi & Prioritas Urgent**
 
@@ -214,7 +214,7 @@ gantt
 - [x] **03 Des** 🚦 — SaaS billing (11) + **Gate Fase 4** — **CHECKPOINT-2** ✅
 - [x] **04 Des** — Landing SaaS dinamis + editor konten + login operator ✅ (lembur UX)
 - [x] **05 Des** — Template universal: arsitektur + pemilih + Klasik/Modern ✅ (lembur UX)
-- [ ] **06 Des** — Template Editorial + QA (lembur UX)
+- [x] **06 Des** — Template Editorial + QA ✅ (lembur UX)
 - [ ] **07 Des** — Payment Lite (1) invoice tenant
 - [ ] **08 Des** — Payment Lite (2) payment link
 - [ ] **09 Des** — Payment Lite (3) webhook
@@ -477,3 +477,4 @@ Sebuah tugas selesai **hanya bila** (master plan §19.2):
 | 2.11.0 | 2026-12-12 | **03 Des selesai:** SaaS billing (11) + Gate Fase 4 — **CHECKPOINT-2 lulus**. Regression penuh: **646 test / 2786 assertion** hijau, PHPStan 0 error, Pint bersih, `npm run types:check` dan `npm run build` bersih, 11/11 acceptance Fase 4, empat perintah penjadwal terdaftar, seluruh migrasi billing `Ran`. Billing **tidak** dipindah ke gelombang 2. Catatan: `npm run check` masih gagal pada 6 berkas markdown yang sudah gagal sebelum workstream ini. Hasil lengkap di [§6.3](#63-hasil-checkpoint-2--2026-12-12) | AI agent + Software Architect |
 | 2.12.0 | 2026-12-12 | **04 Des selesai (lembur UX):** landing SaaS dinamis — tabel `platform_settings`, `PlatformLanding`, editor `/platform/landing` (bagian terpandu + audit `landing.updated`), `HomeController` dengan harga dari katalog paket, landing baru, serta `/platform/login` yang mengarahkan operator ke Dashboard SaaS dan menolak akun tenant. Ikut ditambahkan `PlatformLandingSeeder` yang idempoten (tidak menimpa editan operator), test `FreshInstallSeedTest` yang membuktikan `migrate --seed` penuh bekerja di database baru, dan README diperbarui dengan kredensial operator serta aturan seeder. Template universal menyusul 05–06 Des. Suite **662 test / 2900 assertion** hijau | AI agent + Software Architect |
 | 2.13.0 | 2026-12-12 | **05 Des selesai (lembur UX):** arsitektur template universal — `PublicTemplate` (Klasik/Modern), pilihan disimpan di `teams.settings.public_template` tanpa migrasi, pemilih di CMS Profil Perusahaan dengan gating `template_selection`, halaman publik dipecah menjadi shell + `templates/Klasik.vue` + `templates/Modern.vue` (di-load terpisah), serta test default/validasi/isolasi/gating. Template Editorial menyusul 06 Des. Suite **671 test / 2954 assertion** hijau | AI agent + Software Architect |
+| 2.14.0 | 2026-12-12 | **06 Des selesai (lembur UX):** template **Editorial** aktif + QA — layout majalah (serif, ruled sections, karya unggulan), ketiga template bisa dipilih lewat pemilih yang sama, test default/validasi/isolasi/gating diperluas, dan regression penuh hijau. Suite **673 test / 2967 assertion** hijau | AI agent + Software Architect |

@@ -49,6 +49,6 @@ enum PublicTemplate: string
      */
     public static function available(): array
     {
-        return [self::Klasik, self::Modern];
+        return [self::Klasik, self::Modern, self::Editorial];
     }
 }

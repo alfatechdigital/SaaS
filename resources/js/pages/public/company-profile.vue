@@ -14,6 +14,9 @@ import Klasik from './templates/Klasik.vue';
  * the SEO contract owned by the controller.
  */
 const Modern = defineAsyncComponent(() => import('./templates/Modern.vue'));
+const Editorial = defineAsyncComponent(
+    () => import('./templates/Editorial.vue'),
+);
 
 const props = defineProps<{
     team: { name: string; slug: string };
@@ -28,6 +31,7 @@ const props = defineProps<{
 const templates: Record<string, Component> = {
     klasik: Klasik,
     modern: Modern,
+    editorial: Editorial,
 };
 
 const activeTemplate = computed<Component>(

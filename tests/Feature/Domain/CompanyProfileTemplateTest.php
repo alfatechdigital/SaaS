@@ -28,9 +28,10 @@ class CompanyProfileTemplateTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page
                 ->component('admin/company-profile/Edit')
                 ->where('template', 'klasik')
-                ->has('templates', 2)
+                ->has('templates', 3)
                 ->where('templates.0.value', 'klasik')
-                ->where('templates.1.value', 'modern'),
+                ->where('templates.1.value', 'modern')
+                ->where('templates.2.value', 'editorial'),
             );
     }
 
@@ -47,13 +48,26 @@ class CompanyProfileTemplateTest extends TestCase
         $this->assertSame('modern', $team->fresh()->publicTemplate()->value);
     }
 
-    public function test_a_template_that_is_not_built_yet_is_rejected(): void
+    public function test_an_editorial_template_can_be_saved(): void
+    {
+        [$member, $team] = $this->tenant(TeamRole::Member);
+
+        $this->actingAs($member)
+            ->put(route('company-profile.template', ['current_team' => $team->slug]), [
+                'template' => 'editorial',
+            ])
+            ->assertRedirect();
+
+        $this->assertSame('editorial', $team->fresh()->publicTemplate()->value);
+    }
+
+    public function test_a_template_that_does_not_exist_is_rejected(): void
     {
         [$owner, $team] = $this->tenant(TeamRole::Owner);
 
         $this->actingAs($owner)
             ->put(route('company-profile.template', ['current_team' => $team->slug]), [
-                'template' => 'editorial',
+                'template' => 'tidak-ada',
             ])
             ->assertSessionHasErrors('template');
 
