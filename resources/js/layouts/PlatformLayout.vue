@@ -4,6 +4,7 @@ import { Building2, LogOut } from '@lucide/vue';
 import { computed } from 'vue';
 import { Toaster } from '@/components/ui/sonner';
 import { logout } from '@/routes';
+import { edit as landingEdit } from '@/routes/platform/landing';
 import { index as plansIndex } from '@/routes/platform/plans';
 import { index as tenantsIndex } from '@/routes/platform/tenants';
 
@@ -30,12 +31,12 @@ const user = computed(() => page.props.auth.user);
                     </div>
                     <div class="flex min-w-0 flex-col">
                         <span class="text-sm leading-tight font-bold">
-                            Panel Platform
+                            Dashboard SaaS
                         </span>
                         <span
                             class="truncate text-xs text-slate-500 dark:text-slate-400"
                         >
-                            Lintas tenant — tidak terikat satu perusahaan
+                            Landing, tenant, paket, dan billing
                         </span>
                     </div>
                 </div>
@@ -52,6 +53,12 @@ const user = computed(() => page.props.auth.user);
                         class="rounded-lg px-3 py-2 text-sm font-medium hover:bg-slate-100 dark:hover:bg-slate-800"
                     >
                         Paket
+                    </Link>
+                    <Link
+                        :href="landingEdit()"
+                        class="rounded-lg px-3 py-2 text-sm font-medium hover:bg-slate-100 dark:hover:bg-slate-800"
+                    >
+                        Landing
                     </Link>
                 </nav>
 

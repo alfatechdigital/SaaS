@@ -1,0 +1,105 @@
+<script setup lang="ts">
+import { Form, Head } from '@inertiajs/vue3';
+import { Building2, ShieldCheck } from 'lucide-vue-next';
+import InputError from '@/components/InputError.vue';
+import PasswordInput from '@/components/PasswordInput.vue';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Spinner } from '@/components/ui/spinner';
+import { store } from '@/routes/login';
+
+defineProps<{
+    status?: string;
+}>();
+</script>
+
+<template>
+    <Head title="Login operator" />
+
+    <div
+        class="flex min-h-screen items-center justify-center bg-slate-100 px-4 py-12 text-slate-900"
+    >
+        <div class="w-full max-w-md">
+            <div class="mb-6 flex flex-col items-center text-center">
+                <span
+                    class="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-tr from-[#1e40af] to-[#006398] text-white"
+                >
+                    <Building2 class="h-6 w-6" />
+                </span>
+                <h1 class="mt-4 text-xl font-bold">Dashboard SaaS</h1>
+                <p class="mt-1 text-sm text-slate-500">
+                    Halaman ini khusus operator platform. Akun tenant masuk
+                    lewat halaman utama.
+                </p>
+            </div>
+
+            <div
+                class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"
+            >
+                <div
+                    v-if="status"
+                    class="mb-4 rounded-lg bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-700"
+                >
+                    {{ status }}
+                </div>
+
+                <Form
+                    v-bind="store.form()"
+                    :reset-on-success="['password']"
+                    v-slot="{ errors, processing }"
+                    class="grid gap-4"
+                >
+                    <div class="grid gap-2">
+                        <Label for="email">Email operator</Label>
+                        <Input
+                            id="email"
+                            type="email"
+                            name="email"
+                            required
+                            autofocus
+                            autocomplete="email"
+                            placeholder="operator@example.com"
+                        />
+                        <InputError :message="errors.email" />
+                    </div>
+
+                    <div class="grid gap-2">
+                        <Label for="password">Password</Label>
+                        <PasswordInput
+                            id="password"
+                            name="password"
+                            required
+                            autocomplete="current-password"
+                            placeholder="Password"
+                        />
+                        <InputError :message="errors.password" />
+                    </div>
+
+                    <Button
+                        type="submit"
+                        class="mt-1 w-full"
+                        :disabled="processing"
+                    >
+                        <Spinner v-if="processing" />
+                        Masuk ke Dashboard SaaS
+                    </Button>
+                </Form>
+
+                <p
+                    class="mt-5 flex items-start gap-2 rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-500"
+                >
+                    <ShieldCheck class="mt-0.5 h-4 w-4 flex-shrink-0" />
+                    Hanya akun dengan hak akses platform yang bisa masuk di
+                    sini. Akun tenant akan ditolak dan diarahkan kembali.
+                </p>
+            </div>
+
+            <p class="mt-4 text-center text-sm text-slate-500">
+                <a href="/" class="underline underline-offset-4"
+                    >Kembali ke situs</a
+                >
+            </p>
+        </div>
+    </div>
+</template>

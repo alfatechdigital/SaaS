@@ -4,9 +4,12 @@ use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\CompanyProfileController;
 use App\Http\Controllers\ContentItemController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\HomeController;
 use App\Http\Controllers\LeadController;
+use App\Http\Controllers\Platform\LandingController as PlatformLandingController;
 use App\Http\Controllers\Platform\PlanController;
 use App\Http\Controllers\Platform\TenantBillingController as PlatformTenantBillingController;
+use App\Http\Controllers\PlatformLoginController;
 use App\Http\Controllers\PlatformTenantController;
 use App\Http\Controllers\PortfolioItemController;
 use App\Http\Controllers\ProjectController;
@@ -25,7 +28,15 @@ use App\Http\Middleware\EnsurePlatformAdmin;
 use App\Http\Middleware\EnsureTeamMembership;
 use Illuminate\Support\Facades\Route;
 
-Route::inertia('/', 'Welcome')->name('home');
+// Public landing page (tugas 04 Des). Copy and prices are data-driven, so a
+// marketing change never needs a deployment.
+Route::get('/', HomeController::class)->name('home');
+
+// The operator's login screen. It only marks the session; Fortify still performs
+// the authentication, so two-factor and passkey flows stay in one place.
+Route::get('platform/login', [PlatformLoginController::class, 'show'])
+    ->middleware('guest')
+    ->name('platform.login');
 
 // Public, unauthenticated company profile. Rate limited because the consultation
 // form writes a lead. See docs/IMPLEMENTATION_PLAN.md §6 Fase 4.3.
@@ -105,6 +116,10 @@ Route::prefix('platform')
         Route::delete('tenants/{team}', [PlatformTenantController::class, 'destroy'])->name('tenants.destroy');
         Route::patch('tenants/{team}/public-page', [PlatformTenantController::class, 'updatePublicPage'])->name('tenants.public-page');
         Route::patch('tenants/{team}/suspension', [PlatformTenantController::class, 'updateSuspension'])->name('tenants.suspension');
+
+        // Public landing page content. Prices stay in the plan catalogue below.
+        Route::get('landing', [PlatformLandingController::class, 'edit'])->name('landing.edit');
+        Route::put('landing', [PlatformLandingController::class, 'update'])->name('landing.update');
 
         // Plan catalogue (F-8). Commercial terms are editable; features and quotas
         // stay in config and are shown read-only (ADR-14, D-06).

@@ -4,7 +4,7 @@ import AuthLayout from '@/layouts/AuthLayout.vue';
 import PlatformLayout from '@/layouts/PlatformLayout.vue';
 import SettingsLayout from '@/layouts/settings/Layout.vue';
 
-const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
+const appName = import.meta.env.VITE_APP_NAME || 'Alfatech Office';
 
 /**
  * Page title shared by the browser entry and the SSR entry, so both produce
@@ -25,6 +25,10 @@ export function resolveLayout(name: string) {
             return null;
         case name.startsWith('auth/'):
             return AuthLayout;
+        // The operator login is unauthenticated; the platform shell would offer
+        // navigation and a logout link before the user is even signed in.
+        case name.startsWith('platform/auth/'):
+            return null;
         case name.startsWith('admin/'):
             return AdminLayout;
         // The platform layer is cross-tenant, so it must not use the tenant

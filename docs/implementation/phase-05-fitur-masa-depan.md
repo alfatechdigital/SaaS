@@ -587,6 +587,17 @@ Test suite setelah UI: **486 kasus hijau**, `phpstan` 0 error, `pint` bersih, `v
 | **Risiko utama**   | Sama seperti B-1                               |
 | **Estimasi besar** | Sedang (bila B-1 dikerjakan)                   |
 
+### Item B-14 — Landing SaaS dinamis & template universal (lembur 04–06 Des)
+
+| Aspek                   | Keterangan                                                                                                                                          |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Status**              | 🔄 **04 Des selesai**; template universal 05–06 Des                                                                                                  |
+| **Latar**               | Temuan CHECKPOINT-2: landing masih halaman software house hardcoded, `/p/{slug}` hanya satu tampilan, padahal `template_selection` sudah dijanjikan di Basic |
+| **Keputusan 2026-12-12** (Product Owner) | Konten landing **diedit dari Dashboard SaaS** (bagian terpandu); harga selalu dari katalog paket; **3 template universal** (Klasik, Modern, Editorial) yang boleh dipakai siapa saja; **login operator terpisah** |
+| **04 Des**              | `platform_settings` + `PlatformLanding` + `PlatformLandingSeeder` (idempoten), `HomeController`, editor `/platform/landing` + audit `landing.updated`, landing baru, `/platform/login` + redirect operator |
+| **05–06 Des**           | `teams.settings.public_template` + pemilih template, template Modern & Editorial, QA isolasi/SEO/responsif                                                |
+| **Batas**               | Tanpa custom domain dan page builder bebas (gelombang 2); data tetap profil + portofolio, tanpa migrasi domain baru                                   |
+
 ---
 
 ## Database Changes
@@ -598,6 +609,7 @@ Test suite setelah UI: **486 kasus hijau**, `phpstan` 0 error, `pint` bersih, `v
 | `subscriptions`, `invoices`                                       | ✅ Gelombang 1 — SaaS billing + payment link |
 | `whatsapp_*`                                                      | ✅ Gelombang 1 — bot dua arah                |
 | `plans` (config dulu)                                             | ✅ Gelombang 1                               |
+| `platform_settings`                                               | ✅ Gelombang 1 — landing SaaS (keputusan 2026-12-12) |
 | `usage_counters` (kuota dasar)                                    | ✅ Gelombang 1                               |
 | `domains`, `products`, `orders`, `carts`, `tenant_addons`, `ai_*` | ❌ Tetap dilarang dari dokumen ini           |
 

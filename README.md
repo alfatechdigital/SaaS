@@ -243,13 +243,34 @@ php artisan inertia:start-ssr   # proses Node di 127.0.0.1:13714
 
 Setelah aplikasi berjalan di `http://localhost:8000`:
 
-| URL                                        | Untuk                                |
-| ------------------------------------------ | ------------------------------------ |
-| `http://localhost:8000/`                   | Halaman sambutan (Welcome)           |
-| `http://localhost:8000/login`              | Login portal internal                |
-| `http://localhost:8000/alfatech/dashboard` | Dashboard portal internal            |
-| `http://localhost:8000/p/alfatech`         | **Website publik** profil perusahaan |
-| `http://localhost:8000/settings/profile`   | Pengaturan profil akun               |
+| URL                                        | Untuk                                            |
+| ------------------------------------------ | ------------------------------------------------ |
+| `http://localhost:8000/`                   | **Landing SaaS** (isi bisa diedit operator)      |
+| `http://localhost:8000/register`           | Daftar tenant baru + trial Basic 30 hari         |
+| `http://localhost:8000/login`              | Login tenant                                     |
+| `http://localhost:8000/platform/login`     | **Login operator** (Dashboard SaaS)              |
+| `http://localhost:8000/platform/tenants`   | Dashboard SaaS: tenant, paket, dan landing       |
+| `http://localhost:8000/alfatech/dashboard` | Dashboard tenant (area kerja pelanggan)          |
+| `http://localhost:8000/p/alfatech`         | **Website publik** milik tenant                  |
+| `http://localhost:8000/settings/profile`   | Pengaturan profil akun                           |
+
+### Konten landing page
+
+Isi landing disimpan di tabel `platform_settings` (key `landing`) dan diedit dari **Dashboard SaaS → Landing** (`/platform/landing`). Harga tidak diisi di sana; halaman selalu membaca katalog paket.
+
+- `php artisan migrate --seed` (atau `php artisan db:seed --class=PlatformLandingSeeder`) mengisi baris default bila belum ada.
+- Seeder bersifat **idempoten dan tidak menimpa**: editan operator tetap utuh walau seeder dijalankan ulang.
+- Tanpa baris di database pun halaman tetap tampil, karena default-nya ada di kode (`App\Support\PlatformLanding`).
+
+### Dua dashboard yang berbeda
+
+| | Dashboard SaaS | Dashboard tenant |
+| --- | --- | --- |
+| URL | `/platform/...` | `/{slug-tim}/...` |
+| Siapa | Operator platform (`is_platform_admin`) | Staf tenant (Owner/Admin/Member) |
+| Isi | Landing, tenant, paket, billing lintas tenant | Proyek, konten, leads, WhatsApp, billing tenant |
+
+Kredensialnya terpisah secara hak akses: akun tenant yang membuka `/platform` akan ditolak (403), dan form login operator menolak akun yang bukan platform admin. Akun operator bawaan seeder adalah `digitalalfatech@gmail.com` / `password` (lihat [Akun Demo](#akun-demo)); untuk akun lain jalankan `php artisan platform:promote <email>`.
 
 ### URL portal internal selalu berawalan slug tim
 
@@ -292,6 +313,8 @@ Hasil `php artisan migrate:fresh --seed` membuat satu tim dengan enam anggota. *
 | `reza@alfatech.id`          | Mobile Developer           | Member                  |
 
 > ⚠️ **Hanya untuk pengembangan lokal.** Akun demo ini berasal dari seeder — jangan pernah dipakai di produksi. Lihat [`database/seeders/AlfatechDemoSeeder.php`](database/seeders/AlfatechDemoSeeder.php).
+
+> Akun `digitalalfatech@gmail.com` juga berperan sebagai **operator platform**. Masuk ke Dashboard SaaS lewat `http://localhost:8000/platform/login` dengan akun itu; halaman `/login` biasa tetap untuk tenant.
 
 Gunakan akun **Member** untuk menguji tampilan dengan hak akses terbatas: beberapa menu (Leads/CRM, Keuangan, Log Aktivitas) memang sengaja disembunyikan.
 
@@ -448,6 +471,8 @@ Halaman publik, robots, dan sitemap memakai satu predicate yang sama — `Team::
 | `php artisan subscriptions:check-period` | Tutup periode, terbitkan invoice, `past_due`, `expired`, dunning |
 | `php artisan billing:reconcile`    | Tarik status transaksi untuk invoice yang webhook-nya terlewat      |
 | `php artisan tenants:prune-expired` | Hapus permanen tenant setelah retensi 30 hari                      |
+| `php artisan db:seed --class=PlatformLandingSeeder` | Isi awal konten landing (tidak menimpa editan operator) |
+| `php artisan platform:promote <email>` | Jadikan akun sebagai operator Dashboard SaaS                    |
 
 Ketiganya berjalan harian lewat penjadwal. Prosedur pemulihan (webhook hilang, nominal tidak cocok, refund, checklist sandbox → produksi) ada di [runbook billing](docs/operations/billing-runbook.md).
 

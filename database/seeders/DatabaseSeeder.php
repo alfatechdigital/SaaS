@@ -16,6 +16,7 @@ class DatabaseSeeder extends Seeder
     {
         $this->call([
             PlanSeeder::class,
+            PlatformLandingSeeder::class,
             AlfatechDemoSeeder::class,
         ]);
     }

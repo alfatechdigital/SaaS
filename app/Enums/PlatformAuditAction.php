@@ -24,6 +24,7 @@ enum PlatformAuditAction: string
     case PlanUpdated = 'plan.updated';
     case AddonGranted = 'tenant.addon.granted';
     case AddonRevoked = 'tenant.addon.revoked';
+    case LandingUpdated = 'landing.updated';
 
     /**
      * Get the display label for the action.
@@ -40,6 +41,7 @@ enum PlatformAuditAction: string
             self::PlanUpdated => 'Paket diperbarui',
             self::AddonGranted => 'Add-on diberikan',
             self::AddonRevoked => 'Add-on dicabut',
+            self::LandingUpdated => 'Landing page diperbarui',
         };
     }
 }
