@@ -6,35 +6,35 @@
 
 ## 1. Model singkat
 
-| Konsep | Arti |
-| --- | --- |
-| `subscriptions` | Sumber kebenaran. "Berjalan" = `ended_at IS NULL`, bukan status. |
-| `invoices` | Satu tagihan per periode; nomornya dipakai sebagai `order_id` Midtrans. |
-| `payment_events` | Jejak notifikasi provider + kunci idempotensi. Jangan dihapus. |
-| `teams.suspended_at` | Penanda tenant nonaktif: situs publik mati dan login ditolak. |
+| Konsep               | Arti                                                                    |
+| -------------------- | ----------------------------------------------------------------------- |
+| `subscriptions`      | Sumber kebenaran. "Berjalan" = `ended_at IS NULL`, bukan status.        |
+| `invoices`           | Satu tagihan per periode; nomornya dipakai sebagai `order_id` Midtrans. |
+| `payment_events`     | Jejak notifikasi provider + kunci idempotensi. Jangan dihapus.          |
+| `teams.suspended_at` | Penanda tenant nonaktif: situs publik mati dan login ditolak.           |
 
 Alur: trial 30 hari → (bayar invoice pertama) `active` → periode habis tanpa bayar → `past_due` + grace 7 hari → `expired` + suspend → data dihapus setelah 30 hari.
 
 ## 2. Konfigurasi yang menentukan perilaku
 
-| Variabel | Nilai produksi | Catatan |
-| --- | --- | --- |
-| `BILLING_DRIVER` | `midtrans` | `none` menolak semua panggilan pembayaran. |
-| `BILLING_PROVIDER` | `midtrans` | Disalin ke setiap baris langganan. |
-| `MIDTRANS_SERVER_KEY` | kunci live | Wajib untuk Snap, webhook, dan rekonsiliasi. |
-| `MIDTRANS_CLIENT_KEY` | kunci live | Untuk halaman Snap di frontend. |
-| `MIDTRANS_IS_PRODUCTION` | `true` | Jangan lupa; default-nya sandbox. |
+| Variabel                 | Nilai produksi | Catatan                                      |
+| ------------------------ | -------------- | -------------------------------------------- |
+| `BILLING_DRIVER`         | `midtrans`     | `none` menolak semua panggilan pembayaran.   |
+| `BILLING_PROVIDER`       | `midtrans`     | Disalin ke setiap baris langganan.           |
+| `MIDTRANS_SERVER_KEY`    | kunci live     | Wajib untuk Snap, webhook, dan rekonsiliasi. |
+| `MIDTRANS_CLIENT_KEY`    | kunci live     | Untuk halaman Snap di frontend.              |
+| `MIDTRANS_IS_PRODUCTION` | `true`         | Jangan lupa; default-nya sandbox.            |
 
 Durasi (trial/grace/retensi) adalah keputusan produk di `config/billing.php`, bukan pengaturan deployment.
 
 ## 3. Jadwal harian
 
-| Jam | Perintah | Fungsi |
-| --- | --- | --- |
+| Jam   | Perintah                     | Fungsi                                                            |
+| ----- | ---------------------------- | ----------------------------------------------------------------- |
 | 00:30 | `subscriptions:check-period` | Tutup periode, terbitkan invoice, `past_due`, `expired`, dunning. |
-| 01:00 | `billing:reconcile` | Tarik status transaksi untuk invoice terbuka yang punya link. |
-| 02:00 | `db:backup` | Dump harian. |
-| 02:30 | `tenants:prune-expired` | Hapus permanen tenant yang lewat masa retensi. |
+| 01:00 | `billing:reconcile`          | Tarik status transaksi untuk invoice terbuka yang punya link.     |
+| 02:00 | `db:backup`                  | Dump harian.                                                      |
+| 02:30 | `tenants:prune-expired`      | Hapus permanen tenant yang lewat masa retensi.                    |
 
 Ketiganya terdaftar di `routes/console.php`; jalankan dengan cron `* * * * * php artisan schedule:run`.
 
@@ -45,15 +45,15 @@ Ketiganya terdaftar di `routes/console.php`; jalankan dengan cron `* * * * * php
 
 ## 4. Log yang perlu dipantau
 
-| Pesan | Arti | Tindakan |
-| --- | --- | --- |
-| `Invoice dilunasi dan langganan diaktifkan.` | Pembayaran sukses diproses. | Tidak ada. |
-| `Invoice dibayar tetapi langganan tidak perlu aktivasi; perlu tinjauan manual.` | Uang masuk setelah langganan `expired`/`canceled`. | Tinjau manual; lihat §5.2. |
-| `Mengabaikan notifikasi pembayaran untuk invoice yang tenantnya sudah dihapus.` | Tenant dihapus platform, invoice masih ada. | Tidak ada; uang tidak diterapkan. |
-| `Refusing to settle an invoice for a different amount.` | Nominal notifikasi ≠ nominal invoice. | Lihat §5.3. |
-| `Reconciliation could not read a transaction status.` | Satu invoice gagal ditanyakan. | Cek koneksi/kunci; jalankan ulang besok. |
-| `Skipping a subscription reminder because the tenant has no owner.` | Data tenant tidak punya owner. | Perbaiki kepemilikan tenant. |
-| `Gagal menutup periode langganan` | Satu tenant gagal di job harian. | Lihat konteks `team_id`; biasanya harga paket hilang dari config. |
+| Pesan                                                                           | Arti                                               | Tindakan                                                          |
+| ------------------------------------------------------------------------------- | -------------------------------------------------- | ----------------------------------------------------------------- |
+| `Invoice dilunasi dan langganan diaktifkan.`                                    | Pembayaran sukses diproses.                        | Tidak ada.                                                        |
+| `Invoice dibayar tetapi langganan tidak perlu aktivasi; perlu tinjauan manual.` | Uang masuk setelah langganan `expired`/`canceled`. | Tinjau manual; lihat §5.2.                                        |
+| `Mengabaikan notifikasi pembayaran untuk invoice yang tenantnya sudah dihapus.` | Tenant dihapus platform, invoice masih ada.        | Tidak ada; uang tidak diterapkan.                                 |
+| `Refusing to settle an invoice for a different amount.`                         | Nominal notifikasi ≠ nominal invoice.              | Lihat §5.3.                                                       |
+| `Reconciliation could not read a transaction status.`                           | Satu invoice gagal ditanyakan.                     | Cek koneksi/kunci; jalankan ulang besok.                          |
+| `Skipping a subscription reminder because the tenant has no owner.`             | Data tenant tidak punya owner.                     | Perbaiki kepemilikan tenant.                                      |
+| `Gagal menutup periode langganan`                                               | Satu tenant gagal di job harian.                   | Lihat konteks `team_id`; biasanya harga paket hilang dari config. |
 
 ## 5. Skenario pemulihan
 

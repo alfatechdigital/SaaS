@@ -165,7 +165,7 @@ gantt
 ### 5.0 Progress Tracker
 
 > Centang tugas yang **sudah selesai & ter-commit**. Sumber kebenaran status tetap commit di `main`.
-> **Status per 02 Des 2026:** ✅ selesai sampai **02 Des 2026** — WhatsApp dua arah + hardening, UI koneksi nomor tenant, Basic readiness (F-7), **SaaS billing (1)–(10): tabel + mesin status, subscription service + entitlement billing, invoice + periode + dunning, driver Midtrans, webhook terverifikasi, rekonsiliasi + kuota dasar + gating backend, add-on + UI "Paket saya" + panel platform (F-8), registrasi self-service dengan trial Basic + retensi 30 hari (F-9), test end-to-end sandbox, serta hardening + runbook operasional**. **CHECKPOINT-1 lulus**. Berikutnya **03 Des** (Gate Fase 4 / CHECKPOINT-2).
+> **Status per 03 Des 2026:** ✅ selesai sampai **03 Des 2026** — WhatsApp dua arah + hardening, UI koneksi nomor tenant, Basic readiness (F-7), **SaaS billing (1)–(11): tabel + mesin status, subscription service + entitlement billing, invoice + periode + dunning, driver Midtrans, webhook terverifikasi, rekonsiliasi + kuota dasar + gating backend, add-on + UI "Paket saya" + panel platform (F-8), registrasi self-service dengan trial Basic + retensi 30 hari (F-9), test end-to-end sandbox, hardening + runbook operasional, dan Gate Fase 4**. **CHECKPOINT-1 & CHECKPOINT-2 lulus**. Berikutnya **07 Des** (Payment Lite).
 
 **Oktober 2026 — Fondasi & Prioritas Urgent**
 
@@ -211,7 +211,7 @@ gantt
 
 - [x] **01 Des** — SaaS billing (9) test sandbox ✅
 - [x] **02 Des** — SaaS billing (10) hardening ✅
-- [ ] **03 Des** 🚦 — SaaS billing (11) + **Gate Fase 4** — **CHECKPOINT-2**
+- [x] **03 Des** 🚦 — SaaS billing (11) + **Gate Fase 4** — **CHECKPOINT-2** ✅
 - [ ] **07 Des** — Payment Lite (1) invoice tenant
 - [ ] **08 Des** — Payment Lite (2) payment link
 - [ ] **09 Des** — Payment Lite (3) webhook
@@ -344,6 +344,23 @@ Potong **berurutan** mulai dari yang paling murah dampaknya:
 
 > **Jangan pernah memotong:** P-0, P-1, P-2 (isolasi tenant) dan D-1 (deployment/testing). Itu jaring pengaman produk.
 
+### 6.3 Hasil CHECKPOINT-2 — 2026-12-12
+
+> **Pertanyaan checkpoint:** SaaS billing selesai? **Ya.**
+
+| Verifikasi | Hasil |
+| --- | --- |
+| `composer test` | ✅ Pint bersih, PHPStan level 7 **0 error**, **646 test / 2786 assertion** hijau |
+| `npm run types:check` | ✅ bersih |
+| `npm run build` | ✅ 5170 modul, build sukses |
+| `npm run check` | ⚠️ 6 berkas markdown gagal format — baseline yang sama sebelum workstream ini; tidak ada temuan baru dari kode |
+| Penjadwal | ✅ `subscriptions:check-period`, `billing:reconcile`, `tenants:prune-expired`, dan `db:backup` terdaftar |
+| Migrasi | ✅ seluruh migrasi billing dan add-on berstatus `Ran` |
+| Acceptance Fase 4 | ✅ 11/11 kriteria; gating backend diuji, `PlanNameBranchGuardTest` menjaga larangan cabang per nama paket |
+| Skenario billing | ✅ langganan baru, perpanjangan, gagal bayar, pembatalan, rekonsiliasi, retensi (B-2.9); idempotensi webhook, signature, nominal beda, tenant terhapus (B-2.5/B-2.10) |
+
+**Keputusan:** billing **tidak** dipindah ke gelombang 2. Lanjut ke **07 Des** (Payment Lite). Satu hal yang tetap butuh manusia: transaksi uang nyata di sandbox Midtrans (kredensial + ngrok + bayar di halaman Snap); seluruh alur kode sudah diuji dengan driver asli.
+
 ---
 
 ## 7. Yang AI Tidak Bisa Percepat — Mulai Sekarang
@@ -454,3 +471,4 @@ Sebuah tugas selesai **hanya bila** (master plan §19.2):
 | 2.8.0 | 2026-11-30 | **30 Nov selesai:** SaaS billing (8) + onboarding self-service (F-9) — registrasi publik dengan verifikasi email, tenant + trial Basic 30 hari atomik, throttling per email/IP, suspend tenant saat subscription berakhir, dan job retensi harian yang menghapus permanen tenant setelah 30 hari. Notifikasi dunning kini mencatat pengiriman dan memiliki tautan ke halaman billing. Suite **638 test / 2721 assertion** hijau | AI agent + Software Architect |
 | 2.9.0 | 2026-12-12 | **01 Des selesai:** SaaS billing (9) — test end-to-end sandbox menjalankan langganan baru, perpanjangan, gagal bayar, pembatalan, dan rekonsiliasi lewat route/command asli dengan `MidtransGateway` sungguhan (hanya socket di-fake). Celah ditutup: invoice pertama kini diterbitkan saat registrasi untuk periode setelah trial, sehingga tenant trial punya tagihan yang bisa dibayar. Detail di [phase-05 B-2.9](phase-05-fitur-masa-depan.md#b29-test-end-to-end-sandbox--selesai-2026-12-12-tugas-01-des). Suite **643 test / 2775 assertion** hijau | AI agent + Software Architect |
 | 2.10.0 | 2026-12-12 | **02 Des selesai:** SaaS billing (10) — hardening: job periode mengisolasi kegagalan per tenant (exit 1, tenant lain tetap diproses), rekonsiliasi menolak jalan tanpa `MIDTRANS_SERVER_KEY`, notifikasi untuk tenant yang sudah dihapus tidak lagi memicu 5xx berulang, log pelunasan/aktivasi ditambah, dan [runbook operasional](../operations/billing-runbook.md) ditulis. Detail di [phase-05 B-2.10](phase-05-fitur-masa-depan.md#b210-hardening-billing--selesai-2026-12-12-tugas-02-des). Suite **646 test / 2786 assertion** hijau | AI agent + Software Architect |
+| 2.11.0 | 2026-12-12 | **03 Des selesai:** SaaS billing (11) + Gate Fase 4 — **CHECKPOINT-2 lulus**. Regression penuh: **646 test / 2786 assertion** hijau, PHPStan 0 error, Pint bersih, `npm run types:check` dan `npm run build` bersih, 11/11 acceptance Fase 4, empat perintah penjadwal terdaftar, seluruh migrasi billing `Ran`. Billing **tidak** dipindah ke gelombang 2. Catatan: `npm run check` masih gagal pada 6 berkas markdown yang sudah gagal sebelum workstream ini. Hasil lengkap di [§6.3](#63-hasil-checkpoint-2--2026-12-12) | AI agent + Software Architect |

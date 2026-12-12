@@ -106,7 +106,7 @@ Idiom fitur yang belum ada: katalog/produk, pesanan, keranjang, pembayaran, What
 
 | Aspek                   | Keterangan                                                                                                                            |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| **Status**              | ✅ **Disetujui 2026-09-30** — gelombang 1, **hanya sisi langganan SaaS** (tenant → platform). UI upgrade/downgrade tetap gelombang 2. |
+| **Status**              | ✅ **Disetujui 2026-09-30** — gelombang 1, **hanya sisi langganan SaaS** (tenant → platform). UI upgrade/downgrade tetap gelombang 2. ✅ **CHECKPOINT-2 lulus 2026-12-12** — billing tetap di gelombang 1. |
 | **Fondasi siap**        | ✅ Entitlement (Fase 4); ✅ tabel + mesin status (B-2.1); ✅ service + sumber entitlement billing (B-2.2); ✅ invoice + dunning (B-2.3); ✅ driver Midtrans (B-2.4); ✅ webhook terverifikasi (B-2.5); ✅ rekonsiliasi + kuota dasar + gating backend (B-2.6); ✅ add-on + UI "Paket saya" + panel platform (B-2.7); ✅ registrasi self-service + trial Basic + retensi 30 hari (B-2.8); ✅ test end-to-end sandbox (B-2.9); ✅ hardening + runbook operasional (B-2.10) |
 | **Sisa pekerjaan**      | Upgrade/downgrade & pembelian add-on mandiri (gelombang 2)                                                                            |
 | **Catatan Indonesia**   | Midtrans/Xendit **bukan** subscription billing penuh — status langganan kemungkinan harus dikelola sendiri (job pengecekan periode)   |

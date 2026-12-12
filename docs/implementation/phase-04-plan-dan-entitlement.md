@@ -363,6 +363,8 @@ Perintah: `composer test` dan `npm run types:check`.
 10. ✅ Desain `subscriptions`/quota/add-on terdokumentasi, termasuk catatan provider Indonesia.
 11. ✅ `composer test` dan `npm run types:check` hijau.
 
+> **Gate Fase 4 — diverifikasi ulang 2026-12-12 (CHECKPOINT-2).** Seluruh 11 kriteria tetap terpenuhi pada suite **646 test / 2786 assertion** (PHPStan level 7 0 error; TypeScript dan build bersih). Bukti dari workstream billing: `SubscriptionEntitlementTest`, `AddonEntitlementTest`, `MonthlyQuotaTest`, `TeamGlobalScopeTest`, dan `PlanNameBranchGuardTest`.
+
 ---
 
 ## Risks
