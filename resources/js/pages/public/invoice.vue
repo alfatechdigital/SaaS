@@ -120,7 +120,11 @@ function pay(): void {
                             v-else
                             class="mt-2 text-xs font-medium text-slate-500 dark:text-slate-400"
                         >
-                            Invoice ini sudah dibatalkan.
+                            {{
+                                invoice.status === 'refunded'
+                                    ? 'Dana invoice ini telah dikembalikan.'
+                                    : 'Invoice ini sudah dibatalkan.'
+                            }}
                         </p>
                     </div>
 
@@ -176,6 +180,23 @@ function pay(): void {
                                 class="mt-0.5 font-medium text-emerald-700 dark:text-emerald-400"
                             >
                                 {{ formatDateId(invoice.paidAt) }}
+                            </dd>
+                        </div>
+                        <div
+                            v-if="
+                                invoice.status === 'refunded' &&
+                                invoice.refundedAt
+                            "
+                        >
+                            <dt
+                                class="text-xs font-semibold text-slate-500 dark:text-slate-400"
+                            >
+                                Tanggal pengembalian dana
+                            </dt>
+                            <dd
+                                class="mt-0.5 font-medium text-slate-800 dark:text-slate-200"
+                            >
+                                {{ formatDateId(invoice.refundedAt) }}
                             </dd>
                         </div>
                     </dl>

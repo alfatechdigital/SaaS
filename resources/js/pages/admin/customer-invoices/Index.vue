@@ -8,6 +8,7 @@ import {
     issue as invoiceIssue,
     markPaid as invoiceMarkPaid,
     pay as invoicePay,
+    refund as invoiceRefund,
     store as invoiceStore,
     update as invoiceUpdate,
 } from '@/routes/customer-invoices';
@@ -38,6 +39,11 @@ const searchQuery = ref('');
 const isModalOpen = ref(false);
 const editingInvoice = ref<CustomerInvoice | null>(null);
 const payingInvoice = ref<number | null>(null);
+const refundingInvoice = ref<CustomerInvoice | null>(null);
+
+const refundForm = useForm({
+    reason: '',
+});
 
 const inputClass =
     'w-full h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-blue-600 focus:outline-none';
@@ -50,6 +56,7 @@ const statusTabs: { value: 'all' | CustomerInvoiceStatus; label: string }[] = [
     { value: 'open', label: 'Belum dibayar' },
     { value: 'paid', label: 'Lunas' },
     { value: 'void', label: 'Dibatalkan' },
+    { value: 'refunded', label: 'Dikembalikan' },
 ];
 
 const filteredInvoices = computed(() => {
@@ -189,6 +196,31 @@ function markInvoicePaid(invoice: CustomerInvoice): void {
             customerInvoice: invoice.id,
         }),
         `Tandai invoice ${invoice.number} sebagai lunas?`,
+    );
+}
+
+function openRefundModal(invoice: CustomerInvoice): void {
+    refundingInvoice.value = invoice;
+    refundForm.clearErrors();
+    refundForm.reason = '';
+}
+
+function submitRefund(): void {
+    if (!refundingInvoice.value) {
+        return;
+    }
+
+    refundForm.post(
+        invoiceRefund.url({
+            current_team: teamSlug.value,
+            customerInvoice: refundingInvoice.value.id,
+        }),
+        {
+            preserveScroll: true,
+            onSuccess: () => {
+                refundingInvoice.value = null;
+            },
+        },
     );
 }
 
@@ -562,6 +594,16 @@ function formatDateId(iso: string | null): string {
                                             Batalkan
                                         </button>
                                     </template>
+                                    <template
+                                        v-else-if="invoice.status === 'paid'"
+                                    >
+                                        <button
+                                            class="rounded-lg bg-rose-50 px-2 py-1 text-[11px] font-bold text-rose-700 hover:bg-rose-100 dark:bg-rose-950/60 dark:text-rose-300"
+                                            @click="openRefundModal(invoice)"
+                                        >
+                                            Refund
+                                        </button>
+                                    </template>
                                     <span
                                         v-else
                                         class="text-[11px] text-slate-400"
@@ -737,6 +779,72 @@ function formatDateId(iso: string | null): string {
                                 : editingInvoice
                                   ? 'Simpan Perubahan'
                                   : 'Simpan Draft'
+                        }}
+                    </button>
+                </div>
+            </form>
+        </Modal>
+
+        <!-- Modal: catat refund manual -->
+        <Modal
+            :is-open="refundingInvoice !== null"
+            title="Catat Refund Manual"
+            :subtitle="
+                refundingInvoice
+                    ? `Invoice ${refundingInvoice.number} · ${formatRupiah(refundingInvoice.amount)}`
+                    : ''
+            "
+            max-width="max-w-lg"
+            @close="refundingInvoice = null"
+        >
+            <form
+                class="space-y-4 text-xs sm:text-sm"
+                @submit.prevent="submitRefund"
+            >
+                <p
+                    class="rounded-xl bg-amber-50 p-3 text-xs text-amber-800 dark:bg-amber-950/40 dark:text-amber-300"
+                >
+                    Refund dilakukan di luar aplikasi (transfer bank, tunai,
+                    atau dashboard Midtrans). Aksi ini hanya mencatat refund
+                    pada invoice dan menandainya sebagai dikembalikan.
+                </p>
+
+                <div>
+                    <label :class="labelClass">Alasan / Catatan Refund *</label>
+                    <textarea
+                        v-model="refundForm.reason"
+                        rows="3"
+                        required
+                        placeholder="Contoh: Dikembalikan via transfer BCA tanggal ..."
+                        :class="[inputClass, 'h-auto py-2']"
+                    ></textarea>
+                    <p
+                        v-if="refundForm.errors.reason"
+                        class="mt-1 text-[11px] text-rose-600"
+                    >
+                        {{ refundForm.errors.reason }}
+                    </p>
+                </div>
+
+                <div
+                    class="flex items-center justify-end gap-3 border-t border-slate-100 pt-3 dark:border-slate-800"
+                >
+                    <button
+                        type="button"
+                        class="rounded-xl px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+                        @click="refundingInvoice = null"
+                    >
+                        Batal
+                    </button>
+                    <button
+                        type="submit"
+                        :disabled="refundForm.processing"
+                        class="rounded-xl bg-rose-600 px-5 py-2 text-xs font-bold text-white shadow-sm transition-all hover:bg-rose-700 disabled:opacity-50"
+                    >
+                        {{
+                            refundForm.processing
+                                ? 'Menyimpan...'
+                                : 'Catat Refund'
                         }}
                     </button>
                 </div>

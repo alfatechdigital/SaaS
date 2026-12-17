@@ -41,4 +41,13 @@ final class InvalidCustomerInvoiceTransition extends RuntimeException
             $invoice->status->value,
         ));
     }
+
+    public static function cannotRefund(CustomerInvoice $invoice): self
+    {
+        return new self(sprintf(
+            'Invoice [%s] cannot be refunded while it is [%s].',
+            $invoice->number,
+            $invoice->status->value,
+        ));
+    }
 }

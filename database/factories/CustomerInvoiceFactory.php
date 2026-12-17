@@ -36,6 +36,11 @@ class CustomerInvoiceFactory extends Factory
             'issued_at' => null,
             'due_at' => now()->addDays(14),
             'paid_at' => null,
+            'reminders_sent' => 0,
+            'reminded_at' => null,
+            'refunded_at' => null,
+            'refund_note' => null,
+            'refunded_by_id' => null,
             'notes' => null,
         ];
     }
@@ -70,6 +75,20 @@ class CustomerInvoiceFactory extends Factory
     {
         return $this->state(fn (array $attributes): array => [
             'status' => CustomerInvoiceStatus::Void,
+        ]);
+    }
+
+    /**
+     * Indicate that the invoice was paid and then refunded manually.
+     */
+    public function refunded(): static
+    {
+        return $this->state(fn (array $attributes): array => [
+            'status' => CustomerInvoiceStatus::Refunded,
+            'issued_at' => now()->subDays(10),
+            'paid_at' => now()->subDays(5),
+            'refunded_at' => now(),
+            'refund_note' => 'Dikembalikan via transfer manual.',
         ]);
     }
 }

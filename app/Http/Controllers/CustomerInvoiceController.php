@@ -18,6 +18,7 @@ use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
@@ -167,6 +168,53 @@ class CustomerInvoiceController extends Controller
         }
 
         return Inertia::location((string) $payable->payment_url);
+    }
+
+    /**
+     * Record a manual refund of a paid invoice (B-5 Lite, tugas 14 Des).
+     *
+     * The money is returned outside the provider; this records the decision,
+     * moves the invoice to `refunded`, and logs who did it and why.
+     */
+    public function refund(Request $request): RedirectResponse
+    {
+        $team = CurrentTeam::from($request);
+
+        $this->authorizeModule($request->user(), $team, TeamPermission::ManageInvoices);
+        $this->authorizeFeature($team, Feature::PaymentGateway);
+
+        /** @var array{reason: string} $data */
+        $data = $request->validate([
+            'reason' => ['required', 'string', 'max:500'],
+        ]);
+
+        $invoice = CustomerInvoice::query()
+            ->findOrFail((int) $request->route('customerInvoice'));
+
+        try {
+            $this->invoices->markRefunded($invoice, $data['reason'], $request->user()?->id);
+        } catch (InvalidCustomerInvoiceTransition) {
+            Inertia::flash('toast', [
+                'type' => 'error',
+                'message' => __('Hanya invoice yang sudah lunas yang dapat dikembalikan dananya.'),
+            ]);
+
+            return back();
+        }
+
+        Log::info('Refund invoice pelanggan dicatat manual.', [
+            'invoice' => $invoice->number,
+            'team_id' => (int) $invoice->team_id,
+            'refunded_by' => $request->user()?->id,
+            'reason' => $data['reason'],
+        ]);
+
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => __('Invoice :number ditandai dikembalikan.', ['number' => $invoice->number]),
+        ]);
+
+        return back();
     }
 
     /**

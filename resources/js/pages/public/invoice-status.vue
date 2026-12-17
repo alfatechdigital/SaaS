@@ -148,9 +148,11 @@ onUnmounted(() => {
                                     'mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full',
                                     invoice.status === 'paid'
                                         ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
-                                        : invoice.status === 'void'
-                                          ? 'bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300'
-                                          : 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300',
+                                        : invoice.status === 'refunded'
+                                          ? 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
+                                          : invoice.status === 'void'
+                                            ? 'bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300'
+                                            : 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300',
                                 ]"
                             >
                                 <span
@@ -158,9 +160,11 @@ onUnmounted(() => {
                                     >{{
                                         invoice.status === 'paid'
                                             ? 'task_alt'
-                                            : invoice.status === 'void'
-                                              ? 'cancel'
-                                              : 'schedule'
+                                            : invoice.status === 'refunded'
+                                              ? 'undo'
+                                              : invoice.status === 'void'
+                                                ? 'cancel'
+                                                : 'schedule'
                                     }}</span
                                 >
                             </span>
@@ -171,9 +175,11 @@ onUnmounted(() => {
                                     {{
                                         invoice.status === 'paid'
                                             ? 'Pembayaran diterima'
-                                            : invoice.status === 'void'
-                                              ? 'Invoice dibatalkan'
-                                              : 'Menunggu pembayaran'
+                                            : invoice.status === 'refunded'
+                                              ? 'Dana dikembalikan'
+                                              : invoice.status === 'void'
+                                                ? 'Invoice dibatalkan'
+                                                : 'Menunggu pembayaran'
                                     }}
                                 </p>
                                 <p
@@ -182,11 +188,15 @@ onUnmounted(() => {
                                     {{
                                         invoice.status === 'paid'
                                             ? formatDateId(invoice.paidAt)
-                                            : invoice.status === 'void'
-                                              ? 'Transaksi kedaluwarsa atau dibatalkan.'
-                                              : invoice.isOverdue
-                                                ? 'Jatuh tempo sudah lewat.'
-                                                : 'Status diperbarui otomatis setelah pembayaran terkonfirmasi.'
+                                            : invoice.status === 'refunded'
+                                              ? invoice.refundedAt
+                                                  ? `Dikembalikan pada ${formatDateId(invoice.refundedAt)}`
+                                                  : 'Dana invoice ini telah dikembalikan.'
+                                              : invoice.status === 'void'
+                                                ? 'Transaksi kedaluwarsa atau dibatalkan.'
+                                                : invoice.isOverdue
+                                                  ? 'Jatuh tempo sudah lewat.'
+                                                  : 'Status diperbarui otomatis setelah pembayaran terkonfirmasi.'
                                     }}
                                 </p>
                             </div>

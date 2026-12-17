@@ -58,6 +58,20 @@ class BillingConfigTest extends TestCase
         $this->assertSame(100, config('billing.reconciliation.batch'));
     }
 
+    public function test_customer_invoice_reminders_are_ordered_around_the_due_date(): void
+    {
+        /** @var array<int, int> $days */
+        $days = config('billing.customer_invoices.reminder_days');
+
+        $sorted = $days;
+        sort($sorted);
+
+        $this->assertSame($sorted, $days, 'Reminder stages must be listed in the order they are sent.');
+        $this->assertContains(0, $days, 'At least one reminder lands on the due date.');
+        $this->assertLessThan(0, min($days), 'One reminder should come before the due date.');
+        $this->assertGreaterThan(0, max($days), 'There must be a reminder after the due date.');
+    }
+
     public function test_dunning_sends_three_reminders_inside_the_grace_period(): void
     {
         /** @var array<int, int> $days */

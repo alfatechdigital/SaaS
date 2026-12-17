@@ -154,6 +154,7 @@ final class PublicCustomerInvoiceController extends Controller
             'issuedAt' => $invoice->issued_at?->toISOString(),
             'dueAt' => $invoice->due_at->toISOString(),
             'paidAt' => $invoice->paid_at?->toISOString(),
+            'refundedAt' => $invoice->refunded_at?->toISOString(),
             'isOverdue' => $invoice->isOverdue(CarbonImmutable::now()),
             'hasPaymentLink' => $invoice->hasPaymentLink(),
             'canPay' => $invoice->isOpen() && $paymentEnabled,

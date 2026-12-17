@@ -135,6 +135,11 @@ export function getCustomerInvoiceStatusBadge(status: string): {
                 label: 'Dibatalkan',
                 class: 'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-900',
             };
+        case 'refunded':
+            return {
+                label: 'Dikembalikan',
+                class: 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700',
+            };
         default:
             return {
                 label: status,

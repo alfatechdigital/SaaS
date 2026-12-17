@@ -126,6 +126,8 @@ Route::prefix('{current_team}')
             ->name('customer-invoices.mark-paid');
         Route::post('customer-invoices/{customerInvoice}/cancel', [CustomerInvoiceController::class, 'cancel'])
             ->name('customer-invoices.cancel');
+        Route::post('customer-invoices/{customerInvoice}/refund', [CustomerInvoiceController::class, 'refund'])
+            ->name('customer-invoices.refund');
 
         Route::get('activity-logs', [ActivityLogController::class, 'index'])->name('activity-logs.index');
     });

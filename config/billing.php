@@ -83,6 +83,23 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Customer invoice reminders
+    |--------------------------------------------------------------------------
+    |
+    | Invoices a tenant issues to its own customers (B-5 Lite) get a short
+    | reminder schedule of their own, counted from the due date: three days
+    | before it, on the day itself, then twice a week apart while still unpaid.
+    | Negative numbers mean "before the due date"; progress lives on the invoice
+    | (`reminders_sent`) so a repeated daily run cannot message a customer twice.
+    |
+    */
+
+    'customer_invoices' => [
+        'reminder_days' => [-3, 0, 3, 7],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Reconciliation
     |--------------------------------------------------------------------------
     |

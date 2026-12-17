@@ -492,10 +492,10 @@ Test suite setelah UI: **486 kasus hijau**, `phpstan` 0 error, `pint` bersih, `v
 
 | Aspek                        | Keterangan                                                                                                                                                            |
 | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Status**                   | ✅ **Disetujui 2026-09-30** — versi Lite dikerjakan **07–16 Des 2026**; ✅ invoice tenant (07 Des), payment link (08 Des), webhook (09 Des) & halaman publik (10 Des) selesai 2026-12-17. Versi penuh (untuk pesanan) tetap menunggu B-4. |
+| **Status**                   | ✅ **Disetujui 2026-09-30** — versi Lite dikerjakan **07–16 Des 2026**; ✅ invoice tenant (07 Des), payment link (08 Des), webhook (09 Des), halaman publik (10 Des) & reminder/refund (14 Des) selesai 2026-12-17. Versi penuh (untuk pesanan) tetap menunggu B-4. |
 | **Versi gelombang 1 (Lite)** | Tenant membuat tagihan → pelanggan membayar via link (Midtrans Snap / Xendit Invoice) → webhook + tanda terima + reminder. **Tanpa** katalog, keranjang, atau ongkir. |
 | **Ketergantungan**           | Versi **Lite**: tidak bergantung B-4. Versi **penuh**: B-4 (katalog/pesanan)                                                                                          |
-| **Sisa pekerjaan**           | Reminder & refund, test sandbox, hardening (14–16 Des)                                                                                                                 |
+| **Sisa pekerjaan**           | Test sandbox & hardening (15–16 Des)                                                                                                                                   |
 | **Risiko utama**             | Sangat tinggi (transaksi finansial pelanggan tenant)                                                                                                                  |
 | **Prasyarat keputusan**      | ✅ D-05 (Midtrans); B-4 hanya untuk versi penuh                                                                                                                       |
 | **Estimasi besar**           | Tinggi                                                                                                                                                                |
@@ -588,7 +588,25 @@ Keputusan yang perlu diingat:
 
 Test: `PublicCustomerInvoiceTest` (tamu membuka halaman pembayaran + field publik saja, fallback nama tim, draft/token tak dikenal 404, invoice lunas/void terlihat dengan statusnya, bayar dari halaman publik + klik kedua memakai link sama, invoice lunas/void redirect ke status tanpa memanggil provider, driver `none` menyembunyikan tombol dan menolak aksi, error gateway tidak menyimpan link, tanda terima hanya untuk lunas, halaman status, dua tenant dengan nomor invoice sama tetap terpisah, token unik + `publicUrl` di resource admin).
 
-### Item B-6 — Keuangan/Cashflow Lanjutan — ⚠️ **GELOMBANG 1 versi MINIMALIS**
+#### B-5 Lite (5) Reminder & refund manual — ✅ Selesai 2026-12-17 (tugas 14 Des)
+
+| Bagian | Yang dibangun |
+| --- | --- |
+| **Kolom** | Migrasi `add_reminder_and_refund_fields_to_customer_invoices_table`: `reminders_sent`, `reminded_at`, `refunded_at`, `refund_note`, `refunded_by_id` (FK user, null on delete) |
+| **Jadwal pengingat** | `config('billing.customer_invoices.reminder_days')` = `[-3, 0, 3, 7]` (H-3, hari jatuh tempo, +3, +7 hari setelahnya); progres di `reminders_sent` sehingga job harian berulang tidak mengirim dua kali untuk tahap yang sama |
+| **Layanan pengingat** | `App\Support\Payment\CustomerInvoiceReminder::remindIfDue()`: email ke `customer_email` (notification `App\Notifications\Payment\CustomerInvoiceReminder`, tautan ke halaman publik invoice) + percobaan WhatsApp ke `customer_phone` jika tenant terhubung WA, paket mendukung `whatsapp_bot`, dan kontak dalam jendela layanan 24 jam; penolakan Meta (template/window/rate limit) dicatat tanpa membatalkan email; invoice tanpa kontak tidak dihitung dan dicatat |
+| **Command & jadwal** | `customer-invoices:remind` (harian 00:45, `routes/console.php`): query lintas tenant tanpa konteks request, tiap invoice diproses dalam `TenantContext::runFor()`, kegagalan satu invoice dicatat dan command keluar kode 1 agar penjadwal tahu harus ulang |
+| **Refund manual** | `CustomerInvoiceService::markRefunded()` (hanya dari `paid`, idempoten; menyimpan `refunded_at`, `refund_note`, `refunded_by_id`) + status baru `CustomerInvoiceStatus::Refunded`; `POST {current_team}/customer-invoices/{customerInvoice}/refund` (`customer-invoices.refund`) memvalidasi alasan wajib, menulis log keputusan |
+| **UI & publik** | Daftar invoice admin: tab "Dikembalikan", tombol **Refund** untuk invoice lunas dan modal alasan; halaman publik invoice/status menampilkan status "Dikembalikan" dan tanggal refund tanpa membocorkan catatan internal; tanda terima tetap hanya untuk `paid` (status refunded diarahkan ke halaman status) |
+
+Keputusan yang perlu diingat:
+
+- **Refund adalah keputusan manual.** Uang dikembalikan di luar provider (transfer/tunai/dashboard Midtrans); aplikasi hanya mencatat keputusan, alasan, pelaku, dan waktu. Refund idempoten — pengiriman ulang tidak menimpa catatan pertama.
+- **Hanya invoice `paid` yang dapat di-refund.** Draft/terbit/dibatalkan ditolak; status `refunded` final dan tidak bisa dibayar lagi.
+- **Email adalah kanal utama, WhatsApp pelengkap.** Meta menolak pesan bebas di luar jendela 24 jam atau tanpa template; penolakan itu tidak menggagalkan pengingat email dan tidak membuat job error.
+- **Catatan refund tidak dikirim ke halaman publik.** Proyeksi publik hanya memuat `status`, `refundedAt`; `refund_note` / pelaku hanya untuk tenant.
+
+Test: `CustomerInvoiceReminderTest` (H-3 mengirim email, sebelum H-3 tidak, jadwal maju bertahap tanpa duplikasi sampai H+7, hanya invoice `open`, invoice tanpa kontak tidak dihitung, WhatsApp terkirim saat terhubung & dalam service window, penolakan WhatsApp tidak memblokir email, lintas tenant), `CustomerInvoiceRefundTest` (owner refund invoice lunas + field tercatat, alasan wajib, hanya `paid` yang boleh, refund ganda mempertahankan catatan pertama, Member 403 vs Admin boleh, entitlement Basic 403, lintas tenant 404, field admin terekspos, halaman publik menampilkan `refunded` tanpa catatan internal), `BillingConfigTest` (urutan jadwal pengingat).
 
 | Aspek                   | Keterangan                                                                                                                                                     |
 | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |

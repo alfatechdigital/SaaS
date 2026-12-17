@@ -16,6 +16,7 @@ enum CustomerInvoiceStatus: string
     case Open = 'open';
     case Paid = 'paid';
     case Void = 'void';
+    case Refunded = 'refunded';
 
     public function label(): string
     {
@@ -24,6 +25,7 @@ enum CustomerInvoiceStatus: string
             self::Open => 'Belum dibayar',
             self::Paid => 'Lunas',
             self::Void => 'Dibatalkan',
+            self::Refunded => 'Dikembalikan',
         };
     }
 
@@ -52,10 +54,19 @@ enum CustomerInvoiceStatus: string
     }
 
     /**
-     * Whether nothing can change anymore: a paid or voided invoice is history.
+     * Whether the money was returned to the customer.
+     */
+    public function isRefunded(): bool
+    {
+        return $this === self::Refunded;
+    }
+
+    /**
+     * Whether nothing can change anymore: a paid, voided, or refunded invoice is
+     * history.
      */
     public function isFinal(): bool
     {
-        return $this === self::Paid || $this === self::Void;
+        return $this === self::Paid || $this === self::Void || $this === self::Refunded;
     }
 }

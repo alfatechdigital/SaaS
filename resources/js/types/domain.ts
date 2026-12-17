@@ -42,7 +42,12 @@ export type ContentStatus =
 
 export type ContentPlatform = 'instagram' | 'facebook' | 'tiktok' | 'linkedin';
 
-export type CustomerInvoiceStatus = 'draft' | 'open' | 'paid' | 'void';
+export type CustomerInvoiceStatus =
+    | 'draft'
+    | 'open'
+    | 'paid'
+    | 'void'
+    | 'refunded';
 
 export type TransactionType = 'income' | 'expense';
 
@@ -268,6 +273,10 @@ export type CustomerInvoice = {
     issuedAt: string | null;
     dueAt: string;
     paidAt: string | null;
+    remindersSent: number;
+    remindedAt: string | null;
+    refundedAt: string | null;
+    refundNote: string | null;
     notes: string | null;
     isOverdue: boolean;
     createdAt: string | null;
@@ -287,6 +296,7 @@ export type PublicInvoice = {
     issuedAt: string | null;
     dueAt: string;
     paidAt: string | null;
+    refundedAt: string | null;
     isOverdue: boolean;
     hasPaymentLink: boolean;
     canPay: boolean;

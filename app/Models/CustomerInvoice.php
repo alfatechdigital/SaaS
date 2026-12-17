@@ -38,6 +38,11 @@ use Illuminate\Support\Str;
  * @property CarbonImmutable|null $issued_at
  * @property CarbonImmutable $due_at
  * @property CarbonImmutable|null $paid_at
+ * @property int $reminders_sent
+ * @property CarbonImmutable|null $reminded_at
+ * @property CarbonImmutable|null $refunded_at
+ * @property string|null $refund_note
+ * @property int|null $refunded_by_id
  * @property string|null $notes
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
@@ -95,10 +100,21 @@ class CustomerInvoice extends Model
         return [
             'status' => CustomerInvoiceStatus::class,
             'amount' => 'integer',
+            'reminders_sent' => 'integer',
             'due_at' => 'datetime',
             'issued_at' => 'datetime',
             'paid_at' => 'datetime',
+            'reminded_at' => 'datetime',
+            'refunded_at' => 'datetime',
         ];
+    }
+
+    /**
+     * Whether the money was returned to the customer.
+     */
+    public function isRefunded(): bool
+    {
+        return $this->status->isRefunded();
     }
 
     /**

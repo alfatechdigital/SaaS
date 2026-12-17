@@ -112,6 +112,38 @@ final class CustomerInvoiceService
     }
 
     /**
+     * Record a manual refund of a paid invoice. Refunding twice is a no-op.
+     *
+     * The refund itself happens outside the provider (bank transfer, cash, or
+     * the provider dashboard); this only records the decision on the invoice and
+     * moves it to `refunded`, which is final like `paid`.
+     *
+     * @throws InvalidCustomerInvoiceTransition when the invoice was not paid
+     */
+    public function markRefunded(
+        CustomerInvoice $invoice,
+        string $note,
+        ?int $refundedBy = null,
+        ?CarbonImmutable $refundedAt = null,
+    ): CustomerInvoice {
+        if ($invoice->status->isRefunded()) {
+            return $invoice;
+        }
+
+        if (! $invoice->status->isPaid()) {
+            throw InvalidCustomerInvoiceTransition::cannotRefund($invoice);
+        }
+
+        $invoice->status = CustomerInvoiceStatus::Refunded;
+        $invoice->refunded_at = $refundedAt ?? CarbonImmutable::now();
+        $invoice->refund_note = $note;
+        $invoice->refunded_by_id = $refundedBy;
+        $invoice->save();
+
+        return $invoice;
+    }
+
+    /**
      * Cancel an invoice that has not been paid. Voiding twice is a no-op.
      *
      * @throws InvalidCustomerInvoiceTransition when the invoice was already paid
