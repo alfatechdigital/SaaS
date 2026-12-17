@@ -165,7 +165,7 @@ gantt
 ### 5.0 Progress Tracker
 
 > Centang tugas yang **sudah selesai & ter-commit**. Sumber kebenaran status tetap commit di `main`.
-> **Status per 17 Des 2026:** ✅ **Payment Lite (1)–(7) selesai seluruhnya** — `customer_invoices` + CRUD/penomoran/status, payment link Midtrans Snap (order id berprefiks tenant, idempoten), webhook terverifikasi signature + idempoten, halaman publik (pembayaran, status, tanda terima) token opaque, reminder tagihan (email/WhatsApp) + refund manual, test sandbox end-to-end, dan hardening (edge-case test + runbook [payment-runbook.md](../operations/payment-runbook.md)). **CHECKPOINT-3 lulus**. Sebelumnya selesai sampai 06 Des: lembur UX landing SaaS, login operator, tiga template company profile, WhatsApp dua arah + hardening, Basic readiness (F-7), serta **SaaS billing (1)–(11)** termasuk Gate Fase 4. **CHECKPOINT-1, CHECKPOINT-2 & CHECKPOINT-3 lulus**. Berikutnya **17 Des** — **CODE FREEZE** + regression penuh + RC.
+> **Status per 17 Des 2026:** 🧊 **CODE FREEZE — RELEASE CANDIDATE.** Fase coding **berhenti** pada 17 Des 2026: seluruh pekerjaan terjadwal selesai — Fase 1–4, WhatsApp B-3, SaaS billing B-2, **Payment Lite B-5 (1)–(7)**, SEO automation B-8, landing SaaS dinamis & tiga template company profile. Regression penuh hijau (**765 test / 3732 assertion**, PHPStan 0 error, Pint bersih, `npm run types:check` & `npm run build` bersih), seluruh living document diperbarui, dan [checklist deployment](../operations/deployment-checklist.md) disiapkan untuk jendela 21–31 Des. **CHECKPOINT-1, CHECKPOINT-2, CHECKPOINT-3 & CHECKPOINT-4 lulus**. Berikutnya **21 Des** — persiapan infrastruktur produksi (bukan fase coding).
 
 **Oktober 2026 — Fondasi & Prioritas Urgent**
 
@@ -222,7 +222,7 @@ gantt
 - [x] **14 Des** — Payment Lite (5) reminder & refund ✅ (selesai 17 Des)
 - [x] **15 Des** — Payment Lite (6) test sandbox ✅ (selesai 17 Des)
 - [x] **16 Des** — Payment Lite (7) hardening ✅ (selesai 17 Des)
-- [ ] **17 Des** 🧊 — **CODE FREEZE** + regression penuh + RC
+- [x] **17 Des** 🧊 — **CODE FREEZE** + regression penuh + RC ✅ (selesai 17 Des)
 
 **21–31 Des 2026 — Deployment, Testing & UAT**
 
@@ -381,6 +381,25 @@ Potong **berurutan** mulai dari yang paling murah dampaknya:
 
 **Keputusan:** Payment Lite **tidak** dipindah ke gelombang 2. Lanjut ke **14 Des** (reminder & refund). Satu hal yang tetap butuh manusia: transaksi uang nyata di sandbox Midtrans (ngrok + bayar di halaman Snap) untuk tugas 15 Des.
 
+### 6.5 Hasil CHECKPOINT-4 / CODE FREEZE — 2026-12-17
+
+> **Pertanyaan checkpoint:** semua regression hijau? **Ya.** Fase coding ditutup dengan **Release Candidate**; jendela 21–31 Des hanya untuk infrastruktur, deployment, testing, dan UAT.
+
+| Verifikasi | Hasil |
+| --- | --- |
+| `composer test` | ✅ Pint bersih, PHPStan level 7 **0 error**, **765 test / 3732 assertion** hijau |
+| `npm run types:check` | ✅ bersih |
+| `npm run build` | ✅ 5191 modul, build sukses |
+| `npm run check` | ⚠️ 6 berkas markdown baseline gagal format (sudah ada sebelum workstream ini; tidak ada temuan baru dari kode) |
+| Migrasi | ✅ tanpa `Pending`; seluruh migrasi billing, Payment Lite, dan landing berstatus `Ran` |
+| Penjadwal | ✅ 6 tugas terdaftar: undangan kedaluwarsa, `db:backup`, `subscriptions:check-period`, `billing:reconcile`, `customer-invoices:remind`, `tenants:prune-expired` |
+| Route kritis | ✅ `/webhooks/midtrans`, `/webhooks/whatsapp`, dan empat route publik Payment Lite (`/pay/{token}`) terdaftar |
+| Isolasi tenant | ✅ suite isolasi hijau, tanpa test yang di-skip |
+| Living document | ✅ `IMPLEMENTATION_PLAN.md`, `phase-04`, `phase-05`, jadwal ini, README, serta runbook billing & Payment Lite diperbarui |
+| Kesiapan deployment | ✅ [checklist deployment](../operations/deployment-checklist.md) mencakup pra-deploy, cutover SQLite → MySQL, webhook produksi, smoke test, rollback, dan UAT 21–31 Des |
+
+**Keputusan:** **CODE FREEZE** berlaku mulai 17 Des 2026 — hanya hotfix yang boleh masuk sampai go-live, masing-masing wajib lulus `composer test` + `npm run types:check`. Satu hal yang tetap butuh manusia: pengujian **mode produksi** (kredensial live, Payment Notification URL, WhatsApp Meta, backup/restore MySQL) pada 21–24 Des.
+
 ---
 
 ## 7. Yang AI Tidak Bisa Percepat — Mulai Sekarang
@@ -495,3 +514,5 @@ Sebuah tugas selesai **hanya bila** (master plan §19.2):
 | 2.12.0 | 2026-12-12 | **04 Des selesai (lembur UX):** landing SaaS dinamis — tabel `platform_settings`, `PlatformLanding`, editor `/platform/landing` (bagian terpandu + audit `landing.updated`), `HomeController` dengan harga dari katalog paket, landing baru, serta `/platform/login` yang mengarahkan operator ke Dashboard SaaS dan menolak akun tenant. Ikut ditambahkan `PlatformLandingSeeder` yang idempoten (tidak menimpa editan operator), test `FreshInstallSeedTest` yang membuktikan `migrate --seed` penuh bekerja di database baru, dan README diperbarui dengan kredensial operator serta aturan seeder. Template universal menyusul 05–06 Des. Suite **662 test / 2900 assertion** hijau | AI agent + Software Architect |
 | 2.13.0 | 2026-12-12 | **05 Des selesai (lembur UX):** arsitektur template universal — `PublicTemplate` (Klasik/Modern), pilihan disimpan di `teams.settings.public_template` tanpa migrasi, pemilih di CMS Profil Perusahaan dengan gating `template_selection`, halaman publik dipecah menjadi shell + `templates/Klasik.vue` + `templates/Modern.vue` (di-load terpisah), serta test default/validasi/isolasi/gating. Template Editorial menyusul 06 Des. Suite **671 test / 2954 assertion** hijau | AI agent + Software Architect |
 | 2.14.0 | 2026-12-12 | **06 Des selesai (lembur UX):** template **Editorial** aktif + QA — layout majalah (serif, ruled sections, karya unggulan), ketiga template bisa dipilih lewat pemilih yang sama, test default/validasi/isolasi/gating diperluas, dan regression penuh hijau. Suite **673 test / 2967 assertion** hijau | AI agent + Software Architect |
+| 2.15.0 | 2026-12-17 | **07–16 Des selesai:** Payment Lite (1)–(7) — tabel `customer_invoices` terpisah dari `invoices` SaaS billing (nomor `INV-YYYYMM-NNNN` per tenant/bulan, status draft → open → paid/void/refunded), CRUD + aksi status dengan permission `invoice:manage` (Owner + Admin) dan entitlement `payment_gateway`; payment link Midtrans Snap dengan order id `CI-{team_id}-{number}`, callbacks finish/unfinish/error kembali ke aplikasi, dan link idempoten; webhook `/webhooks/midtrans` terverifikasi signature + idempoten (settlement → paid, expire/deny → void, nominal dicek, tenant terhapus aman); halaman publik `pay/{token}` (bayar, status, tanda terima) dengan token opaque 48 karakter; reminder `customer-invoices:remind` (jadwal H-3/0/+3/+7, email utama + WhatsApp pelengkap) dan refund manual; test sandbox end-to-end + hardening + [runbook Payment Lite](../operations/payment-runbook.md). Detail di [phase-05 B-5 Lite](phase-05-fitur-masa-depan.md). Suite **765 test / 3732 assertion** hijau | AI agent + Software Architect |
+| 2.16.0 | 2026-12-17 | **17 Des selesai — CODE FREEZE / Release Candidate.** Regression penuh: **765 test / 3732 assertion** hijau, PHPStan level 7 0 error, Pint bersih, `npm run types:check` dan `npm run build` bersih, tidak ada migrasi `Pending`, 6 tugas penjadwal terdaftar, route webhook & publik Payment Lite terverifikasi. Living document diperbarui (master plan, phase-04, phase-05, jadwal ini, README) dan [checklist deployment](../operations/deployment-checklist.md) disiapkan untuk 21–31 Des. **CHECKPOINT-4 lulus** — fase coding ditutup; hanya hotfix sampai go-live. Hasil lengkap di [§6.5](#65-hasil-checkpoint-4--code-freeze--2026-12-17) | AI agent + Software Architect |

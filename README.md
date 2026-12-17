@@ -7,6 +7,8 @@ Sistem operasional internal **sekaligus** website company profile publik untuk p
 
 Aplikasi ini **multi-tenant**: satu instalasi bisa melayani banyak tim/perusahaan, dan seluruh data dipisahkan per tim.
 
+> 🧊 **Status rilis: CODE FREEZE — Release Candidate (17 Desember 2026).** Fase coding selesai; deployment, testing, dan UAT berjalan 21–31 Desember 2026 menjelang launching 1 Januari 2027. Lihat [checklist deployment](docs/operations/deployment-checklist.md) dan [jadwal implementasi](docs/implementation/implementation-schedule.md).
+
 ---
 
 ## Glosarium

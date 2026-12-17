@@ -1,8 +1,8 @@
 # Rencana Implementasi — Evolusi Alfatech Office menjadi SaaS Multi-Tenant
 
-> **Status:** DRAFT — menunggu review dan persetujuan tim.
+> **Status:** ✅ **DISETUJUI & DITERAPKAN (gelombang 1)** — 🧊 **CODE FREEZE / Release Candidate 2026-12-17**; fase coding selesai, jendela 21–31 Des untuk deployment, testing & UAT.
 > **Versi:** 1.0.0
-> **Terakhir diperbarui:** 2026-09-23
+> **Terakhir diperbarui:** 2026-12-17
 > **Pemilik dokumen:** Tech Lead / Software Architect
 > **Sifat dokumen:** _Living document_ — wajib diperbarui setiap kali ada keputusan, temuan, atau perubahan arsitektur.
 
@@ -1174,3 +1174,4 @@ Ditemukan saat penilaian, **tidak diperbaiki** pada tahap ini (menunggu keputusa
 | 1.12.0 | 2026-10-28 | **Paket langganan difinalkan** — Basic/Plus/**Pro** lengkap (Pro bukan lagi coming soon: advanced SEO, Content AI, automation lanjutan, modul internal, role management, prioritas support); kuota user 1/3/10; **PDR-03** (self-service), **PDR-05** (Midtrans; 149rb/349rb/799rb, tahunan 2 bulan gratis, trial Basic 30 hari), **PDR-06** (add-on lintas paket), **PDR-07**, **PDR-08** (retensi 30 hari), **D-05**, **D-10** diputuskan; **ADR-12 digantikan**. Dampak: panel platform perlu kelola paket; `usage_counters` & `tenant_addons` naik dari "defer" ke "perlu" | Product Owner      |
 | 1.13.0 | 2026-10-28 | **Benturan paket diselesaikan** — CMS Basic = profil+portofolio; Pro dibatasi 10 user; Basic hanya owner (tanpa undangan); **form konsultasi khas software house diganti form kontak umum** (Basic → email, tidak disimpan), `form_builder` jadi rumah field kustom, dan **`lead_management` dipindah dari Pro ke Plus** agar WhatsApp bot punya tempat menyimpan percakapan                                                                                                                                                                                                   | Product Owner      |
 | 1.14.0 | 2026-11-02 | **B-8 SEO automation (dasar) selesai** — sitemap dibangun di `App\Support\PublicSitemap` (dipakai controller & job ping), `PingSitemapJob` + `TenantCache` melakukan ping per tenant hanya saat dokumen berubah dan hanya untuk tenant yang tampil, `PublicSeoObserver` memicunya dari perubahan profil/portofolio/tenant, endpoint ping jadi konfigurasi (`config/seo.php`, kosong secara default karena ping anonim Google/Bing sudah dihentikan), dan `LocalBusiness.sameAs` diisi dari `social_links`. Listener `JobProcessing` tidak lagi menghapus tenant pada koneksi `sync` | Software Architect |
+| 1.15.0 | 2026-12-17 | **CODE FREEZE / Release Candidate** — seluruh pekerjaan fase coding selesai: Fase 1–4, WhatsApp B-3, SaaS billing B-2, Payment Lite B-5 Lite, SEO automation B-8, landing SaaS dinamis + tiga template. Regression penuh **765 test / 3732 assertion** hijau; rincian di [`implementation/implementation-schedule.md`](implementation/implementation-schedule.md) §6.5 dan checklist deployment di [`operations/deployment-checklist.md`](operations/deployment-checklist.md) | AI agent + Software Architect |

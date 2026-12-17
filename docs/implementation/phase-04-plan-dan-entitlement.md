@@ -1,6 +1,6 @@
 # Fase 4 — Plan & Feature Entitlement
 
-> **Status:** 🚧 **BERJALAN** — §4.1 (`Feature` enum), §4.2 (`config/plans.php` + test), §4.3 (entitlement service), §4.4 (prop frontend + Basic readiness F-7) dan §4.5 (desain tabel langganan) selesai. §4.4 ditutup 2026-11-21 bersama tugas 16 Nov. Berikutnya: SaaS billing (B-2).
+> **Status:** ✅ **SELESAI** — §4.1 (`Feature` enum), §4.2 (`config/plans.php` + test), §4.3 (entitlement service), §4.4 (prop frontend + Basic readiness F-7) dan §4.5 (desain tabel langganan) selesai; **Gate Fase 4 lolos pada CHECKPOINT-2 (2026-12-12)** dengan 11/11 kriteria. Per 2026-12-17 proyek berada pada **CODE FREEZE / Release Candidate** — lihat [`implementation-schedule.md`](implementation-schedule.md) §6.5.
 > **Ketergantungan:** Fase 2 selesai (tenant context & isolasi). Bisa paralel dengan Fase 3.
 > **Menambah fitur produk?** ❌ Tidak. Fase ini membangun **mekanisme**, bukan fitur.
 > **Dokumen induk:** [`../IMPLEMENTATION_PLAN.md`](../IMPLEMENTATION_PLAN.md)

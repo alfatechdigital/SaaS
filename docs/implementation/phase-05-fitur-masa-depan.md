@@ -1,6 +1,8 @@
 # Fase 5 — Fitur Masa Depan (Backlog Terkendali)
 
 > **Status:** CAMPURAN — sebagian item **disetujui (gelombang 1)**, sisanya **BACKLOG — tidak boleh dimulai.**
+>
+> 🧊 **PEMBARUAN 2026-12-17 — CODE FREEZE / Release Candidate.** Seluruh item gelombang 1 yang dijadwalkan **selesai dan tervalidasi**: B-2 (SaaS billing), B-3 (WhatsApp dua arah), B-5 Lite (Payment Lite 1–7), dan B-8 (SEO automation dasar). Fase coding berhenti; jendela 21–31 Des untuk deployment, testing & UAT (lihat [`implementation-schedule.md`](implementation-schedule.md) §6.5 dan [`deployment-checklist.md`](../operations/deployment-checklist.md)). Item **BACKLOG/DEFERRED** di dokumen ini tetap tidak boleh dikerjakan.
 > **Ketergantungan:** Fase 1–4 selesai **dan** fitur produk terkait sudah **disetujui** tim.
 > **Menambah fitur produk?** ✅ Ya — itulah alasan fase ini dipisahkan.
 > **Dokumen induk:** [`../IMPLEMENTATION_PLAN.md`](../IMPLEMENTATION_PLAN.md)
