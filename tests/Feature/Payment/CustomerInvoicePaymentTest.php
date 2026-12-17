@@ -76,6 +76,14 @@ class CustomerInvoicePaymentTest extends DomainTestCase
                 && $payload['item_details'][0]['name'] === 'Jasa pembuatan website - termin 1'
                 && $payload['expiry'] === ['unit' => 'days', 'duration' => 14];
         });
+
+        $statusUrl = route('public.invoice.status', ['invoiceToken' => $invoice->public_token]);
+
+        Http::assertSent(fn (Request $request): bool => ($request->data()['callbacks'] ?? []) === [
+            'finish' => $statusUrl,
+            'unfinish' => $statusUrl,
+            'error' => $statusUrl,
+        ]);
     }
 
     public function test_two_tenants_with_the_same_invoice_number_get_different_provider_order_ids(): void

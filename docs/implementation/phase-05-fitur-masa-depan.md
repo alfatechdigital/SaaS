@@ -182,7 +182,7 @@ Test: `InvoiceServiceTest` (harga bulanan/tahunan, idempotensi per periode, invo
 | Bagian | Yang dibangun |
 | --- | --- |
 | **Kontrak** | `App\Contracts\PaymentGateway` (`createTransaction`, `fetchStatus`) + DTO `PaymentTransaction`/`PaymentStatusResult` + enum `PaymentStatus` (`pending`/`paid`/`failed`/`expired`/`refunded`) |
-| **Midtrans** | `MidtransGateway`: Snap `/snap/v1/transactions` di host `app.*` (order id = nomor invoice, expiry = grace 7 hari) dan `/v2/{order_id}/status` di host `api.*`; HTTP Basic server key; sandbox default, produksi harus eksplisit |
+| **Midtrans** | `MidtransGateway`: Snap `/snap/v1/transactions` di host `app.*` (order id = nomor invoice, expiry = grace 7 hari, callbacks finish/unfinish/error kembali ke halaman "Paket saya") dan `/v2/{order_id}/status` di host `api.*`; HTTP Basic server key; sandbox default, produksi harus eksplisit |
 | **Tanpa kredensial** | `UnconfiguredPaymentGateway` + `BILLING_DRIVER=none` (default): menolak setiap panggilan, tidak pernah berpura-pura membuat link |
 | **Pembayaran invoice** | `InvoicePayment::start()` membuat satu link per invoice dan menyimpannya (`payment_token`/`payment_url`); invoice `paid`/`void` ditolak (`InvoiceNotPayable`). `refresh()` hanya membaca status |
 | **Skema** | Kolom `invoices.payment_token` + `invoices.payment_url` |
@@ -529,7 +529,7 @@ Test: `CustomerInvoiceTest` (buat draft + nomor, urutan nomor per tenant/bulan, 
 | **Kolom pembayaran** | Migrasi `add_payment_fields_to_customer_invoices_table`: `provider`, `provider_reference`, `payment_token`, `payment_url` (nullable) |
 | **Kontrak gateway** | `App\Contracts\CustomerInvoicePaymentGateway` (terpisah dari `PaymentGateway` langganan) dengan `createTransaction(CustomerInvoice)` + `fetchStatus(orderId)`; `MidtransGateway` dan `UnconfiguredPaymentGateway` mengimplementasikan keduanya, diresolusi dari `BILLING_DRIVER` + kredensial Midtrans yang sama |
 | **Order id provider** | `CustomerInvoice::providerOrderId()` = `CI-{team_id}-{number}`: unik di akun merchant bersama dan bisa dibedakan dari invoice langganan (`INV-...`) oleh webhook nanti |
-| **Snap payload** | `transaction_details` (order id + nominal), `item_details` (nama = potongan deskripsi ≤50 karakter), `expiry` = sisa hari sampai `due_at` (minimal 1 hari) |
+| **Snap payload** | `transaction_details` (order id + nominal), `item_details` (nama = potongan deskripsi ≤50 karakter), `expiry` = sisa hari sampai `due_at` (minimal 1 hari), `callbacks` finish/unfinish/error kembali ke halaman invoice atau halaman billing langganan (tanpa ini Midtrans mengarahkan ke `example.com`) |
 | **Layanan pembayaran** | `App\Support\Payment\CustomerInvoicePayment::start()`: hanya invoice `open`, mengembalikan link yang sama bila sudah ada (idempoten), menyimpan `provider` + `payment_token` + `payment_url`; `refresh()` membaca status lewat order id berprefiks |
 | **Aksi & UI** | `POST {current_team}/customer-invoices/{customerInvoice}/pay` (`customer-invoices.pay`) redirect ke halaman Snap; tombol "Link Pembayaran" / "Buka Link" pada invoice `open`, badge "Pembayaran online belum aktif" saat driver `none`; prop `paymentEnabled` + `hasPaymentLink`/`paymentUrl` di Resource |
 | **Error** | `CustomerInvoiceNotPayable` untuk status selain `open`; `PaymentGatewayError` (kunci kosong, penolakan provider, respons tak terduga) dijawab toast error tanpa menyimpan link |

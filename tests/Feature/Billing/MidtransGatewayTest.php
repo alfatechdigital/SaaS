@@ -60,6 +60,34 @@ class MidtransGatewayTest extends TestCase
         });
     }
 
+    public function test_snap_callbacks_return_the_payer_to_the_billing_page(): void
+    {
+        $this->configureMidtrans();
+
+        Http::fake([
+            '*' => Http::response([
+                'token' => 'snap-token-1',
+                'redirect_url' => 'https://app.sandbox.midtrans.com/snap/v4/redirection/snap-token-1',
+            ], 201),
+        ]);
+
+        $invoice = $this->invoice();
+        $slug = Team::query()->whereKey($invoice->team_id)->value('slug');
+        $expected = route('billing.show', ['current_team' => $slug]);
+
+        app(InvoicePayment::class)->start($invoice);
+
+        Http::assertSent(function (Request $request) use ($expected): bool {
+            $callbacks = $request->data()['callbacks'] ?? [];
+
+            return $callbacks === [
+                'finish' => $expected,
+                'unfinish' => $expected,
+                'error' => $expected,
+            ];
+        });
+    }
+
     public function test_asking_for_the_link_twice_does_not_open_a_second_transaction(): void
     {
         $this->configureMidtrans();

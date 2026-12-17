@@ -9,6 +9,7 @@ use App\Data\PaymentTransaction;
 use App\Exceptions\PaymentGatewayError;
 use App\Models\CustomerInvoice;
 use App\Models\Invoice;
+use App\Models\Team;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
@@ -55,7 +56,7 @@ final class MidtransGateway implements CustomerInvoicePaymentGateway, PaymentGat
             ? $invoice->providerOrderId()
             : $invoice->number;
 
-        $response = $this->client()->post($this->snapBaseUrl().'/snap/v1/transactions', [
+        $payload = [
             'transaction_details' => [
                 'order_id' => $orderId,
                 'gross_amount' => $invoice->amount,
@@ -77,7 +78,18 @@ final class MidtransGateway implements CustomerInvoicePaymentGateway, PaymentGat
                     ? $invoice->paymentExpiryDays()
                     : (int) config('billing.grace_days'),
             ],
-        ]);
+        ];
+
+        // Without callbacks Midtrans sends the payer to its documentation
+        // default (example.com) after a successful payment. Send them back to
+        // the page that owns the invoice instead.
+        $callbacks = $this->callbacksFor($invoice);
+
+        if ($callbacks !== []) {
+            $payload['callbacks'] = $callbacks;
+        }
+
+        $response = $this->client()->post($this->snapBaseUrl().'/snap/v1/transactions', $payload);
 
         if ($response->failed()) {
             throw PaymentGatewayError::requestFailed('Midtrans', $this->describe($response));
@@ -113,6 +125,36 @@ final class MidtransGateway implements CustomerInvoicePaymentGateway, PaymentGat
             MidtransStatusMap::toPaymentStatus($transactionStatus, $response->json('fraud_status')),
             is_string($transactionId) && $transactionId !== '' ? $transactionId : null,
         );
+    }
+
+    /**
+     * Where Snap returns the payer after finish, unfinish, or error.
+     *
+     * @return array{finish: string, unfinish: string, error: string}|array{}
+     */
+    private function callbacksFor(Invoice|CustomerInvoice $invoice): array
+    {
+        if ($invoice instanceof CustomerInvoice) {
+            $token = $invoice->public_token;
+
+            if (! is_string($token) || $token === '') {
+                return [];
+            }
+
+            $url = route('public.invoice.status', ['invoiceToken' => $token]);
+
+            return ['finish' => $url, 'unfinish' => $url, 'error' => $url];
+        }
+
+        $slug = Team::query()->whereKey($invoice->team_id)->value('slug');
+
+        if (! is_string($slug) || $slug === '') {
+            return [];
+        }
+
+        $url = route('billing.show', ['current_team' => $slug]);
+
+        return ['finish' => $url, 'unfinish' => $url, 'error' => $url];
     }
 
     private function client(): PendingRequest
