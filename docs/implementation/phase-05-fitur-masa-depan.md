@@ -492,10 +492,10 @@ Test suite setelah UI: **486 kasus hijau**, `phpstan` 0 error, `pint` bersih, `v
 
 | Aspek                        | Keterangan                                                                                                                                                            |
 | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Status**                   | ✅ **Disetujui 2026-09-30** — versi Lite dikerjakan **07–16 Des 2026**; ✅ invoice tenant (07 Des), payment link (08 Des) & webhook (09 Des) selesai 2026-12-17. Versi penuh (untuk pesanan) tetap menunggu B-4. |
+| **Status**                   | ✅ **Disetujui 2026-09-30** — versi Lite dikerjakan **07–16 Des 2026**; ✅ invoice tenant (07 Des), payment link (08 Des), webhook (09 Des) & halaman publik (10 Des) selesai 2026-12-17. Versi penuh (untuk pesanan) tetap menunggu B-4. |
 | **Versi gelombang 1 (Lite)** | Tenant membuat tagihan → pelanggan membayar via link (Midtrans Snap / Xendit Invoice) → webhook + tanda terima + reminder. **Tanpa** katalog, keranjang, atau ongkir. |
 | **Ketergantungan**           | Versi **Lite**: tidak bergantung B-4. Versi **penuh**: B-4 (katalog/pesanan)                                                                                          |
-| **Sisa pekerjaan**           | Halaman publik, reminder & refund, test sandbox, hardening (10–16 Des)                                                                                                 |
+| **Sisa pekerjaan**           | Reminder & refund, test sandbox, hardening (14–16 Des)                                                                                                                 |
 | **Risiko utama**             | Sangat tinggi (transaksi finansial pelanggan tenant)                                                                                                                  |
 | **Prasyarat keputusan**      | ✅ D-05 (Midtrans); B-4 hanya untuk versi penuh                                                                                                                       |
 | **Estimasi besar**           | Tinggi                                                                                                                                                                |
@@ -564,6 +564,29 @@ Keputusan yang perlu diingat:
 - **Refund tetap manual.** Sama seperti billing langganan, uang yang kembali tidak mengubah status invoice sendiri; kebijakan refund ada di tugas 14 Des.
 
 Test: `CustomerInvoiceWebhookTest` (settlement melunasi + `provider_reference`, delivery ulang tidak mengubah `paid_at`/tidak menambah event, settlement kedua dengan transaksi lain mempertahankan pembayaran pertama, `expire`/`deny` → `void`, `pending` tidak mengubah, refund/expire setelah lunas tetap `paid`, signature salah 403, server key kosong 503, order tidak dikenal 200 tanpa event, nominal beda tidak melunasi, settlement draft dicatat tanpa mengubah, tenant terhapus 200, payload tak lengkap 400), plus regresi `MidtransWebhookTest` (jalur billing langganan tetap hijau).
+
+#### B-5 Lite (4) Halaman publik — ✅ Selesai 2026-12-17 (tugas 10 Des, CHECKPOINT-3)
+
+| Bagian | Yang dibangun |
+| --- | --- |
+| **Token publik** | Migrasi `add_public_token_to_customer_invoices_table`: kolom `public_token` (48 karakter acak, unik, nullable di DB, di-backfill untuk baris lama) diisi otomatis lewat hook `creating`; tidak fillable sehingga tidak bisa dipilih lewat request |
+| **Route publik** | `GET /pay/{invoiceToken}` (`public.invoice.show`), `GET .../status` (`public.invoice.status`), `GET .../receipt` (`public.invoice.receipt`), `POST .../pay` (`public.invoice.pay`, throttle 10/menit) — semuanya tanpa login |
+| **Controller** | `PublicCustomerInvoiceController`: lookup lintas tenant lewat token (alasannya di komentar), draft → 404, tenant diaktifkan via `CurrentTeam::activate()`, proyeksi publik tanpa `notes`/id/token provider; identitas penerbit dari `CompanyProfile` dengan fallback nama tim |
+| **Aksi bayar publik** | `POST .../pay` memakai `CustomerInvoicePayment::start()` yang sama — link dibuat sekali, klik ulang memakai link yang sama; invoice lunas/void diarahkan ke halaman status; error provider dicatat di log dan dijawab toast generik |
+| **Halaman pembayaran** | `resources/js/pages/public/invoice.vue`: ringkasan tagihan, status, jatuh tempo/terlambat, data pelanggan, tombol Bayar/Lanjutkan Pembayaran, tautan ke status & identitas penerbit; `noindex`; tanpa layout aplikasi |
+| **Halaman status** | `resources/js/pages/public/invoice-status.vue`: linimasa terbit → menunggu/lunas/batal, tombol perbarui manual, dan refresh otomatis tiap 5 detik selama invoice `open` |
+| **Tanda terima** | `resources/js/pages/public/invoice-receipt.vue`: hanya untuk invoice `paid` (selain itu redirect ke status), menampilkan jumlah dibayar, tanggal bayar, referensi transaksi provider, dan tombol cetak/simpan PDF (`window.print`, toolbar disembunyikan saat cetak) |
+| **Tautan dari dashboard** | `CustomerInvoiceResource` menambah `publicUrl`; daftar invoice admin menampilkan ikon "buka halaman publik" untuk invoice non-draft |
+
+Keputusan yang perlu diingat:
+
+- **Token opaque, bukan id/nomor invoice.** URL publik tidak bisa ditebak dengan menaikkan nomor; draft tidak pernah bisa diakses publik (404).
+- **Halaman publik mengikuti status invoice + konfigurasi provider, bukan entitlement paket.** Invoice adalah piutang tenant kepada pelanggannya; perubahan paket tenant tidak boleh membuat tagihan yang sudah terbit tidak bisa dibayar.
+- **Sumber status tetap webhook.** Halaman status hanya membaca database yang diperbarui webhook terverifikasi (09 Des); refresh otomatis tidak pernah menanyakan provider langsung dari browser.
+- **Tidak ada data internal di proyeksi publik.** Catatan internal, id database, token Snap, dan status internal lain tidak dikirim ke halaman publik.
+- **Tanggal diformat di klien dengan zona Asia/Jakarta** dan status tidak bergantung jam relatif, sehingga render SSR dan hidrasi klien konsisten.
+
+Test: `PublicCustomerInvoiceTest` (tamu membuka halaman pembayaran + field publik saja, fallback nama tim, draft/token tak dikenal 404, invoice lunas/void terlihat dengan statusnya, bayar dari halaman publik + klik kedua memakai link sama, invoice lunas/void redirect ke status tanpa memanggil provider, driver `none` menyembunyikan tombol dan menolak aksi, error gateway tidak menyimpan link, tanda terima hanya untuk lunas, halaman status, dua tenant dengan nomor invoice sama tetap terpisah, token unik + `publicUrl` di resource admin).
 
 ### Item B-6 — Keuangan/Cashflow Lanjutan — ⚠️ **GELOMBANG 1 versi MINIMALIS**
 

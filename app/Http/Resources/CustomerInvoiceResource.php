@@ -27,6 +27,9 @@ class CustomerInvoiceResource extends JsonResource
             'customerName' => $this->customer_name,
             'customerEmail' => $this->customer_email,
             'customerPhone' => $this->customer_phone,
+            'publicUrl' => is_string($this->public_token) && $this->public_token !== ''
+                ? route('public.invoice.show', ['invoiceToken' => $this->public_token])
+                : null,
             'description' => $this->description,
             'amount' => $this->amount,
             'currency' => $this->currency,

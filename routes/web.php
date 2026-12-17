@@ -16,6 +16,7 @@ use App\Http\Controllers\PortfolioItemController;
 use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\PublicCompanyProfileController;
 use App\Http\Controllers\PublicContactController;
+use App\Http\Controllers\PublicCustomerInvoiceController;
 use App\Http\Controllers\PublicRobotsController;
 use App\Http\Controllers\PublicSitemapController;
 use App\Http\Controllers\SettingsController;
@@ -55,6 +56,19 @@ Route::get('p/{team}/sitemap.xml', PublicSitemapController::class)->name('public
 Route::post('p/{team}/contact', [PublicContactController::class, 'store'])
     ->middleware('throttle:5,1')
     ->name('public.contact.store');
+
+// Public payment, status, and receipt pages for a tenant's customer invoice
+// (B-5 Lite, tugas 10 Des). The opaque token in the URL replaces login and
+// tenant slug; drafts are not public.
+Route::get('pay/{invoiceToken}', [PublicCustomerInvoiceController::class, 'show'])
+    ->name('public.invoice.show');
+Route::get('pay/{invoiceToken}/status', [PublicCustomerInvoiceController::class, 'status'])
+    ->name('public.invoice.status');
+Route::get('pay/{invoiceToken}/receipt', [PublicCustomerInvoiceController::class, 'receipt'])
+    ->name('public.invoice.receipt');
+Route::post('pay/{invoiceToken}/pay', [PublicCustomerInvoiceController::class, 'pay'])
+    ->middleware('throttle:10,1')
+    ->name('public.invoice.pay');
 
 Route::prefix('{current_team}')
     ->middleware(['auth', 'verified', EnsureTeamMembership::class])

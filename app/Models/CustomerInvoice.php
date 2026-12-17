@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Str;
 
 /**
  * An invoice a tenant issues to one of its own customers (B-5 Lite, tugas 07 Des).
@@ -22,6 +23,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $id
  * @property int $team_id
  * @property string $number
+ * @property string|null $public_token
  * @property CustomerInvoiceStatus $status
  * @property string $customer_name
  * @property string|null $customer_email
@@ -69,6 +71,19 @@ class CustomerInvoice extends Model
      * @var string
      */
     protected $table = 'customer_invoices';
+
+    /**
+     * Give every new invoice an opaque public token for the unauthenticated
+     * payment/status/receipt pages. Not fillable: no request may choose it.
+     */
+    protected static function booted(): void
+    {
+        static::creating(function (CustomerInvoice $invoice): void {
+            if (! is_string($invoice->public_token) || $invoice->public_token === '') {
+                $invoice->public_token = Str::random(48);
+            }
+        });
+    }
 
     /**
      * Get the attributes that should be cast.

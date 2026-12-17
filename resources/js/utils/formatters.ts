@@ -203,6 +203,23 @@ export function getLeadStatusBadge(status: string): {
  * timezone, so the Node SSR renderer and the browser would disagree and produce a
  * hydration mismatch (ADR-19).
  */
+export function formatDateId(iso: string | null): string {
+    if (!iso) {
+        return '-';
+    }
+
+    const date = new Date(iso);
+
+    if (Number.isNaN(date.getTime())) {
+        return '-';
+    }
+
+    return new Intl.DateTimeFormat('id-ID', {
+        dateStyle: 'medium',
+        timeZone: 'Asia/Jakarta',
+    }).format(date);
+}
+
 export function formatDateTimeId(iso: string | null): string {
     if (!iso) {
         return '-';

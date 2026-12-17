@@ -567,6 +567,22 @@ function formatDateId(iso: string | null): string {
                                         class="text-[11px] text-slate-400"
                                         >—</span
                                     >
+                                    <a
+                                        v-if="
+                                            invoice.publicUrl &&
+                                            invoice.status !== 'draft'
+                                        "
+                                        :href="invoice.publicUrl"
+                                        target="_blank"
+                                        rel="noopener"
+                                        class="rounded-lg p-1 text-slate-400 transition-colors hover:text-blue-600"
+                                        title="Buka halaman pembayaran publik"
+                                    >
+                                        <span
+                                            class="material-symbols-outlined text-[16px]"
+                                            >open_in_new</span
+                                        >
+                                    </a>
                                 </div>
                             </td>
                         </tr>

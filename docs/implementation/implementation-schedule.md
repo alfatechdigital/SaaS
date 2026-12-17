@@ -165,7 +165,7 @@ gantt
 ### 5.0 Progress Tracker
 
 > Centang tugas yang **sudah selesai & ter-commit**. Sumber kebenaran status tetap commit di `main`.
-> **Status per 17 Des 2026:** ✅ **Payment Lite (1)–(3) selesai** — `customer_invoices` + CRUD/penomoran/status, payment link Midtrans Snap (order id berprefiks tenant, idempoten, kolom provider/token/url), dan webhook `/webhooks/midtrans` terverifikasi signature + idempoten untuk invoice pelanggan tenant (settlement → lunas, expire/deny → void). Sebelumnya selesai sampai 06 Des: lembur UX landing SaaS, login operator, tiga template company profile, WhatsApp dua arah + hardening, Basic readiness (F-7), serta **SaaS billing (1)–(11)** termasuk Gate Fase 4. **CHECKPOINT-1 & CHECKPOINT-2 lulus**. Berikutnya **10 Des** (Payment Lite (4) halaman publik — **CHECKPOINT-3**).
+> **Status per 17 Des 2026:** ✅ **Payment Lite (1)–(4) selesai** — `customer_invoices` + CRUD/penomoran/status, payment link Midtrans Snap (order id berprefiks tenant, idempoten, kolom provider/token/url), webhook `/webhooks/midtrans` terverifikasi signature + idempoten (settlement → lunas, expire/deny → void), dan halaman publik (pembayaran, status, tanda terima) dengan token opaque. **CHECKPOINT-3 lulus** — inti Payment Lite selesai; sisa reminder & refund, test sandbox, hardening (14–16 Des). Sebelumnya selesai sampai 06 Des: lembur UX landing SaaS, login operator, tiga template company profile, WhatsApp dua arah + hardening, Basic readiness (F-7), serta **SaaS billing (1)–(11)** termasuk Gate Fase 4. **CHECKPOINT-1, CHECKPOINT-2 & CHECKPOINT-3 lulus**. Berikutnya **14 Des** (Payment Lite (5) reminder & refund).
 
 **Oktober 2026 — Fondasi & Prioritas Urgent**
 
@@ -218,7 +218,7 @@ gantt
 - [x] **07 Des** — Payment Lite (1) invoice tenant ✅ (selesai 17 Des)
 - [x] **08 Des** — Payment Lite (2) payment link ✅ (selesai 17 Des)
 - [x] **09 Des** — Payment Lite (3) webhook ✅ (selesai 17 Des)
-- [ ] **10 Des** 🚦 — Payment Lite (4) halaman publik — **CHECKPOINT-3**
+- [x] **10 Des** 🚦 — Payment Lite (4) halaman publik — **CHECKPOINT-3** ✅ (selesai 17 Des)
 - [ ] **14 Des** — Payment Lite (5) reminder & refund
 - [ ] **15 Des** — Payment Lite (6) test sandbox
 - [ ] **16 Des** — Payment Lite (7) hardening
@@ -363,6 +363,23 @@ Potong **berurutan** mulai dari yang paling murah dampaknya:
 | Skenario billing | ✅ langganan baru, perpanjangan, gagal bayar, pembatalan, rekonsiliasi, retensi (B-2.9); idempotensi webhook, signature, nominal beda, tenant terhapus (B-2.5/B-2.10) |
 
 **Keputusan:** billing **tidak** dipindah ke gelombang 2. Lanjut ke **07 Des** (Payment Lite). Satu hal yang tetap butuh manusia: transaksi uang nyata di sandbox Midtrans (kredensial + ngrok + bayar di halaman Snap); seluruh alur kode sudah diuji dengan driver asli.
+
+### 6.4 Hasil CHECKPOINT-3 — 2026-12-17
+
+> **Pertanyaan checkpoint:** Payment Lite selesai? **Inti selesai** — invoice tenant (07 Des), payment link (08 Des), webhook terverifikasi + idempoten (09 Des), dan halaman publik + tanda terima + status (10 Des). Sisa **14–16 Des**: reminder & refund, test sandbox, hardening.
+
+| Verifikasi | Hasil |
+| --- | --- |
+| `composer test` | ✅ Pint bersih, PHPStan level 7 **0 error**, **735 test / 3378 assertion** hijau |
+| `npm run types:check` | ✅ bersih |
+| `npm run build` | ✅ 5191 modul, build sukses |
+| `npm run check` | ⚠️ 6 berkas markdown gagal format — baseline yang sama sebelum workstream ini; tidak ada temuan baru dari kode |
+| Migrasi | ✅ `customer_invoices` + kolom pembayaran + `public_token` berstatus `Ran` |
+| Alur Payment Lite | ✅ invoice draft → terbit → link Midtrans → webhook lunas/kedaluwarsa → halaman publik/status/tanda terima; klik ganda memakai satu transaksi |
+| Idempotensi & signature | ✅ delivery webhook berulang tidak mengubah data, signature salah 403, server key kosong 503, nominal beda tidak melunasi |
+| Isolasi tenant | ✅ daftar invoice admin dan halaman publik memakai token opaque; dua tenant dengan nomor invoice sama tetap terpisah |
+
+**Keputusan:** Payment Lite **tidak** dipindah ke gelombang 2. Lanjut ke **14 Des** (reminder & refund). Satu hal yang tetap butuh manusia: transaksi uang nyata di sandbox Midtrans (ngrok + bayar di halaman Snap) untuk tugas 15 Des.
 
 ---
 

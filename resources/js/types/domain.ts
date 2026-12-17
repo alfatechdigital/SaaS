@@ -259,6 +259,7 @@ export type CustomerInvoice = {
     customerName: string;
     customerEmail: string | null;
     customerPhone: string | null;
+    publicUrl: string | null;
     description: string;
     amount: number;
     currency: string;
@@ -271,6 +272,40 @@ export type CustomerInvoice = {
     isOverdue: boolean;
     createdAt: string | null;
     updatedAt: string | null;
+};
+
+/* ------------------------------------------------- Public customer invoice */
+
+export type PublicInvoice = {
+    number: string;
+    status: CustomerInvoiceStatus;
+    statusLabel: string;
+    customerName: string;
+    description: string;
+    amount: number;
+    currency: string;
+    issuedAt: string | null;
+    dueAt: string;
+    paidAt: string | null;
+    isOverdue: boolean;
+    hasPaymentLink: boolean;
+    canPay: boolean;
+    transactionReference: string | null;
+};
+
+export type PublicInvoiceTenant = {
+    name: string;
+    email: string | null;
+    phone: string | null;
+    address: string | null;
+    websiteUrl: string | null;
+};
+
+export type PublicInvoiceUrls = {
+    show: string;
+    status: string;
+    receipt: string;
+    pay: string;
 };
 
 /* ---------------------------------------------------------- Activity log */
