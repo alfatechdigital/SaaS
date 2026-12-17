@@ -5,11 +5,14 @@ namespace App\Http\Controllers;
 use App\Concerns\AuthorizesTeamModule;
 use App\Enums\Feature;
 use App\Enums\TeamPermission;
+use App\Exceptions\CustomerInvoiceNotPayable;
 use App\Exceptions\InvalidCustomerInvoiceTransition;
+use App\Exceptions\PaymentGatewayError;
 use App\Http\Requests\CustomerInvoice\SaveCustomerInvoiceRequest;
 use App\Http\Resources\CustomerInvoiceResource;
 use App\Models\CustomerInvoice;
 use App\Support\CurrentTeam;
+use App\Support\Payment\CustomerInvoicePayment;
 use App\Support\Payment\CustomerInvoiceService;
 use Carbon\CarbonImmutable;
 use Closure;
@@ -17,6 +20,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 /**
  * Invoices the tenant issues to its own customers (B-5 Lite, tugas 07 Des).
@@ -49,6 +53,9 @@ class CustomerInvoiceController extends Controller
 
         return Inertia::render('admin/customer-invoices/Index', [
             'invoices' => CustomerInvoiceResource::collection($invoices),
+            // The payment link button is hidden when no provider is configured,
+            // the same rule as the tenant's "Paket saya" page.
+            'paymentEnabled' => (string) config('billing.driver') !== 'none',
         ]);
     }
 
@@ -122,6 +129,44 @@ class CustomerInvoiceController extends Controller
         ]);
 
         return back();
+    }
+
+    /**
+     * Open the provider payment page for an issued invoice (B-5 Lite, tugas 08 Des).
+     *
+     * The link is created once and stored on the invoice ({@see CustomerInvoicePayment}),
+     * so pressing the button twice returns the same Snap page instead of opening a
+     * second transaction.
+     */
+    public function pay(Request $request): RedirectResponse|SymfonyResponse
+    {
+        $team = CurrentTeam::from($request);
+
+        $this->authorizeModule($request->user(), $team, TeamPermission::ManageInvoices);
+        $this->authorizeFeature($team, Feature::PaymentGateway);
+
+        $invoice = CustomerInvoice::query()
+            ->findOrFail((int) $request->route('customerInvoice'));
+
+        try {
+            $payable = app(CustomerInvoicePayment::class)->start($invoice);
+        } catch (CustomerInvoiceNotPayable) {
+            Inertia::flash('toast', [
+                'type' => 'error',
+                'message' => __('Hanya invoice yang sudah diterbitkan dan belum dibayar yang dapat dibuatkan link pembayaran.'),
+            ]);
+
+            return back();
+        } catch (PaymentGatewayError $exception) {
+            Inertia::flash('toast', [
+                'type' => 'error',
+                'message' => $exception->getMessage(),
+            ]);
+
+            return back();
+        }
+
+        return Inertia::location((string) $payable->payment_url);
     }
 
     /**

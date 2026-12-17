@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Contracts\CustomerInvoicePaymentGateway;
 use App\Contracts\PaymentGateway;
 use App\Contracts\TeamEntitlementSource;
 use App\Contracts\WhatsAppDriver;
@@ -51,18 +52,20 @@ class AppServiceProvider extends ServiceProvider
 
         // One payment gateway per deployment. `none` by default: it refuses every
         // call, so a fresh clone or CI run can never charge anyone. Production sets
-        // BILLING_DRIVER=midtrans plus a live server key.
-        $this->app->singleton(PaymentGateway::class, function (): PaymentGateway {
-            $driver = (string) config('billing.driver', 'none');
+        // BILLING_DRIVER=midtrans plus a live server key. The same driver also
+        // serves customer invoice payment links (B-5 Lite).
+        $this->app->singleton(
+            PaymentGateway::class,
+            fn (): PaymentGateway&CustomerInvoicePaymentGateway => $this->paymentGateway(),
+        );
 
-            return match ($driver) {
-                'midtrans' => new MidtransGateway,
-                'none' => new UnconfiguredPaymentGateway,
-                default => throw new InvalidArgumentException(
-                    sprintf('Unsupported billing driver [%s]. Use "midtrans" or "none".', $driver),
-                ),
-            };
-        });
+        // Customer invoice payment links (B-5 Lite) use the same configured
+        // provider and credentials as subscription billing, behind their own
+        // contract so a customer invoice can never be fed to subscription code.
+        $this->app->singleton(
+            CustomerInvoicePaymentGateway::class,
+            fn (): CustomerInvoicePaymentGateway => $this->paymentGateway(),
+        );
 
         // One WhatsApp transport per deployment. `log` by default, so nothing can
         // reach a real number unless WHATSAPP_DRIVER says so.
@@ -77,6 +80,25 @@ class AppServiceProvider extends ServiceProvider
                 ),
             };
         });
+    }
+
+    /**
+     * Resolve the configured payment gateway for both billing surfaces.
+     *
+     * `none` is the default so a fresh clone or CI run can never charge anyone;
+     * production sets `BILLING_DRIVER=midtrans` plus a live server key.
+     */
+    private function paymentGateway(): PaymentGateway&CustomerInvoicePaymentGateway
+    {
+        $driver = (string) config('billing.driver', 'none');
+
+        return match ($driver) {
+            'midtrans' => new MidtransGateway,
+            'none' => new UnconfiguredPaymentGateway,
+            default => throw new InvalidArgumentException(
+                sprintf('Unsupported billing driver [%s]. Use "midtrans" or "none".', $driver),
+            ),
+        };
     }
 
     /**

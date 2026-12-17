@@ -106,6 +106,8 @@ Route::prefix('{current_team}')
             ->parameters(['customer-invoices' => 'customerInvoice']);
         Route::post('customer-invoices/{customerInvoice}/issue', [CustomerInvoiceController::class, 'issue'])
             ->name('customer-invoices.issue');
+        Route::post('customer-invoices/{customerInvoice}/pay', [CustomerInvoiceController::class, 'pay'])
+            ->name('customer-invoices.pay');
         Route::post('customer-invoices/{customerInvoice}/mark-paid', [CustomerInvoiceController::class, 'markPaid'])
             ->name('customer-invoices.mark-paid');
         Route::post('customer-invoices/{customerInvoice}/cancel', [CustomerInvoiceController::class, 'cancel'])

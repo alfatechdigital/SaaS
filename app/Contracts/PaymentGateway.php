@@ -20,6 +20,10 @@ use App\Support\Billing\InvoicePayment;
  * the invoice number is the provider's order id, so a repeated request cannot
  * charge twice (see {@see InvoicePayment}). Reading a status
  * never changes anything: applying it is the webhook's and reconciliation's job.
+ *
+ * Invoices a tenant issues to its own customers use the sibling contract
+ * {@see CustomerInvoicePaymentGateway}; the concrete driver implements both so
+ * one provider configuration serves both billing surfaces.
  */
 interface PaymentGateway
 {

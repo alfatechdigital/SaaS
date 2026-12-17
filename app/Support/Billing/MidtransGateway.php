@@ -2,10 +2,12 @@
 
 namespace App\Support\Billing;
 
+use App\Contracts\CustomerInvoicePaymentGateway;
 use App\Contracts\PaymentGateway;
 use App\Data\PaymentStatusResult;
 use App\Data\PaymentTransaction;
 use App\Exceptions\PaymentGatewayError;
+use App\Models\CustomerInvoice;
 use App\Models\Invoice;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
@@ -26,9 +28,13 @@ use Illuminate\Support\Facades\Http;
  * a live server key — a misconfigured environment fails loudly instead of charging
  * the wrong account.
  *
- * @see \docs\implementation\phase-05-fitur-masa-depan.md B-2.4
+ * The same driver also serves invoices a tenant issues to its own customers
+ * (B-5 Lite): the order id is prefixed with the team id so the shared merchant
+ * account never collides, and the link expires with the invoice due date.
+ *
+ * @see \docs\implementation\phase-05-fitur-masa-depan.md B-2.4, B-5 Lite
  */
-final class MidtransGateway implements PaymentGateway
+final class MidtransGateway implements CustomerInvoicePaymentGateway, PaymentGateway
 {
     /**
      * Snap lives on `app.*`; the status/transaction API lives on `api.*`. They are
@@ -43,24 +49,33 @@ final class MidtransGateway implements PaymentGateway
 
     private const API_PRODUCTION_URL = 'https://api.midtrans.com';
 
-    public function createTransaction(Invoice $invoice): PaymentTransaction
+    public function createTransaction(Invoice|CustomerInvoice $invoice): PaymentTransaction
     {
+        $orderId = $invoice instanceof CustomerInvoice
+            ? $invoice->providerOrderId()
+            : $invoice->number;
+
         $response = $this->client()->post($this->snapBaseUrl().'/snap/v1/transactions', [
             'transaction_details' => [
-                'order_id' => $invoice->number,
+                'order_id' => $orderId,
                 'gross_amount' => $invoice->amount,
             ],
             'item_details' => [[
-                'id' => $invoice->number,
+                'id' => $orderId,
                 'price' => $invoice->amount,
                 'quantity' => 1,
-                'name' => 'Langganan '.$invoice->billing_interval->label(),
+                'name' => $invoice instanceof CustomerInvoice
+                    ? mb_substr($invoice->description, 0, 50)
+                    : 'Langganan '.$invoice->billing_interval->label(),
             ]],
-            // Snap closes the transaction when the grace period is over, so an
-            // abandoned payment link cannot be paid after the tenant expired.
+            // Subscription links close at the end of the grace period so an
+            // abandoned link cannot be paid after the tenant expired. A customer
+            // invoice link stays open until its due date instead.
             'expiry' => [
                 'unit' => 'days',
-                'duration' => (int) config('billing.grace_days'),
+                'duration' => $invoice instanceof CustomerInvoice
+                    ? $invoice->paymentExpiryDays()
+                    : (int) config('billing.grace_days'),
             ],
         ]);
 
@@ -75,7 +90,7 @@ final class MidtransGateway implements PaymentGateway
             throw PaymentGatewayError::unexpectedResponse('Midtrans', 'token and redirect_url are missing.');
         }
 
-        return new PaymentTransaction($invoice->number, $token, $redirectUrl);
+        return new PaymentTransaction($orderId, $token, $redirectUrl);
     }
 
     public function fetchStatus(string $orderId): PaymentStatusResult

@@ -7,6 +7,7 @@ import {
     destroy as invoiceDestroy,
     issue as invoiceIssue,
     markPaid as invoiceMarkPaid,
+    pay as invoicePay,
     store as invoiceStore,
     update as invoiceUpdate,
 } from '@/routes/customer-invoices';
@@ -26,6 +27,7 @@ import {
  */
 const props = defineProps<{
     invoices: CustomerInvoice[];
+    paymentEnabled: boolean;
 }>();
 
 const page = usePage();
@@ -35,6 +37,7 @@ const statusFilter = ref<'all' | CustomerInvoiceStatus>('all');
 const searchQuery = ref('');
 const isModalOpen = ref(false);
 const editingInvoice = ref<CustomerInvoice | null>(null);
+const payingInvoice = ref<number | null>(null);
 
 const inputClass =
     'w-full h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-blue-600 focus:outline-none';
@@ -189,6 +192,23 @@ function markInvoicePaid(invoice: CustomerInvoice): void {
     );
 }
 
+function payInvoice(invoice: CustomerInvoice): void {
+    payingInvoice.value = invoice.id;
+
+    router.post(
+        invoicePay.url({
+            current_team: teamSlug.value,
+            customerInvoice: invoice.id,
+        }),
+        {},
+        {
+            onFinish: () => {
+                payingInvoice.value = null;
+            },
+        },
+    );
+}
+
 function voidInvoice(invoice: CustomerInvoice): void {
     postAction(
         invoiceVoid.url({
@@ -251,6 +271,12 @@ function formatDateId(iso: string | null): string {
                     Buat tagihan untuk pelanggan tenant, terbitkan, dan catat
                     pembayarannya.
                 </p>
+                <span
+                    v-if="!paymentEnabled"
+                    class="mt-2 inline-flex rounded-full bg-amber-50 px-3 py-1 text-[11px] font-semibold text-amber-700 dark:bg-amber-950/50 dark:text-amber-300"
+                >
+                    Pembayaran online belum aktif
+                </span>
             </div>
             <button
                 class="flex items-center justify-center gap-1 rounded-xl bg-[#1e40af] px-4 py-2 text-xs font-semibold text-white shadow-sm transition-all hover:bg-blue-700 sm:text-sm"
@@ -506,6 +532,23 @@ function formatDateId(iso: string | null): string {
                                     <template
                                         v-else-if="invoice.status === 'open'"
                                     >
+                                        <button
+                                            v-if="paymentEnabled"
+                                            type="button"
+                                            class="rounded-lg bg-blue-600 px-2 py-1 text-[11px] font-bold text-white hover:bg-blue-700 disabled:opacity-60"
+                                            :disabled="
+                                                payingInvoice === invoice.id
+                                            "
+                                            @click="payInvoice(invoice)"
+                                        >
+                                            {{
+                                                payingInvoice === invoice.id
+                                                    ? 'Membuka…'
+                                                    : invoice.hasPaymentLink
+                                                      ? 'Buka Link'
+                                                      : 'Link Pembayaran'
+                                            }}
+                                        </button>
                                         <button
                                             class="rounded-lg bg-emerald-50 px-2 py-1 text-[11px] font-bold text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:text-emerald-300"
                                             @click="markInvoicePaid(invoice)"

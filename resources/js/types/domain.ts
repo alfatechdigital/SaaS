@@ -262,6 +262,8 @@ export type CustomerInvoice = {
     description: string;
     amount: number;
     currency: string;
+    hasPaymentLink: boolean;
+    paymentUrl: string | null;
     issuedAt: string | null;
     dueAt: string;
     paidAt: string | null;

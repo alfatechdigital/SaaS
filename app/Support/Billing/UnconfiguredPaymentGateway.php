@@ -2,10 +2,12 @@
 
 namespace App\Support\Billing;
 
+use App\Contracts\CustomerInvoicePaymentGateway;
 use App\Contracts\PaymentGateway;
 use App\Data\PaymentStatusResult;
 use App\Data\PaymentTransaction;
 use App\Exceptions\PaymentGatewayError;
+use App\Models\CustomerInvoice;
 use App\Models\Invoice;
 
 /**
@@ -17,9 +19,9 @@ use App\Models\Invoice;
  * `BILLING_DRIVER=midtrans` explicitly, the same way WhatsApp requires
  * `WHATSAPP_DRIVER=meta`.
  */
-final class UnconfiguredPaymentGateway implements PaymentGateway
+final class UnconfiguredPaymentGateway implements CustomerInvoicePaymentGateway, PaymentGateway
 {
-    public function createTransaction(Invoice $invoice): PaymentTransaction
+    public function createTransaction(Invoice|CustomerInvoice $invoice): PaymentTransaction
     {
         throw PaymentGatewayError::notConfigured();
     }

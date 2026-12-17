@@ -29,6 +29,10 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $description
  * @property int $amount
  * @property string $currency
+ * @property string|null $provider
+ * @property string|null $provider_reference
+ * @property string|null $payment_token
+ * @property string|null $payment_url
  * @property CarbonImmutable|null $issued_at
  * @property CarbonImmutable $due_at
  * @property CarbonImmutable|null $paid_at
@@ -47,6 +51,10 @@ use Illuminate\Database\Eloquent\Model;
     'description',
     'amount',
     'currency',
+    'provider',
+    'provider_reference',
+    'payment_token',
+    'payment_url',
     'issued_at',
     'due_at',
     'paid_at',
@@ -100,6 +108,40 @@ class CustomerInvoice extends Model
     public function isOverdue(CarbonImmutable $now): bool
     {
         return $this->isOpen() && $this->due_at->lessThan($now);
+    }
+
+    /**
+     * Whether a provider payment link has already been created for this invoice.
+     */
+    public function hasPaymentLink(): bool
+    {
+        return is_string($this->payment_url) && $this->payment_url !== '';
+    }
+
+    /**
+     * The order id sent to the payment provider.
+     *
+     * The invoice number is only unique per tenant, while a Midtrans merchant
+     * account is shared by every tenant, so the team id is prefixed here. The
+     * `CI-` marker also lets the webhook tell a customer invoice apart from a
+     * subscription invoice (`INV-...`) with the same order id space.
+     */
+    public function providerOrderId(): string
+    {
+        return sprintf('CI-%d-%s', $this->team_id, $this->number);
+    }
+
+    /**
+     * How many days the payment link stays open.
+     *
+     * Aligned with the invoice due date (never less than one day), so a link made
+     * before the due date does not expire earlier than the bill it pays.
+     */
+    public function paymentExpiryDays(): int
+    {
+        $days = (int) ceil((float) now()->diffInDays($this->due_at, false));
+
+        return max(1, $days);
     }
 
     /**

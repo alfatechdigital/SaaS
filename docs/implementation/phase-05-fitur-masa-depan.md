@@ -492,7 +492,7 @@ Test suite setelah UI: **486 kasus hijau**, `phpstan` 0 error, `pint` bersih, `v
 
 | Aspek                        | Keterangan                                                                                                                                                            |
 | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Status**                   | ✅ **Disetujui 2026-09-30** — versi Lite dikerjakan **07–16 Des 2026**; ✅ invoice tenant selesai 2026-12-17. Versi penuh (untuk pesanan) tetap menunggu B-4.          |
+| **Status**                   | ✅ **Disetujui 2026-09-30** — versi Lite dikerjakan **07–16 Des 2026**; ✅ invoice tenant (07 Des) & payment link (08 Des) selesai 2026-12-17. Versi penuh (untuk pesanan) tetap menunggu B-4. |
 | **Versi gelombang 1 (Lite)** | Tenant membuat tagihan → pelanggan membayar via link (Midtrans Snap / Xendit Invoice) → webhook + tanda terima + reminder. **Tanpa** katalog, keranjang, atau ongkir. |
 | **Ketergantungan**           | Versi **Lite**: tidak bergantung B-4. Versi **penuh**: B-4 (katalog/pesanan)                                                                                          |
 | **Sisa pekerjaan**           | Payment link, webhook pembayaran, halaman publik, reminder & refund, test sandbox, hardening (08–16 Des)                                                              |
@@ -521,6 +521,28 @@ Keputusan yang perlu diingat:
 - **Overdue turunan dari tanggal, bukan status.** `isOverdue` dihitung dari `due_at` + status `open`, sehingga tidak perlu job untuk memindahkan status.
 
 Test: `CustomerInvoiceTest` (buat draft + nomor, urutan nomor per tenant/bulan, validasi, ubah/hapus draft, invoice terbit tidak bisa diubah/dihapus, transisi issue/markPaid/void + idempotensi, overdue, Owner/Admin vs Member, entitlement Basic vs Plus, isolasi tenant), `TenantIsolationTest` (index + update + delete lintas tenant), `IndexPayloadShapeTest` (props datar), `AuthorizationTest` (permission modul).
+
+#### B-5 Lite (2) Payment link — ✅ Selesai 2026-12-17 (tugas 08 Des)
+
+| Bagian | Yang dibangun |
+| --- | --- |
+| **Kolom pembayaran** | Migrasi `add_payment_fields_to_customer_invoices_table`: `provider`, `provider_reference`, `payment_token`, `payment_url` (nullable) |
+| **Kontrak gateway** | `App\Contracts\CustomerInvoicePaymentGateway` (terpisah dari `PaymentGateway` langganan) dengan `createTransaction(CustomerInvoice)` + `fetchStatus(orderId)`; `MidtransGateway` dan `UnconfiguredPaymentGateway` mengimplementasikan keduanya, diresolusi dari `BILLING_DRIVER` + kredensial Midtrans yang sama |
+| **Order id provider** | `CustomerInvoice::providerOrderId()` = `CI-{team_id}-{number}`: unik di akun merchant bersama dan bisa dibedakan dari invoice langganan (`INV-...`) oleh webhook nanti |
+| **Snap payload** | `transaction_details` (order id + nominal), `item_details` (nama = potongan deskripsi ≤50 karakter), `expiry` = sisa hari sampai `due_at` (minimal 1 hari) |
+| **Layanan pembayaran** | `App\Support\Payment\CustomerInvoicePayment::start()`: hanya invoice `open`, mengembalikan link yang sama bila sudah ada (idempoten), menyimpan `provider` + `payment_token` + `payment_url`; `refresh()` membaca status lewat order id berprefiks |
+| **Aksi & UI** | `POST {current_team}/customer-invoices/{customerInvoice}/pay` (`customer-invoices.pay`) redirect ke halaman Snap; tombol "Link Pembayaran" / "Buka Link" pada invoice `open`, badge "Pembayaran online belum aktif" saat driver `none`; prop `paymentEnabled` + `hasPaymentLink`/`paymentUrl` di Resource |
+| **Error** | `CustomerInvoiceNotPayable` untuk status selain `open`; `PaymentGatewayError` (kunci kosong, penolakan provider, respons tak terduga) dijawab toast error tanpa menyimpan link |
+
+Keputusan yang perlu diingat:
+
+- **Driver Midtrans sama, kontrak berbeda.** Satu konfigurasi `BILLING_DRIVER`/`MIDTRANS_*` melayani langganan SaaS dan payment link tenant, tetapi tipe `CustomerInvoice` tidak pernah masuk ke `InvoicePayment`/rekonsiliasi langganan.
+- **Order id memakai prefiks tenant.** Nomor invoice hanya unik per tenant; akun Midtrans dipakai bersama semua tenant, sehingga `CI-{team_id}-{number}` mencegah transaksi bertabrakan. Awalan `CI-` juga menjadi penanda routing webhook (09 Des).
+- **Link kedaluwarsa mengikuti jatuh tempo.** Snap menutup transaksi saat `due_at` lewat (minimum 1 hari), bukan memakai grace period langganan 7 hari.
+- **Klik ganda tidak membuat transaksi baru.** `payment_url` yang tersimpan dipakai ulang sebelum provider dipanggil; `payment_token` disimpan untuk kebutuhan Snap.js halaman publik (10 Des).
+- **Tanpa driver, tombol disembunyikan dan aksi ditolak.** Driver `none` tetap default; produksi harus menyalakan `BILLING_DRIVER=midtrans` secara sadar.
+
+Test: `CustomerInvoicePaymentTest` (owner membuat link + payload Snap/auth/order id/expiry, dua tenant dengan nomor sama berbeda order id, klik dua kali satu transaksi, draft/paid/void ditolak, Member 403 vs Admin boleh, entitlement Basic 403, invoice tenant lain 404, driver `none`/server key kosong/penolakan provider tidak menyimpan link, host produksi, refresh status via order id berprefiks, props index `paymentEnabled`/`hasPaymentLink`), plus regresi `MidtransGatewayTest` (jalur invoice langganan tetap sama).
 
 ### Item B-6 — Keuangan/Cashflow Lanjutan — ⚠️ **GELOMBANG 1 versi MINIMALIS**
 

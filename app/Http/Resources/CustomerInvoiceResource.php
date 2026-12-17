@@ -30,6 +30,8 @@ class CustomerInvoiceResource extends JsonResource
             'description' => $this->description,
             'amount' => $this->amount,
             'currency' => $this->currency,
+            'hasPaymentLink' => $this->hasPaymentLink(),
+            'paymentUrl' => $this->payment_url,
             'issuedAt' => $this->issued_at?->toISOString(),
             'dueAt' => $this->due_at->toISOString(),
             'paidAt' => $this->paid_at?->toISOString(),
