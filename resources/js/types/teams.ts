@@ -58,6 +58,7 @@ export type TeamPermissions = {
     canManagePortfolio: boolean;
     canManageLeads: boolean;
     canManageFinance: boolean;
+    canManageInvoices: boolean;
     canViewActivityLog: boolean;
 };
 

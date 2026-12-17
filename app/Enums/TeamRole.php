@@ -35,6 +35,7 @@ enum TeamRole: string
                 TeamPermission::ManagePortfolio,
                 TeamPermission::ManageLeads,
                 TeamPermission::ManageFinance,
+                TeamPermission::ManageInvoices,
                 TeamPermission::ViewActivityLog,
             ],
             self::Member => [

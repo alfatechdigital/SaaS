@@ -7,6 +7,7 @@ use App\Contracts\TeamEntitlementSource;
 use App\Contracts\WhatsAppDriver;
 use App\Models\CompanyProfile;
 use App\Models\ContentItem;
+use App\Models\CustomerInvoice;
 use App\Models\Lead;
 use App\Models\PortfolioItem;
 use App\Models\Project;
@@ -157,6 +158,7 @@ class AppServiceProvider extends ServiceProvider
             ContentItem::class,
             Transaction::class,
             PortfolioItem::class,
+            CustomerInvoice::class,
         ];
 
         foreach ($models as $model) {

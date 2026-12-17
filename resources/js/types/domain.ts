@@ -42,6 +42,8 @@ export type ContentStatus =
 
 export type ContentPlatform = 'instagram' | 'facebook' | 'tiktok' | 'linkedin';
 
+export type CustomerInvoiceStatus = 'draft' | 'open' | 'paid' | 'void';
+
 export type TransactionType = 'income' | 'expense';
 
 export type TransactionCategory =
@@ -59,7 +61,8 @@ export type ActivityEntityType =
     | 'task'
     | 'portfolio'
     | 'company_profile'
-    | 'team';
+    | 'team'
+    | 'customer_invoice';
 
 /* -------------------------------------------------------------- Projects */
 
@@ -244,6 +247,28 @@ export type Transaction = {
     createdById: number | null;
     createdByName?: string | null;
     createdAt: string | null;
+};
+
+/* -------------------------------------------------------- Customer invoice */
+
+export type CustomerInvoice = {
+    id: number;
+    number: string;
+    status: CustomerInvoiceStatus;
+    statusLabel: string;
+    customerName: string;
+    customerEmail: string | null;
+    customerPhone: string | null;
+    description: string;
+    amount: number;
+    currency: string;
+    issuedAt: string | null;
+    dueAt: string;
+    paidAt: string | null;
+    notes: string | null;
+    isOverdue: boolean;
+    createdAt: string | null;
+    updatedAt: string | null;
 };
 
 /* ---------------------------------------------------------- Activity log */

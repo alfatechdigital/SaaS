@@ -7,6 +7,7 @@ use App\Enums\ActivityEntityType;
 use App\Models\ActivityLog;
 use App\Models\CompanyProfile;
 use App\Models\ContentItem;
+use App\Models\CustomerInvoice;
 use App\Models\Lead;
 use App\Models\PortfolioItem;
 use App\Models\Project;
@@ -35,6 +36,7 @@ class ActivityObserver
         ContentItem::class => ['type' => ActivityEntityType::Content, 'label' => 'Konten', 'attribute' => 'title'],
         Transaction::class => ['type' => ActivityEntityType::Transaction, 'label' => 'Transaksi', 'attribute' => 'description'],
         PortfolioItem::class => ['type' => ActivityEntityType::Portfolio, 'label' => 'Portfolio', 'attribute' => 'title'],
+        CustomerInvoice::class => ['type' => ActivityEntityType::CustomerInvoice, 'label' => 'Invoice', 'attribute' => 'number'],
     ];
 
     /**

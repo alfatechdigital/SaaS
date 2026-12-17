@@ -15,6 +15,7 @@ import { index as activityLogsIndex } from '@/routes/activity-logs';
 import { show as billingShow } from '@/routes/billing';
 import { edit as companyProfileEdit } from '@/routes/company-profile';
 import { index as contentsIndex } from '@/routes/contents';
+import { index as customerInvoicesIndex } from '@/routes/customer-invoices';
 import { index as teamIndex } from '@/routes/team';
 import { index as leadsIndex } from '@/routes/leads';
 import { index as portfolioIndex } from '@/routes/portfolio';
@@ -108,6 +109,13 @@ const navItems = computed<NavItem[]>(() => [
         href: transactionsIndex.url({ current_team: teamSlug.value }),
         permission: 'canManageFinance',
         feature: 'finance',
+    },
+    {
+        label: 'Invoice',
+        icon: 'receipt_long',
+        href: customerInvoicesIndex.url({ current_team: teamSlug.value }),
+        permission: 'canManageInvoices',
+        feature: 'payment_gateway',
     },
     {
         label: 'Log Aktivitas',

@@ -50,9 +50,12 @@ class TenantIsolationTest extends TenantIsolationTestCase
         $this->assertSame($mine['content']->title, $theirs['content']->title);
         $this->assertSame($mine['transaction']->description, $theirs['transaction']->description);
         $this->assertSame($mine['portfolio']->title, $theirs['portfolio']->title);
+        $this->assertSame($mine['customer_invoice']->number, $theirs['customer_invoice']->number);
+        $this->assertSame($mine['customer_invoice']->customer_name, $theirs['customer_invoice']->customer_name);
 
         $this->assertNotSame($mine['project']->id, $theirs['project']->id);
         $this->assertNotSame($mine['company_profile']->id, $theirs['company_profile']->id);
+        $this->assertNotSame($mine['customer_invoice']->id, $theirs['customer_invoice']->id);
     }
 
     public function test_projects_index_only_returns_the_active_tenant_projects(): void
@@ -154,6 +157,22 @@ class TenantIsolationTest extends TenantIsolationTestCase
                 ->where('items.0.title', $theirs['portfolio']->title));
     }
 
+    public function test_customer_invoices_index_only_returns_the_active_tenant_invoices(): void
+    {
+        $mine = $this->seedLookAlikeData($this->team);
+        $theirs = $this->seedLookAlikeData($this->otherTeam);
+
+        $this->actingAs($this->owner)
+            ->get($this->routeFor($this->team, 'customer-invoices.index'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('admin/customer-invoices/Index')
+                ->has('invoices', 1)
+                ->where('invoices.0.id', $mine['customer_invoice']->id)
+                ->where('invoices.0.number', $theirs['customer_invoice']->number)
+                ->where('invoices.0.customerName', $theirs['customer_invoice']->customer_name));
+    }
+
     public function test_activity_logs_index_only_returns_the_active_tenant_logs(): void
     {
         $mine = $this->seedLookAlikeData($this->team);
@@ -172,7 +191,7 @@ class TenantIsolationTest extends TenantIsolationTestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('admin/activity-logs/Index')
-                ->has('logs', 7)
+                ->has('logs', 8)
                 ->where('logs', fn (mixed $logs): bool => $this->entityIdsMatch($logs, $expectedIds)));
     }
 
@@ -359,6 +378,31 @@ class TenantIsolationTest extends TenantIsolationTestCase
             ->assertNotFound();
 
         $this->assertDatabaseHas('transactions', ['id' => $theirs['transaction']->id]);
+    }
+
+    public function test_a_customer_invoice_of_another_tenant_cannot_be_updated(): void
+    {
+        $theirs = $this->seedLookAlikeData($this->otherTeam);
+
+        $this->actingAs($this->owner)
+            ->put($this->routeFor($this->team, 'customer-invoices.update', ['customerInvoice' => $theirs['customer_invoice']->id]), $this->customerInvoicePayload())
+            ->assertNotFound();
+
+        $this->assertDatabaseHas('customer_invoices', [
+            'id' => $theirs['customer_invoice']->id,
+            'customer_name' => 'PT Pelanggan Kembar',
+        ]);
+    }
+
+    public function test_a_customer_invoice_of_another_tenant_cannot_be_deleted(): void
+    {
+        $theirs = $this->seedLookAlikeData($this->otherTeam);
+
+        $this->actingAs($this->owner)
+            ->delete($this->routeFor($this->team, 'customer-invoices.destroy', ['customerInvoice' => $theirs['customer_invoice']->id]))
+            ->assertNotFound();
+
+        $this->assertDatabaseHas('customer_invoices', ['id' => $theirs['customer_invoice']->id]);
     }
 
     public function test_a_portfolio_item_of_another_tenant_cannot_be_updated(): void

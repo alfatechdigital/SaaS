@@ -5,6 +5,7 @@ namespace Tests\Feature\Domain;
 use App\Models\ActivityLog;
 use App\Models\CompanyProfile;
 use App\Models\ContentItem;
+use App\Models\CustomerInvoice;
 use App\Models\Lead;
 use App\Models\PortfolioItem;
 use App\Models\Project;
@@ -90,6 +91,19 @@ class IndexPayloadShapeTest extends DomainTestCase
                 ->component('admin/portfolio/Index')
                 ->has('items', 1)
                 ->where('items.0.id', $item->id));
+    }
+
+    public function test_customer_invoices_index_returns_a_flat_array(): void
+    {
+        $invoice = CustomerInvoice::factory()->create(['team_id' => $this->team->id]);
+
+        $this->actingAs($this->owner)
+            ->get($this->teamRoute('customer-invoices.index'))
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('admin/customer-invoices/Index')
+                ->has('invoices', 1)
+                ->where('invoices.0.id', $invoice->id)
+                ->where('invoices.0.number', $invoice->number));
     }
 
     public function test_activity_logs_index_returns_a_flat_array(): void

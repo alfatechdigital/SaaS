@@ -46,6 +46,7 @@ use Illuminate\Support\Carbon;
  * @property-read Collection<int, Transaction> $transactions
  * @property-read Collection<int, PortfolioItem> $portfolioItems
  * @property-read Collection<int, ActivityLog> $activityLogs
+ * @property-read Collection<int, CustomerInvoice> $customerInvoices
  * @property-read Collection<int, WhatsAppMessage> $whatsappMessages
  * @property-read Collection<int, WhatsAppConversation> $whatsappConversations
  * @property-read Collection<int, UsageCounter> $usageCounters
@@ -200,6 +201,16 @@ class Team extends Model
     public function activityLogs(): HasMany
     {
         return $this->hasMany(ActivityLog::class);
+    }
+
+    /**
+     * Invoices this tenant issues to its own customers (B-5 Lite, tugas 07 Des).
+     *
+     * @return HasMany<CustomerInvoice, $this>
+     */
+    public function customerInvoices(): HasMany
+    {
+        return $this->hasMany(CustomerInvoice::class);
     }
 
     /**

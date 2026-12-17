@@ -1,0 +1,42 @@
+<?php
+
+namespace App\Http\Resources;
+
+use App\Models\CustomerInvoice;
+use Carbon\CarbonImmutable;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
+
+/**
+ * @mixin CustomerInvoice
+ */
+class CustomerInvoiceResource extends JsonResource
+{
+    /**
+     * Transform the resource into an array.
+     *
+     * @return array<string, mixed>
+     */
+    public function toArray(Request $request): array
+    {
+        return [
+            'id' => $this->id,
+            'number' => $this->number,
+            'status' => $this->status->value,
+            'statusLabel' => $this->status->label(),
+            'customerName' => $this->customer_name,
+            'customerEmail' => $this->customer_email,
+            'customerPhone' => $this->customer_phone,
+            'description' => $this->description,
+            'amount' => $this->amount,
+            'currency' => $this->currency,
+            'issuedAt' => $this->issued_at?->toISOString(),
+            'dueAt' => $this->due_at->toISOString(),
+            'paidAt' => $this->paid_at?->toISOString(),
+            'notes' => $this->notes,
+            'isOverdue' => $this->isOverdue(CarbonImmutable::now()),
+            'createdAt' => $this->created_at?->toISOString(),
+            'updatedAt' => $this->updated_at?->toISOString(),
+        ];
+    }
+}

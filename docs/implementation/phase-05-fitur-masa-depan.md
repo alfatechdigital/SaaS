@@ -492,13 +492,35 @@ Test suite setelah UI: **486 kasus hijau**, `phpstan` 0 error, `pint` bersih, `v
 
 | Aspek                        | Keterangan                                                                                                                                                            |
 | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Status**                   | ✅ **Disetujui 2026-09-30** — namun **hanya versi Lite** (payment link/invoice). Versi penuh (untuk pesanan) tetap menunggu B-4.                                      |
+| **Status**                   | ✅ **Disetujui 2026-09-30** — versi Lite dikerjakan **07–16 Des 2026**; ✅ invoice tenant selesai 2026-12-17. Versi penuh (untuk pesanan) tetap menunggu B-4.          |
 | **Versi gelombang 1 (Lite)** | Tenant membuat tagihan → pelanggan membayar via link (Midtrans Snap / Xendit Invoice) → webhook + tanda terima + reminder. **Tanpa** katalog, keranjang, atau ongkir. |
 | **Ketergantungan**           | Versi **Lite**: tidak bergantung B-4. Versi **penuh**: B-4 (katalog/pesanan)                                                                                          |
-| **Sisa pekerjaan**           | Integrasi gateway, webhook pembayaran, rekonsiliasi, refund, status pesanan                                                                                           |
+| **Sisa pekerjaan**           | Payment link, webhook pembayaran, halaman publik, reminder & refund, test sandbox, hardening (08–16 Des)                                                              |
 | **Risiko utama**             | Sangat tinggi (transaksi finansial pelanggan tenant)                                                                                                                  |
-| **Prasyarat keputusan**      | B-4 disetujui lebih dulu                                                                                                                                              |
+| **Prasyarat keputusan**      | ✅ D-05 (Midtrans); B-4 hanya untuk versi penuh                                                                                                                       |
 | **Estimasi besar**           | Tinggi                                                                                                                                                                |
+
+#### B-5 Lite (1) Invoice tenant — ✅ Selesai 2026-12-17 (tugas 07 Des)
+
+| Bagian | Yang dibangun |
+| --- | --- |
+| **`customer_invoices`** | Migrasi + model `CustomerInvoice` + factory: terpisah dari `invoices` (SaaS billing), kolom `number`, `status`, pelanggan (`customer_name`/`email`/`phone`), `description`, `amount` (rupiah utuh), `currency`, `issued_at`, `due_at`, `paid_at`, `notes`; unik `(team_id, number)` |
+| **Penomoran** | `CustomerInvoiceService::create()` menerbitkan nomor `INV-YYYYMM-NNNN` berurutan per tenant per bulan di dalam transaksi + lock baris tim; nomor tidak berubah saat draft diterbitkan |
+| **Status** | `CustomerInvoiceStatus` (`draft` → `open` → `paid`, dengan `void` sebelum lunas) + `InvalidCustomerInvoiceTransition`; `issue`, `markPaid`, `void` idempoten lewat `CustomerInvoiceService` |
+| **CRUD** | `GET/POST/PUT/DELETE {current_team}/customer-invoices` (`customer-invoices.*`) lewat `CustomerInvoiceController` + `SaveCustomerInvoiceRequest`; draft boleh diubah/dihapus, invoice terbit hanya boleh berpindah lewat aksi status |
+| **Aksi status** | `POST .../issue`, `POST .../mark-paid`, `POST .../cancel`; status terlarang dijawab toast error dan data tidak berubah |
+| **Otorisasi** | Permission baru `invoice:manage` (Owner + Admin) dan entitlement `payment_gateway` (Plus/Pro); Basic ditolak di backend |
+| **UI & navigasi** | Halaman `admin/customer-invoices/Index` (ringkasan belum dibayar/lunas, filter status, cari, modal buat/ubah, tombol aksi), menu "Invoice" di sidebar & quick-nav; tipe `CustomerInvoice` di frontend |
+| **Audit** | `ActivityEntityType::CustomerInvoice` + observer; invoice ikut di data kembar suite isolasi tenant |
+
+Keputusan yang perlu diingat:
+
+- **Tabel sendiri, bukan `invoices`.** `invoices` milik B-2 terikat `subscription_id` dan dipakai dunning, webhook, serta rekonsiliasi langganan; mencampur tagihan pelanggan tenant ke sana akan membuat job billing ikut memprosesnya. Tabel terpisah menjaga alur B-2 tidak tersentuh.
+- **Nomor unik per tenant, bukan global.** Format human-readable `INV-202612-0001`; saat payment link dibuat (08 Des) order id provider akan diberi prefiks `team_id` agar unik di akun Midtrans bersama. Unik `(team_id, number)` mencegah nomor ganda bila dua request membuat bersamaan.
+- **Draft adalah satu-satunya status yang bisa diubah/dihapus.** Invoice yang sudah terbit adalah dokumen yang mungkin sudah dibuka pelanggan; koreksi dilakukan dengan membatalkan (void), bukan menimpa.
+- **Overdue turunan dari tanggal, bukan status.** `isOverdue` dihitung dari `due_at` + status `open`, sehingga tidak perlu job untuk memindahkan status.
+
+Test: `CustomerInvoiceTest` (buat draft + nomor, urutan nomor per tenant/bulan, validasi, ubah/hapus draft, invoice terbit tidak bisa diubah/dihapus, transisi issue/markPaid/void + idempotensi, overdue, Owner/Admin vs Member, entitlement Basic vs Plus, isolasi tenant), `TenantIsolationTest` (index + update + delete lintas tenant), `IndexPayloadShapeTest` (props datar), `AuthorizationTest` (permission modul).
 
 ### Item B-6 — Keuangan/Cashflow Lanjutan — ⚠️ **GELOMBANG 1 versi MINIMALIS**
 
@@ -608,6 +630,7 @@ Test suite setelah UI: **486 kasus hijau**, `phpstan` 0 error, `pint` bersih, `v
 | Tabel                                                             | Status                                       |
 | ----------------------------------------------------------------- | -------------------------------------------- |
 | `subscriptions`, `invoices`                                       | ✅ Gelombang 1 — SaaS billing + payment link |
+| `customer_invoices`                                               | ✅ Gelombang 1 — Payment Lite (invoice pelanggan tenant) |
 | `whatsapp_*`                                                      | ✅ Gelombang 1 — bot dua arah                |
 | `plans` (config dulu)                                             | ✅ Gelombang 1                               |
 | `platform_settings`                                               | ✅ Gelombang 1 — landing SaaS (keputusan 2026-12-12) |

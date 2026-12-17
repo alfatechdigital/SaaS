@@ -188,6 +188,7 @@ trait HasTeams
             canManagePortfolio: $role?->hasPermission(TeamPermission::ManagePortfolio) ?? false,
             canManageLeads: $role?->hasPermission(TeamPermission::ManageLeads) ?? false,
             canManageFinance: $role?->hasPermission(TeamPermission::ManageFinance) ?? false,
+            canManageInvoices: $role?->hasPermission(TeamPermission::ManageInvoices) ?? false,
             canViewActivityLog: $role?->hasPermission(TeamPermission::ViewActivityLog) ?? false,
         );
     }

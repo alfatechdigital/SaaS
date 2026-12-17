@@ -18,6 +18,7 @@ readonly class TeamPermissions
         public bool $canManagePortfolio,
         public bool $canManageLeads,
         public bool $canManageFinance,
+        public bool $canManageInvoices,
         public bool $canViewActivityLog,
     ) {
         //

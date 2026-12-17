@@ -5,6 +5,7 @@ namespace Tests\Feature\Domain;
 use App\Enums\TeamRole;
 use App\Models\CompanyProfile;
 use App\Models\ContentItem;
+use App\Models\CustomerInvoice;
 use App\Models\Lead;
 use App\Models\PortfolioItem;
 use App\Models\Project;
@@ -82,7 +83,8 @@ abstract class TenantIsolationTestCase extends DomainTestCase
      *     lead: Lead,
      *     content: ContentItem,
      *     transaction: Transaction,
-     *     portfolio: PortfolioItem
+     *     portfolio: PortfolioItem,
+     *     customer_invoice: CustomerInvoice
      * }
      */
     protected function seedLookAlikeData(Team $team): array
@@ -126,6 +128,13 @@ abstract class TenantIsolationTestCase extends DomainTestCase
             'title' => 'Portfolio Kembar',
         ]);
 
+        $customerInvoice = CustomerInvoice::factory()->create([
+            'team_id' => $team->id,
+            'number' => 'INV-202612-0001',
+            'customer_name' => 'PT Pelanggan Kembar',
+            'customer_email' => sprintf('invoice-%s@example.com', $team->id),
+        ]);
+
         return [
             'company_profile' => $companyProfile,
             'project' => $project,
@@ -134,6 +143,7 @@ abstract class TenantIsolationTestCase extends DomainTestCase
             'content' => $content,
             'transaction' => $transaction,
             'portfolio' => $portfolio,
+            'customer_invoice' => $customerInvoice,
         ];
     }
 
@@ -261,6 +271,24 @@ abstract class TenantIsolationTestCase extends DomainTestCase
             'completion_date' => '2026-01-10',
             'featured' => true,
             'published' => true,
+        ];
+    }
+
+    /**
+     * A valid `customer-invoices.update` payload.
+     *
+     * @return array<string, mixed>
+     */
+    protected function customerInvoicePayload(): array
+    {
+        return [
+            'customer_name' => 'PT Pelanggan Diubah',
+            'customer_email' => 'diubah@example.com',
+            'customer_phone' => '0812-0000-0000',
+            'description' => 'Tagihan Diubah',
+            'amount' => 1_500_000,
+            'due_at' => '2026-12-31',
+            'notes' => 'Catatan',
         ];
     }
 }

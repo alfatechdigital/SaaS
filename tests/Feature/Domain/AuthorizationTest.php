@@ -25,6 +25,7 @@ class AuthorizationTest extends DomainTestCase
 
         $this->get($this->teamRoute('leads.index'))->assertForbidden();
         $this->get($this->teamRoute('transactions.index'))->assertForbidden();
+        $this->get($this->teamRoute('customer-invoices.index'))->assertForbidden();
         $this->get($this->teamRoute('activity-logs.index'))->assertForbidden();
     }
 
@@ -47,6 +48,7 @@ class AuthorizationTest extends DomainTestCase
         $this->get($this->teamRoute('leads.index'))->assertOk();
         $this->get($this->teamRoute('contents.index'))->assertOk();
         $this->get($this->teamRoute('transactions.index'))->assertOk();
+        $this->get($this->teamRoute('customer-invoices.index'))->assertOk();
         $this->get($this->teamRoute('portfolio.index'))->assertOk();
         $this->get($this->teamRoute('company-profile.edit'))->assertOk();
         $this->get($this->teamRoute('activity-logs.index'))->assertOk();
@@ -60,6 +62,7 @@ class AuthorizationTest extends DomainTestCase
 
         $this->get($this->teamRoute('leads.index'))->assertOk();
         $this->get($this->teamRoute('transactions.index'))->assertOk();
+        $this->get($this->teamRoute('customer-invoices.index'))->assertOk();
         $this->get($this->teamRoute('activity-logs.index'))->assertOk();
     }
 

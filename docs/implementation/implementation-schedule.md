@@ -165,7 +165,7 @@ gantt
 ### 5.0 Progress Tracker
 
 > Centang tugas yang **sudah selesai & ter-commit**. Sumber kebenaran status tetap commit di `main`.
-> **Status per 06 Des 2026:** ✅ **lembur UX 04–06 Des selesai** — landing SaaS dinamis + editor + login operator, arsitektur template universal + pemilih, serta **tiga template (Klasik, Modern, Editorial)**. Sebelumnya selesai sampai **03 Des**: WhatsApp dua arah + hardening, Basic readiness (F-7), **SaaS billing (1)–(11)** termasuk Gate Fase 4 / **CHECKPOINT-2**. **CHECKPOINT-1 & CHECKPOINT-2 lulus**. Berikutnya **07 Des** (Payment Lite).
+> **Status per 17 Des 2026:** ✅ **Payment Lite (1) selesai** — tabel `customer_invoices`, CRUD invoice pelanggan tenant, penomoran per tenant, dan status draft → open → paid/void. Sebelumnya selesai sampai 06 Des: lembur UX landing SaaS, login operator, tiga template company profile, WhatsApp dua arah + hardening, Basic readiness (F-7), serta **SaaS billing (1)–(11)** termasuk Gate Fase 4. **CHECKPOINT-1 & CHECKPOINT-2 lulus**. Berikutnya **08 Des** (Payment Lite (2) payment link).
 
 **Oktober 2026 — Fondasi & Prioritas Urgent**
 
@@ -215,7 +215,7 @@ gantt
 - [x] **04 Des** — Landing SaaS dinamis + editor konten + login operator ✅ (lembur UX)
 - [x] **05 Des** — Template universal: arsitektur + pemilih + Klasik/Modern ✅ (lembur UX)
 - [x] **06 Des** — Template Editorial + QA ✅ (lembur UX)
-- [ ] **07 Des** — Payment Lite (1) invoice tenant
+- [x] **07 Des** — Payment Lite (1) invoice tenant ✅ (selesai 17 Des)
 - [ ] **08 Des** — Payment Lite (2) payment link
 - [ ] **09 Des** — Payment Lite (3) webhook
 - [ ] **10 Des** 🚦 — Payment Lite (4) halaman publik — **CHECKPOINT-3**

@@ -3,6 +3,7 @@
 use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\CompanyProfileController;
 use App\Http\Controllers\ContentItemController;
+use App\Http\Controllers\CustomerInvoiceController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\LeadController;
@@ -97,6 +98,18 @@ Route::prefix('{current_team}')
         Route::resource('portfolio', PortfolioItemController::class)
             ->except(['create', 'show', 'edit'])
             ->parameters(['portfolio' => 'portfolioItem']);
+
+        // Invoices the tenant issues to its own customers (B-5 Lite, tugas 07 Des).
+        // Status changes are explicit actions; drafts alone can be edited or deleted.
+        Route::resource('customer-invoices', CustomerInvoiceController::class)
+            ->except(['create', 'show', 'edit'])
+            ->parameters(['customer-invoices' => 'customerInvoice']);
+        Route::post('customer-invoices/{customerInvoice}/issue', [CustomerInvoiceController::class, 'issue'])
+            ->name('customer-invoices.issue');
+        Route::post('customer-invoices/{customerInvoice}/mark-paid', [CustomerInvoiceController::class, 'markPaid'])
+            ->name('customer-invoices.mark-paid');
+        Route::post('customer-invoices/{customerInvoice}/cancel', [CustomerInvoiceController::class, 'cancel'])
+            ->name('customer-invoices.cancel');
 
         Route::get('activity-logs', [ActivityLogController::class, 'index'])->name('activity-logs.index');
     });

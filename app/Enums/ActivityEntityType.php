@@ -15,6 +15,7 @@ enum ActivityEntityType: string
     case Portfolio = 'portfolio';
     case CompanyProfile = 'company_profile';
     case Team = 'team';
+    case CustomerInvoice = 'customer_invoice';
 
     /**
      * Get the display label for the entity type.
@@ -30,6 +31,7 @@ enum ActivityEntityType: string
             self::Portfolio => 'Portfolio',
             self::CompanyProfile => 'Profil Perusahaan',
             self::Team => 'Tim',
+            self::CustomerInvoice => 'Invoice',
         };
     }
 

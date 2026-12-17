@@ -21,5 +21,6 @@ enum TeamPermission: string
     case ManagePortfolio = 'portfolio:manage';
     case ManageLeads = 'lead:manage';
     case ManageFinance = 'finance:manage';
+    case ManageInvoices = 'invoice:manage';
     case ViewActivityLog = 'activity-log:view';
 }

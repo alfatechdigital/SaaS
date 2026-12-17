@@ -14,6 +14,7 @@ import { index as activityLogsIndex } from '@/routes/activity-logs';
 import { show as billingShow } from '@/routes/billing';
 import { edit as companyProfileEdit } from '@/routes/company-profile';
 import { index as contentsIndex } from '@/routes/contents';
+import { index as customerInvoicesIndex } from '@/routes/customer-invoices';
 import { index as leadsIndex } from '@/routes/leads';
 import { index as portfolioIndex } from '@/routes/portfolio';
 import { index as projectsIndex } from '@/routes/projects';
@@ -106,6 +107,11 @@ const modules = computed<QuickModule[]>(() => {
             label: 'Keuangan',
             href: transactionsIndex.url({ current_team: teamSlug.value }),
             feature: 'finance',
+        },
+        {
+            label: 'Invoice',
+            href: customerInvoicesIndex.url({ current_team: teamSlug.value }),
+            feature: 'payment_gateway',
         },
         {
             label: 'Log Aktivitas',
