@@ -4,8 +4,10 @@ namespace App\Http\Controllers\Webhooks;
 
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\VerifyMidtransSignature;
+use App\Models\CustomerInvoice;
 use App\Support\Billing\MidtransNotification;
 use App\Support\Billing\MidtransWebhookProcessor;
+use App\Support\Payment\CustomerInvoiceWebhookProcessor;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -25,8 +27,11 @@ use Symfony\Component\HttpFoundation\Response;
  */
 final class MidtransWebhookController extends Controller
 {
-    public function receive(Request $request, MidtransWebhookProcessor $processor): Response
-    {
+    public function receive(
+        Request $request,
+        MidtransWebhookProcessor $processor,
+        CustomerInvoiceWebhookProcessor $customerInvoiceProcessor,
+    ): Response {
         $notification = $request->attributes->get(VerifyMidtransSignature::ATTRIBUTE);
 
         if (! $notification instanceof MidtransNotification) {
@@ -34,7 +39,14 @@ final class MidtransWebhookController extends Controller
             abort(400, 'Unverified notification');
         }
 
-        $processor->process($notification);
+        // Customer invoices use a prefixed order id (`CI-{team_id}-{number}`);
+        // everything else belongs to subscription billing. The signature has
+        // already been verified for both paths by the middleware.
+        if (CustomerInvoice::parseProviderOrderId($notification->orderId) !== null) {
+            $customerInvoiceProcessor->process($notification);
+        } else {
+            $processor->process($notification);
+        }
 
         return response('OK', 200, ['Content-Type' => 'text/plain']);
     }

@@ -165,7 +165,7 @@ gantt
 ### 5.0 Progress Tracker
 
 > Centang tugas yang **sudah selesai & ter-commit**. Sumber kebenaran status tetap commit di `main`.
-> **Status per 17 Des 2026:** ✅ **Payment Lite (1)–(2) selesai** — tabel `customer_invoices` + CRUD/penomoran/status invoice pelanggan tenant, lalu payment link Midtrans Snap (order id berprefiks tenant, link idempoten, kolom provider/token/url). Sebelumnya selesai sampai 06 Des: lembur UX landing SaaS, login operator, tiga template company profile, WhatsApp dua arah + hardening, Basic readiness (F-7), serta **SaaS billing (1)–(11)** termasuk Gate Fase 4. **CHECKPOINT-1 & CHECKPOINT-2 lulus**. Berikutnya **09 Des** (Payment Lite (3) webhook).
+> **Status per 17 Des 2026:** ✅ **Payment Lite (1)–(3) selesai** — `customer_invoices` + CRUD/penomoran/status, payment link Midtrans Snap (order id berprefiks tenant, idempoten, kolom provider/token/url), dan webhook `/webhooks/midtrans` terverifikasi signature + idempoten untuk invoice pelanggan tenant (settlement → lunas, expire/deny → void). Sebelumnya selesai sampai 06 Des: lembur UX landing SaaS, login operator, tiga template company profile, WhatsApp dua arah + hardening, Basic readiness (F-7), serta **SaaS billing (1)–(11)** termasuk Gate Fase 4. **CHECKPOINT-1 & CHECKPOINT-2 lulus**. Berikutnya **10 Des** (Payment Lite (4) halaman publik — **CHECKPOINT-3**).
 
 **Oktober 2026 — Fondasi & Prioritas Urgent**
 
@@ -217,7 +217,7 @@ gantt
 - [x] **06 Des** — Template Editorial + QA ✅ (lembur UX)
 - [x] **07 Des** — Payment Lite (1) invoice tenant ✅ (selesai 17 Des)
 - [x] **08 Des** — Payment Lite (2) payment link ✅ (selesai 17 Des)
-- [ ] **09 Des** — Payment Lite (3) webhook
+- [x] **09 Des** — Payment Lite (3) webhook ✅ (selesai 17 Des)
 - [ ] **10 Des** 🚦 — Payment Lite (4) halaman publik — **CHECKPOINT-3**
 - [ ] **14 Des** — Payment Lite (5) reminder & refund
 - [ ] **15 Des** — Payment Lite (6) test sandbox

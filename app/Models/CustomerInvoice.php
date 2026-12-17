@@ -132,6 +132,20 @@ class CustomerInvoice extends Model
     }
 
     /**
+     * Split a provider order id back into `[team id, invoice number]`, or null.
+     *
+     * @return array{0: int, 1: string}|null
+     */
+    public static function parseProviderOrderId(string $orderId): ?array
+    {
+        if (preg_match('/^CI-(\d+)-(.+)$/', $orderId, $matches) !== 1) {
+            return null;
+        }
+
+        return [(int) $matches[1], $matches[2]];
+    }
+
+    /**
      * How many days the payment link stays open.
      *
      * Aligned with the invoice due date (never less than one day), so a link made

@@ -81,10 +81,16 @@ final class CustomerInvoiceService
     /**
      * Settle an open invoice. Settling twice is a no-op.
      *
+     * `providerReference` is the provider's transaction id when the settlement
+     * came from a verified webhook; manual recording leaves it null.
+     *
      * @throws InvalidCustomerInvoiceTransition when the invoice is not open
      */
-    public function markPaid(CustomerInvoice $invoice): CustomerInvoice
-    {
+    public function markPaid(
+        CustomerInvoice $invoice,
+        ?CarbonImmutable $paidAt = null,
+        ?string $providerReference = null,
+    ): CustomerInvoice {
         if ($invoice->status->isPaid()) {
             return $invoice;
         }
@@ -94,7 +100,12 @@ final class CustomerInvoiceService
         }
 
         $invoice->status = CustomerInvoiceStatus::Paid;
-        $invoice->paid_at = CarbonImmutable::now();
+        $invoice->paid_at = $paidAt ?? CarbonImmutable::now();
+
+        if ($providerReference !== null) {
+            $invoice->provider_reference = $providerReference;
+        }
+
         $invoice->save();
 
         return $invoice;

@@ -492,10 +492,10 @@ Test suite setelah UI: **486 kasus hijau**, `phpstan` 0 error, `pint` bersih, `v
 
 | Aspek                        | Keterangan                                                                                                                                                            |
 | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Status**                   | ✅ **Disetujui 2026-09-30** — versi Lite dikerjakan **07–16 Des 2026**; ✅ invoice tenant (07 Des) & payment link (08 Des) selesai 2026-12-17. Versi penuh (untuk pesanan) tetap menunggu B-4. |
+| **Status**                   | ✅ **Disetujui 2026-09-30** — versi Lite dikerjakan **07–16 Des 2026**; ✅ invoice tenant (07 Des), payment link (08 Des) & webhook (09 Des) selesai 2026-12-17. Versi penuh (untuk pesanan) tetap menunggu B-4. |
 | **Versi gelombang 1 (Lite)** | Tenant membuat tagihan → pelanggan membayar via link (Midtrans Snap / Xendit Invoice) → webhook + tanda terima + reminder. **Tanpa** katalog, keranjang, atau ongkir. |
 | **Ketergantungan**           | Versi **Lite**: tidak bergantung B-4. Versi **penuh**: B-4 (katalog/pesanan)                                                                                          |
-| **Sisa pekerjaan**           | Payment link, webhook pembayaran, halaman publik, reminder & refund, test sandbox, hardening (08–16 Des)                                                              |
+| **Sisa pekerjaan**           | Halaman publik, reminder & refund, test sandbox, hardening (10–16 Des)                                                                                                 |
 | **Risiko utama**             | Sangat tinggi (transaksi finansial pelanggan tenant)                                                                                                                  |
 | **Prasyarat keputusan**      | ✅ D-05 (Midtrans); B-4 hanya untuk versi penuh                                                                                                                       |
 | **Estimasi besar**           | Tinggi                                                                                                                                                                |
@@ -543,6 +543,27 @@ Keputusan yang perlu diingat:
 - **Tanpa driver, tombol disembunyikan dan aksi ditolak.** Driver `none` tetap default; produksi harus menyalakan `BILLING_DRIVER=midtrans` secara sadar.
 
 Test: `CustomerInvoicePaymentTest` (owner membuat link + payload Snap/auth/order id/expiry, dua tenant dengan nomor sama berbeda order id, klik dua kali satu transaksi, draft/paid/void ditolak, Member 403 vs Admin boleh, entitlement Basic 403, invoice tenant lain 404, driver `none`/server key kosong/penolakan provider tidak menyimpan link, host produksi, refresh status via order id berprefiks, props index `paymentEnabled`/`hasPaymentLink`), plus regresi `MidtransGatewayTest` (jalur invoice langganan tetap sama).
+
+#### B-5 Lite (3) Webhook pembayaran idempoten + terverifikasi — ✅ Selesai 2026-12-17 (tugas 09 Des)
+
+| Bagian | Yang dibangun |
+| --- | --- |
+| **Routing order id** | `POST /webhooks/midtrans` tetap satu pintu; `MidtransWebhookController` memisahkan order id berprefiks `CI-` ke `CustomerInvoiceWebhookProcessor`, sisanya ke prosesor billing langganan |
+| **Parser order id** | `CustomerInvoice::parseProviderOrderId()` memecah `CI-{team_id}-{number}` menjadi `[team_id, number]`; lookup lintas tenant dilakukan eksplisit dari order id yang sudah terverifikasi signature |
+| **Verifikasi & idempotensi** | Middleware `VerifyMidtransSignature` tetap satu-satunya pemeriksa signature (SHA-512 `order_id + status_code + gross_amount + server_key`); `payment_events` dengan kunci unik `(provider, order_id, transaction_id, transaction_status)` menahan delivery ulang |
+| **Sinkronisasi status** | `CustomerInvoiceWebhookProcessor` + `CustomerInvoicePaymentApplication`: `settlement`/`capture`+accept → invoice `paid` (`paid_at`, `provider_reference` = transaction id); `pending` tidak mengubah; `expire`/`deny`/`cancel`/`failure` → invoice `void`; refund/chargeback hanya dicatat untuk tindak lanjut manual |
+| **Penanganan kedaluwarsa** | Transaksi `expire` membatalkan invoice `open` sehingga link mati tidak ditagih lagi; invoice yang sudah `paid` tidak pernah di-void oleh notifikasi gagal/kedaluwarsa berikutnya |
+| **Penjagaan nominal & status** | Nominal notifikasi ≠ nominal invoice → event dicatat selesai dengan error `Amount mismatch`, invoice tidak berubah; pembayaran untuk invoice draft/void dicatat untuk tinjauan manual tanpa 5xx berulang; tenant terhapus (soft delete) dijawab 200 dan event selesai |
+| **Service** | `CustomerInvoiceService::markPaid()` menerima `paid_at` + `provider_reference` agar webhook tetap satu-satunya jalur penulisan status lewat service |
+
+Keputusan yang perlu diingat:
+
+- **Satu endpoint, dua pemroses.** Signature dan pencatatan `payment_events` tidak diduplikasi; pemisahan hanya berdasarkan bentuk order id yang deterministik (`CI-` vs `INV-`).
+- **Nominal dicek sebelum status disentuh.** Payload bertanda tangan dengan nominal berbeda dianggap drift konfigurasi; dicatat sebagai error event, bukan pelunasan.
+- **Status tidak cocok tidak melempar 5xx.** Pelunasan untuk draft/void atau invoice tenant terhapus dicatat untuk tindak lanjut manual; melempar error akan membuat Midtrans mengirim ulang tanpa akhir.
+- **Refund tetap manual.** Sama seperti billing langganan, uang yang kembali tidak mengubah status invoice sendiri; kebijakan refund ada di tugas 14 Des.
+
+Test: `CustomerInvoiceWebhookTest` (settlement melunasi + `provider_reference`, delivery ulang tidak mengubah `paid_at`/tidak menambah event, settlement kedua dengan transaksi lain mempertahankan pembayaran pertama, `expire`/`deny` → `void`, `pending` tidak mengubah, refund/expire setelah lunas tetap `paid`, signature salah 403, server key kosong 503, order tidak dikenal 200 tanpa event, nominal beda tidak melunasi, settlement draft dicatat tanpa mengubah, tenant terhapus 200, payload tak lengkap 400), plus regresi `MidtransWebhookTest` (jalur billing langganan tetap hijau).
 
 ### Item B-6 — Keuangan/Cashflow Lanjutan — ⚠️ **GELOMBANG 1 versi MINIMALIS**
 
