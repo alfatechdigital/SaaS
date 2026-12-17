@@ -492,10 +492,10 @@ Test suite setelah UI: **486 kasus hijau**, `phpstan` 0 error, `pint` bersih, `v
 
 | Aspek                        | Keterangan                                                                                                                                                            |
 | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Status**                   | ✅ **Disetujui 2026-09-30** — versi Lite dikerjakan **07–16 Des 2026**; ✅ invoice tenant (07 Des), payment link (08 Des), webhook (09 Des), halaman publik (10 Des) & reminder/refund (14 Des) selesai 2026-12-17. Versi penuh (untuk pesanan) tetap menunggu B-4. |
+| **Status**                   | ✅ **Disetujui 2026-09-30** — versi Lite dikerjakan **07–16 Des 2026**; ✅ invoice tenant (07 Des), payment link (08 Des), webhook (09 Des), halaman publik (10 Des), reminder/refund (14 Des) & test sandbox (15 Des) selesai 2026-12-17. Versi penuh (untuk pesanan) tetap menunggu B-4. |
 | **Versi gelombang 1 (Lite)** | Tenant membuat tagihan → pelanggan membayar via link (Midtrans Snap / Xendit Invoice) → webhook + tanda terima + reminder. **Tanpa** katalog, keranjang, atau ongkir. |
 | **Ketergantungan**           | Versi **Lite**: tidak bergantung B-4. Versi **penuh**: B-4 (katalog/pesanan)                                                                                          |
-| **Sisa pekerjaan**           | Test sandbox & hardening (15–16 Des)                                                                                                                                   |
+| **Sisa pekerjaan**           | Hardening (16 Des)                                                                                                                                                      |
 | **Risiko utama**             | Sangat tinggi (transaksi finansial pelanggan tenant)                                                                                                                  |
 | **Prasyarat keputusan**      | ✅ D-05 (Midtrans); B-4 hanya untuk versi penuh                                                                                                                       |
 | **Estimasi besar**           | Tinggi                                                                                                                                                                |
@@ -607,6 +607,19 @@ Keputusan yang perlu diingat:
 - **Catatan refund tidak dikirim ke halaman publik.** Proyeksi publik hanya memuat `status`, `refundedAt`; `refund_note` / pelaku hanya untuk tenant.
 
 Test: `CustomerInvoiceReminderTest` (H-3 mengirim email, sebelum H-3 tidak, jadwal maju bertahap tanpa duplikasi sampai H+7, hanya invoice `open`, invoice tanpa kontak tidak dihitung, WhatsApp terkirim saat terhubung & dalam service window, penolakan WhatsApp tidak memblokir email, lintas tenant), `CustomerInvoiceRefundTest` (owner refund invoice lunas + field tercatat, alasan wajib, hanya `paid` yang boleh, refund ganda mempertahankan catatan pertama, Member 403 vs Admin boleh, entitlement Basic 403, lintas tenant 404, field admin terekspos, halaman publik menampilkan `refunded` tanpa catatan internal), `BillingConfigTest` (urutan jadwal pengingat).
+
+#### B-5 Lite (6) Test end-to-end sandbox — ✅ Selesai 2026-12-17 (tugas 15 Des)
+
+| Bagian | Yang dibangun |
+| --- | --- |
+| **Skenario** | `PaymentSandboxEndToEndTest`: bayar sukses (draft → terbit → link Snap → webhook settlement → tanda terima publik), gagal bayar (`deny` → void, link mati tidak bisa dibuka ulang, tandai lunas ditolak), kedaluwarsa (`expire` → void), refund manual setelah lunas, pengingat berhenti setelah lunas, dan isolasi tenant di semua permukaan |
+| **Permukaan nyata** | Route dashboard tenant (`customer-invoices.store/issue/pay/mark-paid/refund`), route publik (`public.invoice.show/status/receipt/pay`), webhook bertanda tangan `/webhooks/midtrans`, command `customer-invoices:remind`, semuanya lewat HTTP/console asli |
+| **Driver asli** | `MidtransGateway` sungguhan dengan hanya socket provider yang di-fake; host sandbox, Basic auth, payload Snap (order id `CI-{team_id}-{number}`), callbacks, dan verifikasi signature dieksekusi seperti produksi |
+| **Isolasi tenant** | Dua tenant dengan nomor invoice sama: daftar hanya berisi milik sendiri, update/hapus/issue/pay/mark-paid/cancel/refund ke invoice tenant lain → 404 tanpa memanggil provider, halaman publik dipisah token opaque, webhook satu tenant tidak mengubah invoice tenant lain |
+
+Catatan: tidak ada email sungguhan yang dikirim dalam suite karena `Notification::fake()` dipakai untuk skenario pengingat; hanya socket Midtrans yang di-fake.
+
+Test: `PaymentSandboxEndToEndTest` (enam skenario di atas; assertion payload/jumlah panggilan provider dihitung terpisah dari sidecar SSR).
 
 | Aspek                   | Keterangan                                                                                                                                                     |
 | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |

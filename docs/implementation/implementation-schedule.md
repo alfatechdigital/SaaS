@@ -165,7 +165,7 @@ gantt
 ### 5.0 Progress Tracker
 
 > Centang tugas yang **sudah selesai & ter-commit**. Sumber kebenaran status tetap commit di `main`.
-> **Status per 17 Des 2026:** ✅ **Payment Lite (1)–(5) selesai** — `customer_invoices` + CRUD/penomoran/status, payment link Midtrans Snap (order id berprefiks tenant, idempoten, kolom provider/token/url), webhook `/webhooks/midtrans` terverifikasi signature + idempoten (settlement → lunas, expire/deny → void), halaman publik (pembayaran, status, tanda terima) dengan token opaque, serta reminder tagihan (email/WhatsApp) dan refund manual. **CHECKPOINT-3 lulus** — sisa test sandbox & hardening (15–16 Des). Sebelumnya selesai sampai 06 Des: lembur UX landing SaaS, login operator, tiga template company profile, WhatsApp dua arah + hardening, Basic readiness (F-7), serta **SaaS billing (1)–(11)** termasuk Gate Fase 4. **CHECKPOINT-1, CHECKPOINT-2 & CHECKPOINT-3 lulus**. Berikutnya **15 Des** (Payment Lite (6) test sandbox).
+> **Status per 17 Des 2026:** ✅ **Payment Lite (1)–(6) selesai** — `customer_invoices` + CRUD/penomoran/status, payment link Midtrans Snap (order id berprefiks tenant, idempoten, kolom provider/token/url), webhook `/webhooks/midtrans` terverifikasi signature + idempoten (settlement → lunas, expire/deny → void), halaman publik (pembayaran, status, tanda terima) dengan token opaque, reminder tagihan (email/WhatsApp) + refund manual, serta **test sandbox end-to-end** (sukses, gagal, kedaluwarsa, refund, isolasi tenant). **CHECKPOINT-3 lulus** — sisa hardening (16 Des). Sebelumnya selesai sampai 06 Des: lembur UX landing SaaS, login operator, tiga template company profile, WhatsApp dua arah + hardening, Basic readiness (F-7), serta **SaaS billing (1)–(11)** termasuk Gate Fase 4. **CHECKPOINT-1, CHECKPOINT-2 & CHECKPOINT-3 lulus**. Berikutnya **16 Des** (Payment Lite (7) hardening).
 
 **Oktober 2026 — Fondasi & Prioritas Urgent**
 
@@ -220,7 +220,7 @@ gantt
 - [x] **09 Des** — Payment Lite (3) webhook ✅ (selesai 17 Des)
 - [x] **10 Des** 🚦 — Payment Lite (4) halaman publik — **CHECKPOINT-3** ✅ (selesai 17 Des)
 - [x] **14 Des** — Payment Lite (5) reminder & refund ✅ (selesai 17 Des)
-- [ ] **15 Des** — Payment Lite (6) test sandbox
+- [x] **15 Des** — Payment Lite (6) test sandbox ✅ (selesai 17 Des)
 - [ ] **16 Des** — Payment Lite (7) hardening
 - [ ] **17 Des** 🧊 — **CODE FREEZE** + regression penuh + RC
 
