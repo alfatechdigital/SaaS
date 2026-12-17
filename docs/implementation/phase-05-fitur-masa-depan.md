@@ -492,10 +492,10 @@ Test suite setelah UI: **486 kasus hijau**, `phpstan` 0 error, `pint` bersih, `v
 
 | Aspek                        | Keterangan                                                                                                                                                            |
 | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Status**                   | ✅ **Disetujui 2026-09-30** — versi Lite dikerjakan **07–16 Des 2026**; ✅ invoice tenant (07 Des), payment link (08 Des), webhook (09 Des), halaman publik (10 Des), reminder/refund (14 Des) & test sandbox (15 Des) selesai 2026-12-17. Versi penuh (untuk pesanan) tetap menunggu B-4. |
+| **Status**                   | ✅ **Disetujui 2026-09-30** — versi Lite **selesai seluruhnya** 2026-12-17: invoice tenant (07 Des), payment link (08 Des), webhook (09 Des), halaman publik (10 Des), reminder/refund (14 Des), test sandbox (15 Des), hardening (16 Des). Versi penuh (untuk pesanan) tetap menunggu B-4. |
 | **Versi gelombang 1 (Lite)** | Tenant membuat tagihan → pelanggan membayar via link (Midtrans Snap / Xendit Invoice) → webhook + tanda terima + reminder. **Tanpa** katalog, keranjang, atau ongkir. |
 | **Ketergantungan**           | Versi **Lite**: tidak bergantung B-4. Versi **penuh**: B-4 (katalog/pesanan)                                                                                          |
-| **Sisa pekerjaan**           | Hardening (16 Des)                                                                                                                                                      |
+| **Sisa pekerjaan**           | — (versi Lite selesai; versi penuh/keranjang/pesanan menunggu B-4)                                                                                                     |
 | **Risiko utama**             | Sangat tinggi (transaksi finansial pelanggan tenant)                                                                                                                  |
 | **Prasyarat keputusan**      | ✅ D-05 (Midtrans); B-4 hanya untuk versi penuh                                                                                                                       |
 | **Estimasi besar**           | Tinggi                                                                                                                                                                |
@@ -620,6 +620,25 @@ Test: `CustomerInvoiceReminderTest` (H-3 mengirim email, sebelum H-3 tidak, jadw
 Catatan: tidak ada email sungguhan yang dikirim dalam suite karena `Notification::fake()` dipakai untuk skenario pengingat; hanya socket Midtrans yang di-fake.
 
 Test: `PaymentSandboxEndToEndTest` (enam skenario di atas; assertion payload/jumlah panggilan provider dihitung terpisah dari sidecar SSR).
+
+#### B-5 Lite (7) Hardening — ✅ Selesai 2026-12-17 (tugas 16 Des)
+
+| Bagian | Yang dikerjakan |
+| --- | --- |
+| **Logging pengingat** | `CustomerInvoiceReminder` mencatat kanal yang benar-benar terkirim (`email`/`whatsapp` boolean) dan alasan saat tidak ada kanal yang bisa mengirim (`has_email`/`has_phone`), bukan menebak dari ada tidaknya nomor |
+| **Failure isolation** | Sweep `customer-invoices:remind` melewati invoice milik tenant yang sudah dihapus (soft delete) tanpa menggagalkan tenant lain; setiap `withoutTeamScope()` di jalur Payment Lite diberi alasan tertulis |
+| **Edge-case tests** | `CustomerInvoiceHardeningTest`: tenant terhapus saat sweep pengingat, public pay dibatasi 10 permintaan/menit (`429`), order id provider tidak valid diabaikan tanpa efek samping, namespace `INV-...` vs `CI-...` tidak pernah saling melunasi meski nomor pendek sama, settlement kedua untuk invoice yang sudah lunas mempertahankan pembayaran pertama |
+| **Runbook** | [docs/operations/payment-runbook.md](../../operations/payment-runbook.md): model, konfigurasi & jadwal, log yang dipantau, enam skenario pemulihan (webhook hilang, settlement setelah void, nominal beda, refund manual, pengingat tidak terkirim, halaman publik 404), checklist keamanan & isolasi tenant, checklist sandbox → produksi |
+| **README** | Daftar perintah menambahkan `customer-invoices:remind` dan tautan ke runbook Payment Lite |
+
+Keputusan yang perlu diingat:
+
+- **Webhook adalah satu-satunya jalur otomatis pelunasan.** Payment Lite belum punya pull-reconcile seperti `billing:reconcile` (tagihan langganan); runbook menetapkan prosedur manual: cek status di dashboard Midtrans lalu **Tandai Lunas**/**Batalkan** lewat aksi aplikasi.
+- **Order id tidak pernah ditebak.** Prefiks `CI-{team_id}-` memisahkan namespace tagihan pelanggan dari `INV-...` tagihan langganan, dan lookup selalu menyertakan `team_id`; terbukti tidak saling melunasi walau nomor pendeknya sama.
+- **Aksi publik dibatasi rate limit.** `POST /pay/{token}` dibatasi 10 permintaan/menit per pengirim; percobaan berlebih dijawab `429` tanpa membuat link.
+- **Tidak ada data internal di jalur publik.** `notes`, `refundNote`, id database, dan token provider tidak pernah dikirim ke halaman publik (diuji di B-5 (5)).
+
+Test: `CustomerInvoiceHardeningTest` (lima skenario di atas), bersama suite Payment Lite lain (`CustomerInvoiceTest`, `CustomerInvoicePaymentTest`, `CustomerInvoiceWebhookTest`, `PublicCustomerInvoiceTest`, `CustomerInvoiceReminderTest`, `CustomerInvoiceRefundTest`, `PaymentSandboxEndToEndTest`).
 
 | Aspek                   | Keterangan                                                                                                                                                     |
 | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |

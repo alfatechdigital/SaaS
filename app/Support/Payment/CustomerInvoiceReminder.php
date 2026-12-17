@@ -66,25 +66,30 @@ final class CustomerInvoiceReminder
 
         $email = is_string($invoice->customer_email) ? trim($invoice->customer_email) : '';
         $phone = is_string($invoice->customer_phone) ? trim($invoice->customer_phone) : '';
+        $hasEmail = $email !== '';
+        $hasPhone = $phone !== '';
 
-        $sent = false;
+        $emailSent = false;
+        $whatsappSent = false;
 
-        if ($email !== '') {
+        if ($hasEmail) {
             Notification::route('mail', $email)->notify(
                 new CustomerInvoiceReminderNotification($invoice, $invoice->team),
             );
 
-            $sent = true;
+            $emailSent = true;
         }
 
-        if ($phone !== '') {
-            $sent = $this->sendWhatsApp($invoice, $phone) || $sent;
+        if ($hasPhone) {
+            $whatsappSent = $this->sendWhatsApp($invoice, $phone);
         }
 
-        if (! $sent) {
-            Log::warning('Skipping a customer invoice reminder because the invoice has no reachable contact.', [
+        if (! $emailSent && ! $whatsappSent) {
+            Log::warning('Skipping a customer invoice reminder because no channel could deliver it.', [
                 'invoice_id' => (int) $invoice->getKey(),
                 'team_id' => (int) $invoice->team_id,
+                'has_email' => $hasEmail,
+                'has_phone' => $hasPhone,
             ]);
 
             return false;
@@ -98,8 +103,8 @@ final class CustomerInvoiceReminder
             'invoice_id' => (int) $invoice->getKey(),
             'team_id' => (int) $invoice->team_id,
             'reminders_sent' => (int) $invoice->reminders_sent,
-            'email' => $email !== '',
-            'whatsapp' => $phone !== '',
+            'email' => $emailSent,
+            'whatsapp' => $whatsappSent,
         ]);
 
         return true;

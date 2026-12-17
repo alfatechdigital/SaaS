@@ -48,6 +48,9 @@ class SendCustomerInvoiceReminders extends Command
         $lookahead = $schedule === [] ? 0 : max(0, -min($schedule));
 
         $invoices = CustomerInvoice::query()
+            // Deliberately cross-tenant: the scheduler runs without a request
+            // tenant, and each invoice is handled inside its own tenant context
+            // below before any other tenant-scoped query runs.
             ->withoutTeamScope()
             ->where('status', 'open')
             ->where('due_at', '<=', $now->addDays($lookahead)->endOfDay())

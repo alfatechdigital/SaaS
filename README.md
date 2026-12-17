@@ -478,10 +478,11 @@ Halaman publik, robots, dan sitemap memakai satu predicate yang sama — `Team::
 | `php artisan subscriptions:check-period` | Tutup periode, terbitkan invoice, `past_due`, `expired`, dunning |
 | `php artisan billing:reconcile`    | Tarik status transaksi untuk invoice yang webhook-nya terlewat      |
 | `php artisan tenants:prune-expired` | Hapus permanen tenant setelah retensi 30 hari                      |
+| `php artisan customer-invoices:remind` | Kirim pengingat invoice pelanggan tenant (Payment Lite)       |
 | `php artisan db:seed --class=PlatformLandingSeeder` | Isi awal konten landing (tidak menimpa editan operator) |
 | `php artisan platform:promote <email>` | Jadikan akun sebagai operator Dashboard SaaS                    |
 
-Ketiganya berjalan harian lewat penjadwal. Prosedur pemulihan (webhook hilang, nominal tidak cocok, refund, checklist sandbox → produksi) ada di [runbook billing](docs/operations/billing-runbook.md).
+Perintah berjadwal di atas berjalan harian lewat penjadwal. Prosedur pemulihan (webhook hilang, nominal tidak cocok, refund, checklist sandbox → produksi) ada di [runbook billing](docs/operations/billing-runbook.md) dan [runbook Payment Lite](docs/operations/payment-runbook.md).
 
 ---
 
