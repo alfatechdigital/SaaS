@@ -37,7 +37,7 @@ return new class extends Migration
             $table->index(['provider', 'order_id']);
             // Belt and braces next to the application-level dedupe: two identical
             // deliveries can never become two rows.
-            $table->unique(['provider', 'order_id', 'transaction_id', 'transaction_status']);
+            $table->unique(['provider', 'order_id', 'transaction_id', 'transaction_status'], 'payment_events_dedupe_unique');
         });
     }
 
