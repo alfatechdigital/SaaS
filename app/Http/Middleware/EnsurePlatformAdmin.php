@@ -21,7 +21,10 @@ class EnsurePlatformAdmin
      */
     public function handle(Request $request, Closure $next): Response
     {
-        abort_unless($request->user()?->isPlatformAdmin(), 403);
+        // Platform operators must be separate accounts: an account that belongs
+        // to a tenant (including the demo `alfatech` tenant) cannot enter the
+        // SaaS backend, even if the flag was set on it by mistake.
+        abort_unless($request->user()?->isPlatformOperator() === true, 403);
 
         return $next($request);
     }

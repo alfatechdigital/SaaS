@@ -48,6 +48,14 @@ class PromotePlatformAdmin extends Command
             return self::FAILURE;
         }
 
+        if ($wantsPlatformRights && $user->teams()->exists()) {
+            $this->components->error(
+                "{$user->email} masih anggota tenant. Platform admin harus akun terpisah yang tidak terhubung ke tenant.",
+            );
+
+            return self::FAILURE;
+        }
+
         if ($user->isPlatformAdmin() === $wantsPlatformRights) {
             $this->components->warn($wantsPlatformRights
                 ? "{$user->email} sudah menjadi platform admin."

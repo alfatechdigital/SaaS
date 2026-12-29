@@ -10,6 +10,12 @@ trait RedirectsToCurrentTeam
 {
     protected function redirectPathForCurrentTeam(Request $request, string $redirect): string
     {
+        // Platform operators sign in through the same Fortify form, but they
+        // belong on the SaaS backend — never inside a tenant shell.
+        if ($request->user()?->isPlatformAdmin() === true) {
+            return route('platform.tenants.index');
+        }
+
         $team = $this->currentTeam($request);
 
         URL::defaults(['current_team' => $team->slug]);

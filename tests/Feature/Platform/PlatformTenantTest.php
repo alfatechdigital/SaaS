@@ -2,10 +2,17 @@
 
 namespace Tests\Feature\Platform;
 
+use App\Enums\PlatformAuditAction;
 use App\Enums\TeamRole;
+use App\Models\PlatformAuditLog;
+use App\Models\Subscription;
 use App\Models\Team;
 use App\Models\User;
+use App\Notifications\Teams\TeamInvitation as TeamInvitationNotification;
+use Database\Seeders\PlanSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Notifications\AnonymousNotifiable;
+use Illuminate\Support\Facades\Notification;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -57,6 +64,38 @@ class PlatformTenantTest extends TestCase
             );
     }
 
+    public function test_the_platform_dashboard_summarises_tenants_plans_and_activity()
+    {
+        $this->seed(PlanSeeder::class);
+
+        $admin = User::factory()->platformAdmin()->create();
+        $team = Team::factory()->create(['name' => 'Tahutech']);
+        Subscription::factory()->for($team)->active()->create(['plan_code' => 'pro']);
+        PlatformAuditLog::factory()->create([
+            'actor_id' => $admin->id,
+            'action' => PlatformAuditAction::TenantCreated,
+            'target_type' => Team::class,
+            'target_id' => (string) $team->id,
+            'details' => ['name' => 'Tahutech'],
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('platform.tenants.index'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('platform/tenants/Index')
+                ->where('summary.totalTenants', 1)
+                ->where('summary.activeSubscriptions', 1)
+                ->where('summary.mrr', 799000)
+                ->where('tenants.0.planCode', 'pro')
+                ->where('tenants.0.planName', 'Pro')
+                ->where('tenants.0.subscriptionStatusLabel', 'Aktif')
+                ->has('activities', 1)
+                ->where('activities.0.actionLabel', 'Tenant dibuat')
+                ->where('activities.0.actorEmail', $admin->email),
+            );
+    }
+
     public function test_platform_admin_can_create_a_tenant()
     {
         $admin = User::factory()->platformAdmin()->create();
@@ -66,20 +105,75 @@ class PlatformTenantTest extends TestCase
 
         $response->assertRedirect(route('platform.tenants.index'));
 
+        $team = Team::query()->where('name', 'Klien Baru')->sole();
+
         $this->assertDatabaseHas('teams', [
             'name' => 'Klien Baru',
         ]);
+        $this->assertSame(0, $team->members()->count());
+        $this->assertSame(0, $admin->teams()->count());
+        $this->assertNull($admin->fresh()->current_team_id);
+    }
+
+    public function test_creating_a_tenant_can_invite_its_owner()
+    {
+        Notification::fake();
+
+        $admin = User::factory()->platformAdmin()->create();
+
+        $this->actingAs($admin)
+            ->post(route('platform.tenants.store'), [
+                'name' => 'Klien Baru',
+                'owner_email' => 'owner@klien.test',
+            ])
+            ->assertRedirect(route('platform.tenants.index'));
+
+        $team = Team::query()->where('name', 'Klien Baru')->sole();
+        $invitation = $team->invitations()->sole();
+
+        $this->assertSame('owner@klien.test', $invitation->email);
+        $this->assertSame(TeamRole::Owner, $invitation->role);
+        $this->assertSame(0, $team->members()->count());
+        Notification::assertSentTo(
+            new AnonymousNotifiable,
+            TeamInvitationNotification::class,
+            fn ($notification, $channels, $notifiable) => $notifiable->routes['mail'] === 'owner@klien.test',
+        );
+    }
+
+    public function test_creating_a_tenant_rejects_a_platform_admin_as_owner()
+    {
+        $admin = User::factory()->platformAdmin()->create();
+
+        $this->actingAs($admin)
+            ->post(route('platform.tenants.store'), [
+                'name' => 'Klien Baru',
+                'owner_email' => $admin->email,
+            ])
+            ->assertSessionHasErrors('owner_email');
+
+        $this->assertDatabaseMissing('teams', ['name' => 'Klien Baru']);
     }
 
     public function test_creating_a_tenant_does_not_move_the_operator_into_it()
     {
         $admin = User::factory()->platformAdmin()->create();
-        $ownTeamId = $this->createTeamFor($admin)->id;
 
         $this->actingAs($admin)
             ->post(route('platform.tenants.store'), ['name' => 'Klien Baru']);
 
-        $this->assertEquals($ownTeamId, $admin->fresh()->current_team_id);
+        $this->assertNull($admin->fresh()->current_team_id);
+        $this->assertSame(0, $admin->teams()->count());
+    }
+
+    public function test_a_platform_admin_attached_to_a_tenant_cannot_enter_the_platform_panel()
+    {
+        $admin = User::factory()->platformAdmin()->create();
+        $this->createTeamFor($admin);
+
+        $this->actingAs($admin)
+            ->get(route('platform.tenants.index'))
+            ->assertForbidden();
     }
 
     public function test_creating_a_tenant_requires_a_name()

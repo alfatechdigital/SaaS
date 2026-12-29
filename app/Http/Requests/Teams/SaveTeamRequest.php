@@ -17,6 +17,7 @@ class SaveTeamRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'max:255', new TeamName],
+            'owner_email' => ['nullable', 'string', 'email', 'max:255'],
         ];
     }
 }

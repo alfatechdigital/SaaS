@@ -27,6 +27,11 @@ class PlatformSeederTest extends TestCase
             ->values()
             ->all();
 
-        $this->assertEquals(['digitalalfatech@gmail.com'], $admins);
+        $operator = User::query()->where('email', 'operator@alfatech.id')->sole();
+        $owner = User::query()->where('email', 'digitalalfatech@gmail.com')->sole();
+
+        $this->assertEquals(['operator@alfatech.id'], $admins);
+        $this->assertSame(0, $operator->teams()->count());
+        $this->assertFalse($owner->isPlatformAdmin());
     }
 }

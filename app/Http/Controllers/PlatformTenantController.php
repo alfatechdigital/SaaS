@@ -3,14 +3,21 @@
 namespace App\Http\Controllers;
 
 use App\Actions\Platform\RecordPlatformAudit;
-use App\Actions\Teams\CreateTeam;
 use App\Enums\PlatformAuditAction;
+use App\Enums\SubscriptionStatus;
+use App\Enums\TeamRole;
 use App\Http\Requests\Teams\SaveTeamRequest;
+use App\Models\Plan;
+use App\Models\PlatformAuditLog;
+use App\Models\Subscription;
 use App\Models\Team;
+use App\Models\TeamInvitation;
 use App\Models\User;
+use App\Notifications\Teams\TeamInvitation as TeamInvitationNotification;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -24,16 +31,34 @@ use Inertia\Response;
 class PlatformTenantController extends Controller
 {
     /**
-     * List every tenant in this installation.
+     * List every tenant in this installation with the operator's summary.
      */
     public function index(Request $request): Response
     {
-        return Inertia::render('platform/tenants/Index', [
-            'tenants' => Team::query()
-                ->withCount('members')
-                ->orderBy('name')
-                ->get()
-                ->map(fn (Team $team): array => [
+        $plans = Plan::query()->get()->keyBy('code');
+        $defaultPlanCode = (string) config('plans.default_plan');
+
+        // Subscriptions are tenant-owned, so the platform layer explicitly
+        // escapes the tenant scope: the operator stands outside every tenant.
+        $subscriptions = Subscription::query()
+            ->withoutTeamScope()
+            ->whereNull('ended_at')
+            ->get()
+            ->keyBy('team_id');
+
+        $tenants = Team::query()
+            ->withCount('members')
+            ->orderBy('name')
+            ->get()
+            ->map(function (Team $team) use ($plans, $subscriptions, $defaultPlanCode): array {
+                /** @var Subscription|null $subscription */
+                $subscription = $subscriptions->get($team->id);
+                $planCode = $subscription !== null && $subscription->grantsAccess()
+                    ? $subscription->plan_code
+                    : $defaultPlanCode;
+                $plan = $plans->get($planCode);
+
+                return [
                     'id' => $team->id,
                     'name' => $team->name,
                     'slug' => $team->slug,
@@ -42,32 +67,128 @@ class PlatformTenantController extends Controller
                     'suspendedAt' => $team->suspended_at?->toISOString(),
                     'membersCount' => $team->members_count ?? 0,
                     'createdAt' => $team->created_at?->toISOString(),
-                ]),
+                    'planCode' => $planCode,
+                    'planName' => $plan->name ?? (string) config("plans.plans.{$planCode}.name", ucfirst($planCode)),
+                    'planPriceMonthly' => $plan->price_monthly ?? null,
+                    'subscriptionStatus' => $subscription?->status->value,
+                    'subscriptionStatusLabel' => $subscription?->status->label(),
+                    'subscriptionPeriodEnd' => $subscription?->current_period_end?->toISOString(),
+                    'publicUrl' => route('public.company-profile', ['team' => $team->slug]),
+                ];
+            })
+            ->values();
+
+        $activities = PlatformAuditLog::query()
+            ->with('actor:id,name,email')
+            ->latest('created_at')
+            ->latest('id')
+            ->limit(10)
+            ->get()
+            ->map(fn (PlatformAuditLog $log): array => [
+                'id' => $log->id,
+                'action' => $log->action->value,
+                'actionLabel' => $log->action->label(),
+                'actorName' => $log->actor?->name,
+                'actorEmail' => $log->actor?->email,
+                'targetType' => class_basename($log->target_type),
+                'targetId' => $log->target_id,
+                'details' => $log->details,
+                'createdAt' => $log->created_at?->toISOString(),
+            ])
+            ->values();
+
+        $activeSubscriptions = $subscriptions
+            ->filter(fn (Subscription $subscription): bool => $subscription->status === SubscriptionStatus::Active);
+
+        $summary = [
+            'totalTenants' => $tenants->count(),
+            'activeTenants' => $tenants->where('suspended', false)->count(),
+            'suspendedTenants' => $tenants->where('suspended', true)->count(),
+            'publicPagesActive' => $tenants
+                ->where('publicPageEnabled', true)
+                ->where('suspended', false)
+                ->count(),
+            'totalMembers' => (int) $tenants->sum('membersCount'),
+            'activeSubscriptions' => $activeSubscriptions->count(),
+            'trialingSubscriptions' => $subscriptions
+                ->filter(fn (Subscription $subscription): bool => $subscription->status === SubscriptionStatus::Trialing)
+                ->count(),
+            'mrr' => (int) $activeSubscriptions
+                ->sum(fn (Subscription $subscription): int => (int) ($plans->get($subscription->plan_code)->price_monthly ?? 0)),
+        ];
+
+        return Inertia::render('platform/tenants/Index', [
+            'tenants' => $tenants,
+            'summary' => $summary,
+            'activities' => $activities,
         ]);
     }
 
     /**
      * Create a new tenant on behalf of the platform.
+     *
+     * The operator is deliberately NOT attached as the tenant's owner: platform
+     * accounts live outside every tenant (strict separation). When an owner email
+     * is given, an Owner invitation is sent instead so the tenant's own account
+     * can accept it.
      */
-    public function store(SaveTeamRequest $request, CreateTeam $createTeam, RecordPlatformAudit $audit): RedirectResponse
+    public function store(SaveTeamRequest $request, RecordPlatformAudit $audit): RedirectResponse
     {
-        // `switchToTeam: false` — creating a tenant must not hijack the
-        // operator's own active team.
-        $team = $createTeam->handle(
-            $request->user(),
-            $request->validated('name'),
-            switchToTeam: false,
-        );
+        $ownerEmail = $request->validated('owner_email');
 
-        $audit->handle(PlatformAuditAction::TenantCreated, $team, [
-            'name' => $team->name,
-            'slug' => $team->slug,
-        ]);
+        if ($ownerEmail !== null && $ownerEmail !== '') {
+            $owner = User::query()
+                ->whereRaw('LOWER(email) = ?', [strtolower($ownerEmail)])
+                ->first();
 
-        Inertia::flash('toast', [
-            'type' => 'success',
-            'message' => __('Tenant ":name" created.', ['name' => $team->name]),
-        ]);
+            if ($owner?->isPlatformAdmin()) {
+                return back()->withErrors([
+                    'owner_email' => __('Email operator platform tidak dapat dijadikan owner tenant.'),
+                ]);
+            }
+
+            if ($owner?->teams()->exists()) {
+                return back()->withErrors([
+                    'owner_email' => __('Pengguna ini sudah terdaftar di tenant lain.'),
+                ]);
+            }
+        }
+
+        $invitation = DB::transaction(function () use ($request, $audit, $ownerEmail): ?TeamInvitation {
+            $team = Team::create(['name' => $request->validated('name')]);
+
+            $invitation = is_string($ownerEmail) && $ownerEmail !== ''
+                ? $team->invitations()->create([
+                    'email' => $ownerEmail,
+                    'role' => TeamRole::Owner,
+                    'invited_by' => $request->user()->id,
+                    'expires_at' => now()->addDays(7),
+                ])
+                : null;
+
+            $audit->handle(PlatformAuditAction::TenantCreated, $team, array_filter([
+                'name' => $team->name,
+                'slug' => $team->slug,
+                'owner_email' => $invitation?->email,
+            ], fn (mixed $value): bool => $value !== null));
+
+            Inertia::flash('toast', [
+                'type' => 'success',
+                'message' => $invitation === null
+                    ? __('Tenant ":name" created.', ['name' => $team->name])
+                    : __('Tenant ":name" created dan undangan owner dikirim ke :email.', [
+                        'name' => $team->name,
+                        'email' => $invitation->email,
+                    ]),
+            ]);
+
+            return $invitation;
+        });
+
+        if ($invitation instanceof TeamInvitation) {
+            Notification::route('mail', $invitation->email)
+                ->notify(new TeamInvitationNotification($invitation));
+        }
 
         return to_route('platform.tenants.index');
     }

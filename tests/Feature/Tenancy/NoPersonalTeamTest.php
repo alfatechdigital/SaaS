@@ -48,7 +48,7 @@ class NoPersonalTeamTest extends TestCase
     public function test_the_platform_tenant_payload_has_no_personal_flag(): void
     {
         $admin = User::factory()->platformAdmin()->create();
-        $this->createTeamFor($admin, attributes: ['name' => 'Tenant Biasa']);
+        Team::factory()->create(['name' => 'Tenant Biasa']);
 
         $this->actingAs($admin)
             ->get(route('platform.tenants.index'))

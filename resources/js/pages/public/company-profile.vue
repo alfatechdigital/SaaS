@@ -17,6 +17,7 @@ const Modern = defineAsyncComponent(() => import('./templates/Modern.vue'));
 const Editorial = defineAsyncComponent(
     () => import('./templates/Editorial.vue'),
 );
+const Netral = defineAsyncComponent(() => import('./templates/Netral.vue'));
 
 const props = defineProps<{
     team: { name: string; slug: string };
@@ -32,6 +33,7 @@ const templates: Record<string, Component> = {
     klasik: Klasik,
     modern: Modern,
     editorial: Editorial,
+    netral: Netral,
 };
 
 const activeTemplate = computed<Component>(

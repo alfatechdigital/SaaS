@@ -30,7 +30,7 @@ trait HandlesPlatformLogin
 
         $user = $request->user();
 
-        if ($user instanceof User && $user->isPlatformAdmin()) {
+        if ($user instanceof User && $user->isPlatformOperator()) {
             return $request->wantsJson()
                 ? new JsonResponse(['two_factor' => false], 200)
                 : to_route('platform.tenants.index');
@@ -42,7 +42,9 @@ trait HandlesPlatformLogin
         $request->session()->regenerateToken();
 
         return to_route('platform.login')->withErrors([
-            'email' => __('Akun ini bukan operator platform.'),
+            'email' => $user instanceof User && $user->isPlatformAdmin()
+                ? __('Akun operator platform tidak boleh terhubung ke tenant.')
+                : __('Akun ini bukan operator platform.'),
         ]);
     }
 

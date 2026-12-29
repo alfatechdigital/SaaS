@@ -30,6 +30,7 @@ declare module '@inertiajs/core' {
             teamPermissions: TeamPermissions | null;
             features: string[];
             limits: Record<string, number>;
+            plan: { code: string; name: string } | null;
             teams: Team[];
             [key: string]: unknown;
         };

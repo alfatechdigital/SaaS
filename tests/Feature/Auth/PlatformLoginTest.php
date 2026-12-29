@@ -86,4 +86,41 @@ class PlatformLoginTest extends TestCase
             ->get(route('platform.tenants.index'))
             ->assertForbidden();
     }
+
+    public function test_a_platform_operator_logging_in_normally_is_sent_to_the_platform_panel(): void
+    {
+        $operator = User::factory()->platformAdmin()->create(['password' => 'password']);
+
+        $this->post(route('login.store'), [
+            'email' => $operator->email,
+            'password' => 'password',
+        ])->assertRedirect(route('platform.tenants.index'));
+    }
+
+    public function test_a_platform_admin_cannot_enter_a_tenant_dashboard(): void
+    {
+        $admin = User::factory()->platformAdmin()->create();
+        $team = $this->createTeamFor($admin);
+
+        $this->actingAs($admin)
+            ->get(route('dashboard', ['current_team' => $team->slug]))
+            ->assertForbidden();
+    }
+
+    public function test_a_platform_admin_attached_to_a_tenant_is_rejected_at_platform_login(): void
+    {
+        $admin = User::factory()->platformAdmin()->create(['password' => 'password']);
+        $this->createTeamFor($admin);
+
+        $this->get(route('platform.login'))->assertOk();
+
+        $this->post(route('login.store'), [
+            'email' => $admin->email,
+            'password' => 'password',
+        ])
+            ->assertRedirect(route('platform.login'))
+            ->assertSessionHasErrors('email');
+
+        $this->assertGuest();
+    }
 }

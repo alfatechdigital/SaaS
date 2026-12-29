@@ -11,6 +11,24 @@ import { index as tenantsIndex } from '@/routes/platform/tenants';
 const page = usePage();
 
 const user = computed(() => page.props.auth.user);
+
+const navItems = computed(() => [
+    {
+        label: 'Tenant',
+        href: tenantsIndex(),
+        active: page.url.startsWith('/platform/tenants'),
+    },
+    {
+        label: 'Paket',
+        href: plansIndex(),
+        active: page.url.startsWith('/platform/plans'),
+    },
+    {
+        label: 'Landing',
+        href: landingEdit(),
+        active: page.url.startsWith('/platform/landing'),
+    },
+]);
 </script>
 
 <template>
@@ -21,7 +39,7 @@ const user = computed(() => page.props.auth.user);
             class="border-b border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900"
         >
             <div
-                class="mx-auto flex h-16 max-w-5xl items-center justify-between gap-4 px-4"
+                class="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4"
             >
                 <div class="flex items-center gap-3">
                     <div
@@ -36,38 +54,42 @@ const user = computed(() => page.props.auth.user);
                         <span
                             class="truncate text-xs text-slate-500 dark:text-slate-400"
                         >
-                            Landing, tenant, paket, dan billing
+                            Operator platform — terpisah dari tenant
                         </span>
                     </div>
                 </div>
 
                 <nav class="flex items-center gap-1">
                     <Link
-                        :href="tenantsIndex()"
-                        class="rounded-lg px-3 py-2 text-sm font-medium hover:bg-slate-100 dark:hover:bg-slate-800"
+                        v-for="item in navItems"
+                        :key="item.label"
+                        :href="item.href"
+                        class="rounded-lg px-3 py-2 text-sm font-medium transition-colors"
+                        :class="
+                            item.active
+                                ? 'bg-blue-50 font-bold text-blue-700 dark:bg-blue-950/60 dark:text-blue-300'
+                                : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
+                        "
                     >
-                        Tenant
-                    </Link>
-                    <Link
-                        :href="plansIndex()"
-                        class="rounded-lg px-3 py-2 text-sm font-medium hover:bg-slate-100 dark:hover:bg-slate-800"
-                    >
-                        Paket
-                    </Link>
-                    <Link
-                        :href="landingEdit()"
-                        class="rounded-lg px-3 py-2 text-sm font-medium hover:bg-slate-100 dark:hover:bg-slate-800"
-                    >
-                        Landing
+                        {{ item.label }}
                     </Link>
                 </nav>
 
                 <div class="flex items-center gap-3">
-                    <span
-                        class="hidden text-sm text-slate-500 sm:block dark:text-slate-400"
+                    <div
+                        class="hidden flex-col items-end leading-tight sm:flex"
                     >
-                        {{ user?.name }}
-                    </span>
+                        <span
+                            class="text-xs font-semibold text-slate-700 dark:text-slate-200"
+                        >
+                            {{ user?.name }}
+                        </span>
+                        <span
+                            class="text-[11px] text-slate-500 dark:text-slate-400"
+                        >
+                            {{ user?.email }}
+                        </span>
+                    </div>
                     <Link
                         :href="logout()"
                         method="post"
@@ -81,7 +103,7 @@ const user = computed(() => page.props.auth.user);
             </div>
         </header>
 
-        <main class="mx-auto max-w-5xl px-4 py-8">
+        <main class="mx-auto max-w-7xl px-4 py-8">
             <slot />
         </main>
 

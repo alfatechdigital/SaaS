@@ -268,7 +268,7 @@ Isi landing disimpan di tabel `platform_settings` (key `landing`) dan diedit dar
 ### Template halaman publik
 
 - Template hanya mengubah **tampilan**; konten profil, layanan, portofolio, dan FAQ tetap sama.
-- Tersedia **Klasik** (default), **Modern**, dan **Editorial**.
+- Tersedia **Klasik** (default), **Modern**, **Editorial**, dan **Netral**.
 - Pilih di **Profil Perusahaan → Template Halaman Publik**. Pilihan disimpan di `teams.settings.public_template` (tanpa migrasi) dan digerbangi entitlement `template_selection` di backend.
 
 ### Dua dashboard yang berbeda
@@ -276,10 +276,15 @@ Isi landing disimpan di tabel `platform_settings` (key `landing`) dan diedit dar
 | | Dashboard SaaS | Dashboard tenant |
 | --- | --- | --- |
 | URL | `/platform/...` | `/{slug-tim}/...` |
-| Siapa | Operator platform (`is_platform_admin`) | Staf tenant (Owner/Admin/Member) |
-| Isi | Landing, tenant, paket, billing lintas tenant | Proyek, konten, leads, WhatsApp, billing tenant |
+| Siapa | Operator platform (`is_platform_admin`, tanpa keanggotaan tenant) | Staf tenant (Owner/Admin/Member) |
+| Isi | Landing, tenant, paket, billing, audit lintas tenant | Proyek, konten, leads, WhatsApp, billing tenant |
 
-Kredensialnya terpisah secara hak akses: akun tenant yang membuka `/platform` akan ditolak (403), dan form login operator menolak akun yang bukan platform admin. Akun operator bawaan seeder adalah `digitalalfatech@gmail.com` / `password` (lihat [Akun Demo](#akun-demo)); untuk akun lain jalankan `php artisan platform:promote <email>`.
+Akun **tidak boleh** dipakai untuk kedua dashboard sekaligus:
+
+- Akun tenant yang membuka `/platform` ditolak (403), termasuk owner tenant `alfatech`.
+- Akun operator tidak bisa masuk dashboard tenant (403) dan akun yang masih anggota tenant ditolak saat login operator.
+- Membuat tenant dari `/platform/tenants` tidak menjadikan operator sebagai owner; isi email pemilik agar undangan Owner dikirim ke akun tenant yang terpisah.
+- Akun operator bawaan seeder adalah `operator@alfatech.id` / `password` (lihat [Akun Demo](#akun-demo)). Untuk membuat operator baru, siapkan akun yang tidak terhubung ke tenant lalu jalankan `php artisan platform:promote <email>` (command menolak akun yang masih anggota tenant).
 
 ### URL portal internal selalu berawalan slug tim
 
@@ -310,20 +315,21 @@ Tidak ada pendaftaran mandiri. Halaman `/register` hanya terbuka bila URL-nya me
 
 ## Akun Demo
 
-Hasil `php artisan migrate:fresh --seed` membuat satu tim dengan enam anggota. **Semua akun memakai password: `password`**
+Hasil `php artisan migrate:fresh --seed` membuat satu tim dengan enam anggota, ditambah satu akun operator platform yang sengaja berada di luar tim. **Semua akun memakai password: `password`**
 
-| Email                       | Jabatan                    | Peran di Tim            |
-| --------------------------- | -------------------------- | ----------------------- |
-| `digitalalfatech@gmail.com` | CEO & Founder              | **Owner** (akses penuh) |
-| `aditya@alfatech.id`        | Technical Lead             | Member                  |
-| `maya@alfatech.id`          | UI/UX & FE Specialist      | Member                  |
-| `budi@alfatech.id`          | Senior Fullstack Dev       | Member                  |
-| `sarah@alfatech.id`         | Backend & Business Analyst | Member                  |
-| `reza@alfatech.id`          | Mobile Developer           | Member                  |
+| Email                       | Jabatan                    | Peran                               |
+| --------------------------- | -------------------------- | ----------------------------------- |
+| `digitalalfatech@gmail.com` | CEO & Founder              | **Owner** tim `alfatech`            |
+| `aditya@alfatech.id`        | Technical Lead             | Member                              |
+| `maya@alfatech.id`          | UI/UX & FE Specialist      | Member                              |
+| `budi@alfatech.id`          | Senior Fullstack Dev       | Member                              |
+| `sarah@alfatech.id`         | Backend & Business Analyst | Member                              |
+| `reza@alfatech.id`          | Mobile Developer           | Member                              |
+| `operator@alfatech.id`      | Platform Administrator     | **Operator platform** (di luar tim) |
 
 > ⚠️ **Hanya untuk pengembangan lokal.** Akun demo ini berasal dari seeder — jangan pernah dipakai di produksi. Lihat [`database/seeders/AlfatechDemoSeeder.php`](database/seeders/AlfatechDemoSeeder.php).
 
-> Akun `digitalalfatech@gmail.com` juga berperan sebagai **operator platform**. Masuk ke Dashboard SaaS lewat `http://localhost:8000/platform/login` dengan akun itu; halaman `/login` biasa tetap untuk tenant.
+> Gunakan `operator@alfatech.id` hanya lewat `http://localhost:8000/platform/login` untuk Dashboard SaaS, dan akun tenant (mis. `digitalalfatech@gmail.com`) hanya lewat `http://localhost:8000/login`. Tim demo `alfatech` memakai subscription Pro dari seeder sehingga semua modul tampil untuk Owner.
 
 Gunakan akun **Member** untuk menguji tampilan dengan hak akses terbatas: beberapa menu (Leads/CRM, Keuangan, Log Aktivitas) memang sengaja disembunyikan.
 

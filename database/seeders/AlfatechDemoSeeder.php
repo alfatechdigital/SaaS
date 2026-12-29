@@ -87,9 +87,6 @@ class AlfatechDemoSeeder extends Seeder
                 'phone' => '+62 811-9988-1122',
                 'skills' => ['Executive Leadership', 'Software Architecture', 'Client Relations'],
                 'role' => TeamRole::Owner,
-                // The installation operator. Platform rights are cross-tenant and
-                // deliberately separate from TeamRole (PDR-03, PDR-05).
-                'is_platform_admin' => true,
             ],
             'aditya' => [
                 'name' => 'Aditya Pratama',
@@ -140,7 +137,6 @@ class AlfatechDemoSeeder extends Seeder
                 'job_title' => $attributes['job_title'],
                 'phone' => $attributes['phone'],
                 'skills' => $attributes['skills'],
-                'is_platform_admin' => $attributes['is_platform_admin'] ?? false,
             ]);
 
             $this->team->members()->attach($user, ['role' => $attributes['role']->value]);
@@ -148,6 +144,16 @@ class AlfatechDemoSeeder extends Seeder
 
             $this->users[$slug] = $user;
         }
+
+        // The SaaS operator is a separate account with no tenant membership.
+        // Platform and tenant backends are mutually exclusive, so the demo
+        // tenant's owner (Rian) never gets platform rights.
+        User::factory()->create([
+            'name' => 'Operator Platform',
+            'email' => 'operator@alfatech.id',
+            'job_title' => 'Platform Administrator',
+            'is_platform_admin' => true,
+        ]);
     }
 
     /**

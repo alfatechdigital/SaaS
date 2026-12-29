@@ -26,8 +26,17 @@ class FreshInstallSeedTest extends TestCase
         $this->seed();
 
         $this->assertSame('alfatech', Team::query()->sole()->slug);
-        $this->assertSame(6, User::query()->count());
+        $this->assertSame(7, User::query()->count());
         $this->assertSame(1, User::query()->where('is_platform_admin', true)->count());
+        $this->assertDatabaseHas('users', [
+            'email' => 'operator@alfatech.id',
+            'is_platform_admin' => true,
+            'current_team_id' => null,
+        ]);
+        $this->assertDatabaseHas('users', [
+            'email' => 'digitalalfatech@gmail.com',
+            'is_platform_admin' => false,
+        ]);
         $this->assertSame(3, Plan::query()->count());
         $this->assertDatabaseHas('platform_settings', ['key' => PlatformLanding::KEY]);
     }

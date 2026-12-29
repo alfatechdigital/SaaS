@@ -14,6 +14,7 @@ enum PublicTemplate: string
     case Klasik = 'klasik';
     case Modern = 'modern';
     case Editorial = 'editorial';
+    case Netral = 'netral';
 
     /**
      * Get the display label.
@@ -24,6 +25,7 @@ enum PublicTemplate: string
             self::Klasik => 'Klasik',
             self::Modern => 'Modern',
             self::Editorial => 'Editorial',
+            self::Netral => 'Netral',
         };
     }
 
@@ -36,6 +38,7 @@ enum PublicTemplate: string
             self::Klasik => 'Header gelap, bagian lengkap, cocok untuk profil perusahaan.',
             self::Modern => 'Bersih dan lapang dengan aksen tegas, fokus pada isi.',
             self::Editorial => 'Banyak teks dan gambar, seperti majalah profil.',
+            self::Netral => 'Tata letak netral dan serbaguna untuk berbagai jenis usaha atau organisasi.',
         };
     }
 
@@ -49,6 +52,6 @@ enum PublicTemplate: string
      */
     public static function available(): array
     {
-        return [self::Klasik, self::Modern, self::Editorial];
+        return [self::Klasik, self::Modern, self::Editorial, self::Netral];
     }
 }

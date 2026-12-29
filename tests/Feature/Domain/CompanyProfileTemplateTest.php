@@ -28,10 +28,11 @@ class CompanyProfileTemplateTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page
                 ->component('admin/company-profile/Edit')
                 ->where('template', 'klasik')
-                ->has('templates', 3)
+                ->has('templates', 4)
                 ->where('templates.0.value', 'klasik')
                 ->where('templates.1.value', 'modern')
-                ->where('templates.2.value', 'editorial'),
+                ->where('templates.2.value', 'editorial')
+                ->where('templates.3.value', 'netral'),
             );
     }
 

@@ -94,6 +94,19 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     }
 
     /**
+     * Whether this account is a platform operator: platform-admin rights AND no
+     * tenant membership.
+     *
+     * The SaaS backend and the tenant backend are mutually exclusive. An operator
+     * account is never a tenant member, and a tenant member is never a platform
+     * admin, so neither surface can be reached with the same account.
+     */
+    public function isPlatformOperator(): bool
+    {
+        return $this->isPlatformAdmin() && ! $this->teams()->exists();
+    }
+
+    /**
      * Get the projects this user is in charge of.
      *
      * @return HasMany<Project, $this>

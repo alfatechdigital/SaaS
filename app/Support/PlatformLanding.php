@@ -103,7 +103,7 @@ final class PlatformLanding
         ],
         'seo' => [
             'title' => 'Alfatech Office — Website profesional untuk bisnis, sekolah, dan komunitas',
-            'description' => 'Platform langganan untuk membuat dan mengelola website profil, portofolio, dan kontak. Trial Basic 30 hari, tiga paket, tiga template universal.',
+            'description' => 'Platform langganan untuk membuat dan mengelola website profil, portofolio, dan kontak. Trial Basic 30 hari, tiga paket, empat template universal.',
         ],
     ];
 

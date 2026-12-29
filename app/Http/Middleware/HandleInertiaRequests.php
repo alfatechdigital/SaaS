@@ -71,6 +71,28 @@ class HandleInertiaRequests extends Middleware
             'limits' => fn (): array => $user === null || ($team = $this->activeTeam($request)) === null
                 ? []
                 : app(Entitlements::class)->plan($team)['limits'],
+            // Plan label is shared so plan-locked menus can say which plan is
+            // active and offer a route to "Paket saya" instead of blaming the
+            // member's role (which is not the cause).
+            'plan' => fn (): ?array => $user === null || ($team = $this->activeTeam($request)) === null
+                ? null
+                : $this->currentPlan($team),
+        ];
+    }
+
+    /**
+     * The current tenant's plan code and display name.
+     *
+     * @return array{code: string, name: string}
+     */
+    protected function currentPlan(Team $team): array
+    {
+        $entitlements = app(Entitlements::class);
+        $code = $entitlements->planCode($team);
+
+        return [
+            'code' => $code,
+            'name' => $entitlements->plan($team)['name'],
         ];
     }
 

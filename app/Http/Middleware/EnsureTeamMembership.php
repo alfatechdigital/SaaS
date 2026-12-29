@@ -22,6 +22,10 @@ class EnsureTeamMembership
 
         abort_if(! $user || ! $team || ! $user->belongsToTeam($team), 403);
 
+        // Platform operators keep to the SaaS backend. They never enter a tenant
+        // shell, so one login cannot reach both backends.
+        abort_if($user->isPlatformAdmin(), 403, __('Akun operator platform tidak dapat masuk ke backend tenant.'));
+
         // A suspended tenant is blocked before anything else runs: no dashboard,
         // no data, and no "switch team" side effect (Fase 2, tugas 2.3.2).
         abort_if(

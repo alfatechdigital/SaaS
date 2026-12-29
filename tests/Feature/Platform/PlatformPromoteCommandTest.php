@@ -63,4 +63,15 @@ class PlatformPromoteCommandTest extends TestCase
 
         $this->assertTrue($user->fresh()->isPlatformAdmin());
     }
+
+    public function test_it_refuses_to_promote_a_tenant_member()
+    {
+        $user = User::factory()->create(['email' => 'owner@example.com']);
+        $this->createTeamFor($user);
+
+        $this->artisan('platform:promote', ['email' => 'owner@example.com'])
+            ->assertExitCode(1);
+
+        $this->assertFalse($user->fresh()->isPlatformAdmin());
+    }
 }

@@ -56,4 +56,14 @@ class PublicTemplateTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page->where('template', 'klasik'));
     }
+
+    public function test_the_netral_template_is_passed_to_the_page(): void
+    {
+        $team = Team::factory()->create();
+        $team->setSetting('public_template', 'netral');
+
+        $this->get(route('public.company-profile', ['team' => $team->slug]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->where('template', 'netral'));
+    }
 }

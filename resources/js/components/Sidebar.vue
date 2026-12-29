@@ -142,20 +142,44 @@ const navItems = computed<NavItem[]>(() => [
     },
 ]);
 
-function canAccess(item: NavItem): boolean {
+type LockReason = 'role' | 'plan' | 'seat';
+
+function lockReason(item: NavItem): LockReason | null {
     if (item.permission && !can(item.permission)) {
-        return false;
+        return 'role';
     }
 
     if (item.feature && !canUseFeature(item.feature)) {
-        return false;
+        return 'plan';
     }
 
     if (item.requiresMultiUser && (limit('users') ?? 0) <= 1) {
-        return false;
+        return 'seat';
     }
 
-    return true;
+    return null;
+}
+
+function canAccess(item: NavItem): boolean {
+    return lockReason(item) === null;
+}
+
+const planName = computed(() => page.props.plan?.name ?? 'saat ini');
+const billingHref = computed(() =>
+    billingShow.url({ current_team: teamSlug.value }),
+);
+
+function lockTitle(item: NavItem): string {
+    switch (lockReason(item)) {
+        case 'role':
+            return `Akses dibatasi untuk role ${team.value?.roleLabel ?? ''}`;
+        case 'seat':
+            return 'Paket ini hanya mendukung satu pengguna. Buka Paket saya untuk upgrade.';
+        case 'plan':
+            return `Belum termasuk paket ${planName.value}. Buka Paket saya untuk upgrade.`;
+        default:
+            return '';
+    }
 }
 
 function isActive(item: NavItem): boolean {
@@ -264,8 +288,8 @@ function toggleTheme(): void {
                 </Link>
 
                 <div
-                    v-else
-                    :title="`Akses dibatasi untuk role ${team?.roleLabel ?? ''}`"
+                    v-else-if="lockReason(item) === 'role'"
+                    :title="lockTitle(item)"
                     class="flex w-full cursor-not-allowed items-center justify-between rounded-xl px-3.5 py-2.5 text-[#eef0ff]/30 dark:text-slate-600"
                 >
                     <div class="flex min-w-0 items-center gap-3">
@@ -283,6 +307,28 @@ function toggleTheme(): void {
                         >lock</span
                     >
                 </div>
+
+                <Link
+                    v-else
+                    :href="billingHref"
+                    :title="lockTitle(item)"
+                    class="group flex w-full items-center justify-between rounded-xl px-3.5 py-2.5 text-[#eef0ff]/45 transition-colors hover:bg-white/10 hover:text-[#eef0ff] dark:text-slate-500 dark:hover:bg-slate-900 dark:hover:text-slate-300"
+                >
+                    <div class="flex min-w-0 items-center gap-3">
+                        <span
+                            class="material-symbols-outlined flex-shrink-0 text-[20px]"
+                            >{{ item.icon }}</span
+                        >
+                        <span
+                            class="truncate text-xs tracking-normal sm:text-sm"
+                            >{{ item.label }}</span
+                        >
+                    </div>
+                    <span
+                        class="material-symbols-outlined text-[15px] text-amber-400/80"
+                        >lock</span
+                    >
+                </Link>
             </template>
         </nav>
 
