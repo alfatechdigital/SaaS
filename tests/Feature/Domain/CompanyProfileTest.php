@@ -78,6 +78,33 @@ class CompanyProfileTest extends DomainTestCase
         $this->assertSame('https://github.com/contoh', $profile->social_links['github']);
     }
 
+    public function test_social_links_must_use_http_or_https(): void
+    {
+        foreach (['website', 'instagram', 'linkedin', 'github'] as $field) {
+            $this->actingAs($this->owner)
+                ->put($this->teamRoute('company-profile.update'), $this->payload([
+                    'social_links' => [$field => 'javascript:alert(1)'],
+                ]))
+                ->assertSessionHasErrors("social_links.{$field}");
+        }
+
+        $this->actingAs($this->owner)
+            ->put($this->teamRoute('company-profile.update'), $this->payload([
+                'social_links' => [
+                    'website' => 'https://example.com',
+                    'instagram' => 'https://instagram.com/contoh',
+                    'linkedin' => 'https://linkedin.com/company/contoh',
+                    'github' => 'https://github.com/contoh',
+                ],
+            ]))
+            ->assertSessionDoesntHaveErrors([
+                'social_links.website',
+                'social_links.instagram',
+                'social_links.linkedin',
+                'social_links.github',
+            ]);
+    }
+
     public function test_company_name_is_required(): void
     {
         $this->actingAs($this->owner)

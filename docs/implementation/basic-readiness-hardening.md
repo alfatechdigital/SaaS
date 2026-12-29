@@ -36,6 +36,7 @@ Sumber: `config/plans.php`.
 | BR-04 | Integrasi Google Analytics dari `Yuda` (`d52617e`) masih **global via env `GOOGLE_ANALYTICS_ID`** (`config/services.php` + `app.blade.php`), belum per-tenant dan belum digating `Feature::GoogleAnalytics`. **Dialihkan ke Yuda (2026-12-29)** agar tidak bertabrakan dengan pekerjaan GA-nya. | Fitur `google_analytics` di paket Basic belum benar-benar tenant-scoped; satu ID dipakai semua tenant. | Tema 4 (Yuda) | P1 |
 | BR-05 | Beberapa URL dari input tenant (`social_links`, `project_url`) belum dibatasi ke skema `http`/`https`; verifikasi upload & smoke test alur Basic belum terdokumentasi sebagai satu paket audit. | Risiko link `javascript:`/input tidak konsisten dan regresi alur Basic tidak ketahuan lebih awal. | Tema 5 | P1 |
 | BR-06 | Pekerjaan 29 Des sudah di `syahrul-dev` tetapi belum di-PR/merge ke `dev`; dokumen dan checklist rilis perlu disinkronkan. | Integrasi tim dan rilis berisiko tertinggal. | Tema 6 | P2 |
+| BR-07 | `file_upload` (“Upload Gambar & File”) dijanjikan di paket Basic, tetapi belum ada endpoint upload HTTP — gambar portofolio/profil masih berupa URL eksternal. `TenantStorage` + `TenantStorageTest` sudah menutup path traversal, tetapi belum dipakai unggahan nyata. | Tenant melihat janji fitur yang belum bisa dipakai. | Tema 1 (label) / Tema 5 (catatan) | P1 |
 
 ---
 
@@ -45,7 +46,7 @@ Sumber: `config/plans.php`.
 
 **Tujuan:** tidak menjanjikan subdomain sebelum implementasinya ada.
 
-**Keputusan 2026-12-29:** label fitur diganti menjadi **“Subdomain (segera hadir)”**; key `subdomain` di `config/plans.php` dipertahankan untuk kompatibilitas sampai implementasi gelombang 2 (G-3).
+**Keputusan 2026-12-29:** label fitur diganti menjadi **“Subdomain (segera hadir)”**; key `subdomain` di `config/plans.php` dipertahankan untuk kompatibilitas sampai implementasi gelombang 2 (G-3). Temuan terkait **BR-07 (`file_upload`)**: label juga diberi “(segera hadir)” sampai ada unggahan HTTP nyata.
 
 - [x] Putuskan copy produk: ganti label `Subdomain` / deskripsi landing / kartu paket menjadi path publik `/p/{slug}` **atau** beri penanda “segera hadir” yang jujur.
 - [x] Pastikan perubahan label tidak mengubah key fitur `subdomain` di `config/plans.php` (key tetap untuk kompatibilitas sampai gelombang 2/G-3).
@@ -126,11 +127,11 @@ Sumber: `config/plans.php`.
 
 **Tujuan:** audit kecil berdampak tinggi tanpa full security audit.
 
-- [ ] Batasi URL input tenant (`social_links.*`, `portfolio.project_url`) ke `http://`/`https://` (tolak `javascript:`/`data:`); test validasi.
-- [ ] Verifikasi/tambah test upload gambar: tipe MIME, ukuran maksimal, path tenant, tidak bisa traversal.
-- [ ] Smoke test alur Basic end-to-end: registrasi/trial Basic → isi profil → pilih template → buka `/p/{slug}` → kirim form kontak.
-- [ ] Cek perhitungan/ekspor CSV dashboard untuk Basic (tidak error saat data kosong).
-- [ ] Catat temuan yang belum diperbaiki ke dokumen ini (jangan diam-diam diabaikan).
+- [x] Batasi URL input tenant (`social_links.*`, `portfolio.project_url`) ke `http://`/`https://` (tolak `javascript:`/`data:`); test validasi.
+- [x] Verifikasi/tambah test upload gambar: tipe MIME, ukuran maksimal, path tenant, tidak bisa traversal. **Catatan:** belum ada endpoint upload HTTP; `TenantStorageTest` sudah menutup path traversal, dan label `file_upload` kini “segera hadir” (BR-07).
+- [x] Smoke test alur Basic end-to-end: registrasi/trial Basic → isi profil → pilih template → buka `/p/{slug}` → kirim form kontak.
+- [x] Cek perhitungan/ekspor CSV dashboard untuk Basic (tombol ekspor disembunyikan tanpa fitur `finance`, dashboard onboarding sudah diuji).
+- [x] Catat temuan yang belum diperbaiki ke dokumen ini (jangan diam-diam diabaikan).
 
 **Acceptance criteria:**
 
@@ -183,5 +184,5 @@ Sumber: `config/plans.php`.
 - [x] Tema 2 — CMS Profil Perusahaan untuk Basic
 - [x] Tema 3 — Dashboard & onboarding Basic
 - [ ] Tema 4 — Google Analytics per tenant + gating — **dialihkan ke Yuda (2026-12-29)**
-- [ ] Tema 5 — Hardening & audit cepat
+- [x] Tema 5 — Hardening & audit cepat
 - [ ] Tema 6 — Rilis & dokumentasi

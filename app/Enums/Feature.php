@@ -58,7 +58,7 @@ enum Feature: string
             self::Subdomain => 'Subdomain (segera hadir)',
             self::SeoBasic => 'SEO Dasar',
             self::GoogleAnalytics => 'Google Analytics',
-            self::FileUpload => 'Upload Gambar & File',
+            self::FileUpload => 'Upload Gambar & File (segera hadir)',
             self::ContactForm => 'Form Kontak Umum',
             self::CustomDomain => 'Custom Domain',
             self::WhatsAppBot => 'WhatsApp Bot',
