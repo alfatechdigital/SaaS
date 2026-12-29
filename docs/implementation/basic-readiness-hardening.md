@@ -85,10 +85,10 @@ Sumber: `config/plans.php`.
 
 **Tujuan:** tenant Basic baru langsung tahu langkah berikutnya dan tidak melihat area kosong yang membingungkan.
 
-- [ ] Sembunyikan section dashboard yang hanya bermakna untuk modul Pro (funnel/leads, konten terjadwal, transaksi, proyek) bila fitur/plan tidak memilikinya.
-- [ ] Tambahkan kartu **Onboarding Basic**: checklist “Lengkapi profil → Pilih template → Buka website publik” dengan CTA ke halaman terkait.
-- [ ] Pastikan tombol “Unduh Laporan” tidak menampilkan CSV kosong yang membingungkan untuk Basic (atau tampilkan empty state yang jelas).
-- [ ] Test/verifikasi: render dashboard Basic tidak error; prop dashboard tetap sesuai `DashboardController`.
+- [x] Sembunyikan section dashboard yang hanya bermakna untuk modul Pro (funnel/leads, konten terjadwal, transaksi, proyek) bila fitur/plan tidak memilikinya.
+- [x] Tambahkan kartu **Onboarding Basic**: checklist “Lengkapi profil → Pilih template → Buka website publik” dengan CTA ke halaman terkait.
+- [x] Pastikan tombol “Unduh Laporan” tidak menampilkan CSV kosong yang membingungkan untuk Basic (atau tampilkan empty state yang jelas).
+- [x] Test/verifikasi: render dashboard Basic tidak error; prop dashboard tetap sesuai `DashboardController`.
 
 **Acceptance criteria:**
 
@@ -179,7 +179,7 @@ Sumber: `config/plans.php`.
 
 - [x] Tema 1 — Kejujuran klaim paket Basic
 - [x] Tema 2 — CMS Profil Perusahaan untuk Basic
-- [ ] Tema 3 — Dashboard & onboarding Basic
+- [x] Tema 3 — Dashboard & onboarding Basic
 - [ ] Tema 4 — Google Analytics per tenant + gating
 - [ ] Tema 5 — Hardening & audit cepat
 - [ ] Tema 6 — Rilis & dokumentasi

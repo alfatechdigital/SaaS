@@ -9,6 +9,7 @@ use App\Http\Resources\LeadResource;
 use App\Http\Resources\ProjectResource;
 use App\Http\Resources\TransactionResource;
 use App\Models\ActivityLog;
+use App\Models\CompanyProfile;
 use App\Models\ContentItem;
 use App\Models\Lead;
 use App\Models\Project;
@@ -93,6 +94,11 @@ class DashboardController extends Controller
             ->limit(5)
             ->get();
 
+        $profile = CompanyProfile::query()->first();
+        $profileReady = $profile !== null
+            && filled($profile->company_name)
+            && (filled($profile->about) || filled($profile->description));
+
         return Inertia::render('admin/dashboard/Index', [
             'projects' => ProjectResource::collection($projects),
             'leads' => LeadResource::collection($leads),
@@ -100,6 +106,12 @@ class DashboardController extends Controller
             'transactions' => TransactionResource::collection($transactions),
             'activityLogs' => ActivityLogResource::collection($activityLogs),
             'pendingInvitations' => $pendingInvitations,
+            // Basic tenants get an onboarding checklist instead of empty Pro
+            // widgets, so a freshly registered tenant knows what to do next.
+            'onboarding' => [
+                'profileReady' => $profileReady,
+                'templateLabel' => $team->publicTemplate()->label(),
+            ],
         ]);
     }
 }

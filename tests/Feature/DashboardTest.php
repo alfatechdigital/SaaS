@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\TeamRole;
+use App\Models\CompanyProfile;
 use App\Models\Team;
 use App\Models\TeamInvitation;
 use App\Models\User;
@@ -48,6 +49,36 @@ class DashboardTest extends TestCase
                 ->has('contents')
                 ->has('transactions')
                 ->has('activityLogs'));
+    }
+
+    public function test_dashboard_exposes_basic_onboarding_state()
+    {
+        $user = User::factory()->create();
+        $team = $this->createTeamFor($user);
+
+        $this->actingAs($user)
+            ->get(route('dashboard', ['current_team' => $team->slug]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('onboarding.profileReady', false)
+                ->where('onboarding.templateLabel', 'Klasik'),
+            );
+
+        CompanyProfile::factory()->create([
+            'team_id' => $team->id,
+            'company_name' => 'PT Contoh',
+            'about' => 'Tentang perusahaan',
+        ]);
+
+        $team->setSetting('public_template', 'netral');
+
+        $this->actingAs($user)
+            ->get(route('dashboard', ['current_team' => $team->slug]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('onboarding.profileReady', true)
+                ->where('onboarding.templateLabel', 'Netral'),
+            );
     }
 
     public function test_dashboard_includes_pending_invitations_for_the_authenticated_user()
