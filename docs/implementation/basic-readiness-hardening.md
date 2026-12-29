@@ -36,7 +36,7 @@ Sumber: `config/plans.php`.
 | BR-04 | Integrasi Google Analytics dari `Yuda` (`d52617e`) masih **global via env `GOOGLE_ANALYTICS_ID`** (`config/services.php` + `app.blade.php`), belum per-tenant dan belum digating `Feature::GoogleAnalytics`. **Dialihkan ke Yuda (2026-12-29)** agar tidak bertabrakan dengan pekerjaan GA-nya. | Fitur `google_analytics` di paket Basic belum benar-benar tenant-scoped; satu ID dipakai semua tenant. | Tema 4 (Yuda) | P1 |
 | BR-05 | Beberapa URL dari input tenant (`social_links`, `project_url`) belum dibatasi ke skema `http`/`https`; verifikasi upload & smoke test alur Basic belum terdokumentasi sebagai satu paket audit. | Risiko link `javascript:`/input tidak konsisten dan regresi alur Basic tidak ketahuan lebih awal. | Tema 5 | P1 |
 | BR-06 | Pekerjaan 29 Des sudah di `syahrul-dev` tetapi belum di-PR/merge ke `dev`; dokumen dan checklist rilis perlu disinkronkan. | Integrasi tim dan rilis berisiko tertinggal. | Tema 6 | P2 |
-| BR-07 | `file_upload` (“Upload Gambar & File”) dijanjikan di paket Basic, tetapi belum ada endpoint upload HTTP — gambar portofolio/profil masih berupa URL eksternal. `TenantStorage` + `TenantStorageTest` sudah menutup path traversal, tetapi belum dipakai unggahan nyata. | Tenant melihat janji fitur yang belum bisa dipakai. | Tema 1 (label) / Tema 5 (catatan) | P1 |
+| BR-07 | `file_upload` (“Upload Gambar & File”) dijanjikan di paket Basic, tetapi belum ada endpoint upload HTTP — gambar portofolio/profil masih berupa URL eksternal. **Selesai 2026-12-29:** upload gambar portofolio via `TenantStorage` + route media publik terbatas (`/media/tenants/{teamId}/portfolio/{file}`), validasi JPG/PNG/WebP maks 2MB, cleanup file lama, gating `file_upload`; label kembali “Upload Gambar & File”. | Tenant melihat janji fitur yang belum bisa dipakai. | Tema 5 / tindak lanjut | P1 |
 
 ---
 
@@ -185,6 +185,7 @@ Sumber: `config/plans.php`.
 - [x] Tema 3 — Dashboard & onboarding Basic
 - [ ] Tema 4 — Google Analytics per tenant + gating — **dialihkan ke Yuda (2026-12-29)**
 - [x] Tema 5 — Hardening & audit cepat
+- [x] Tindak lanjut BR-07 — Upload gambar portofolio (2026-12-29)
 - [x] Tema 6 — Rilis & dokumentasi
 
 **Hasil 2026-12-29:** Tema 1, 2, 3, 5, 6 selesai; Tema 4 dialihkan ke Yuda. Verifikasi akhir: **782 test / 3897 assertion** hijau, PHPStan 0 error, Pint bersih, `npm run types:check` dan `npm run build` bersih. `syahrul-dev` sudah di-merge ke `dev`.

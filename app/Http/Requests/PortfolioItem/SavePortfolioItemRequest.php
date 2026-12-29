@@ -30,6 +30,7 @@ class SavePortfolioItemRequest extends TeamRequest
             'description' => ['nullable', 'string', 'max:5000'],
             'technologies' => ['present', 'array'],
             'technologies.*' => ['string', 'max:100'],
+            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'image_url' => ['nullable', 'string', 'max:2048', 'url:http,https'],
             'project_url' => ['nullable', 'string', 'max:2048', 'url:http,https'],
             'completion_date' => ['nullable', 'date'],

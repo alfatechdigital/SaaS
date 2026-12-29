@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue';
 import { Head, router, useForm, usePage } from '@inertiajs/vue3';
 import Modal from '@/components/Modal.vue';
+import { useFeatures } from '@/composables/useFeatures';
 import {
     destroy as portfolioDestroy,
     store as portfolioStore,
@@ -22,11 +23,14 @@ const props = defineProps<{
 
 const page = usePage();
 const teamSlug = computed(() => page.props.currentTeam?.slug ?? '');
+const { can: canUseFeature } = useFeatures();
+const canUploadImage = computed(() => canUseFeature('file_upload'));
 
 const categoryFilter = ref('all');
 const searchQuery = ref('');
 const isModalOpen = ref(false);
 const editingItem = ref<PortfolioItem | null>(null);
+const imagePreview = ref<string | null>(null);
 
 const categories = computed(() => [
     'all',
@@ -72,6 +76,7 @@ const form = useForm({
     category: 'Enterprise ERP',
     description: '',
     technologies: 'React, Node.js, Tailwind CSS',
+    image: null as File | null,
     image_url: '',
     project_url: '',
     completion_date: today(),
@@ -85,6 +90,9 @@ form.transform((data) => ({
         .split(',')
         .map((tech) => tech.trim())
         .filter(Boolean),
+    // PHP only parses multipart bodies for POST, so an update that carries a
+    // file uses method spoofing instead of a raw PUT.
+    ...(editingItem.value && data.image ? { _method: 'put' } : {}),
 }));
 
 const inputClass =
@@ -96,6 +104,7 @@ const labelClass =
 
 function openCreateModal(): void {
     editingItem.value = null;
+    imagePreview.value = null;
     form.reset();
     form.clearErrors();
     isModalOpen.value = true;
@@ -103,12 +112,14 @@ function openCreateModal(): void {
 
 function openEditModal(item: PortfolioItem): void {
     editingItem.value = item;
+    imagePreview.value = item.imageUrl ?? null;
 
     form.title = item.title;
     form.client = item.client ?? '';
     form.category = item.category ?? '';
     form.description = item.description ?? '';
     form.technologies = item.technologies.join(', ');
+    form.image = null;
     form.image_url = item.imageUrl ?? '';
     form.project_url = item.projectUrl ?? '';
     form.completion_date = item.completionDate ?? today();
@@ -119,24 +130,45 @@ function openEditModal(item: PortfolioItem): void {
     isModalOpen.value = true;
 }
 
+function onImageSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0] ?? null;
+
+    form.image = file;
+
+    if (file) {
+        imagePreview.value = URL.createObjectURL(file);
+    } else {
+        imagePreview.value =
+            form.image_url || editingItem.value?.imageUrl || null;
+    }
+}
+
 function save(): void {
+    const hasFile = form.image instanceof File;
+
     const options = {
         preserveScroll: true,
+        forceFormData: hasFile,
         onSuccess: () => {
             isModalOpen.value = false;
             editingItem.value = null;
+            imagePreview.value = null;
             form.reset();
         },
     };
 
     if (editingItem.value) {
-        form.put(
-            portfolioUpdate.url({
-                current_team: teamSlug.value,
-                portfolioItem: editingItem.value.id,
-            }),
-            options,
-        );
+        const url = portfolioUpdate.url({
+            current_team: teamSlug.value,
+            portfolioItem: editingItem.value.id,
+        });
+
+        if (hasFile) {
+            form.post(url, options);
+        } else {
+            form.put(url, options);
+        }
 
         return;
     }
@@ -445,15 +477,55 @@ function remove(item: PortfolioItem): void {
                     </div>
                 </div>
 
-                <div>
-                    <label :class="labelClass"
-                        >URL Gambar / Tangkapan Layar</label
+                <div class="space-y-3">
+                    <div v-if="canUploadImage">
+                        <label :class="labelClass"
+                            >Upload Gambar (JPG/PNG/WebP, maks 2MB)</label
+                        >
+                        <input
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp"
+                            class="block w-full cursor-pointer rounded-xl border border-slate-200 bg-white text-xs text-slate-600 file:mr-3 file:cursor-pointer file:rounded-l-xl file:border-0 file:bg-slate-100 file:px-3 file:py-2.5 file:text-xs file:font-bold file:text-slate-700 hover:file:bg-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:file:bg-slate-700 dark:file:text-slate-200"
+                            data-test="portfolio-image-input"
+                            @change="onImageSelected"
+                        />
+                        <p
+                            v-if="form.errors.image"
+                            class="mt-1 text-[11px] text-rose-600"
+                        >
+                            {{ form.errors.image }}
+                        </p>
+                    </div>
+
+                    <div
+                        v-if="imagePreview"
+                        class="overflow-hidden rounded-xl border border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-800"
                     >
-                    <input
-                        v-model="form.image_url"
-                        placeholder="https://images.unsplash.com/..."
-                        :class="inputClass"
-                    />
+                        <img
+                            :src="imagePreview"
+                            alt="Pratinjau gambar portofolio"
+                            class="h-40 w-full object-cover"
+                        />
+                    </div>
+
+                    <div>
+                        <label :class="labelClass">{{
+                            canUploadImage
+                                ? 'atau URL Gambar (opsional)'
+                                : 'URL Gambar / Tangkapan Layar'
+                        }}</label>
+                        <input
+                            v-model="form.image_url"
+                            placeholder="https://images.unsplash.com/..."
+                            :class="inputClass"
+                        />
+                        <p
+                            v-if="form.errors.image_url"
+                            class="mt-1 text-[11px] text-rose-600"
+                        >
+                            {{ form.errors.image_url }}
+                        </p>
+                    </div>
                 </div>
 
                 <div>

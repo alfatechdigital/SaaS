@@ -19,6 +19,7 @@ use App\Http\Controllers\PublicContactController;
 use App\Http\Controllers\PublicCustomerInvoiceController;
 use App\Http\Controllers\PublicRobotsController;
 use App\Http\Controllers\PublicSitemapController;
+use App\Http\Controllers\PublicTenantMediaController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\TaskController;
 use App\Http\Controllers\Teams\TeamInvitationController;
@@ -56,6 +57,14 @@ Route::get('p/{team}/sitemap.xml', PublicSitemapController::class)->name('public
 Route::post('p/{team}/contact', [PublicContactController::class, 'store'])
     ->middleware('throttle:5,1')
     ->name('public.contact.store');
+
+// Uploaded portfolio images live on the private tenant disk. This narrow route
+// exposes only the `portfolio` category of a visible tenant and only image MIME
+// types, so one tenant's files never become a generic file proxy.
+Route::get('media/tenants/{teamId}/portfolio/{file}', PublicTenantMediaController::class)
+    ->whereNumber('teamId')
+    ->where('file', '[A-Za-z0-9._-]+')
+    ->name('public.tenant-media');
 
 // Public payment, status, and receipt pages for a tenant's customer invoice
 // (B-5 Lite, tugas 10 Des). The opaque token in the URL replaces login and

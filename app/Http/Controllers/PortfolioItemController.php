@@ -9,8 +9,11 @@ use App\Http\Requests\PortfolioItem\SavePortfolioItemRequest;
 use App\Http\Resources\PortfolioItemResource;
 use App\Models\PortfolioItem;
 use App\Support\CurrentTeam;
+use App\Support\TenantStorage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -42,11 +45,22 @@ class PortfolioItemController extends Controller
      */
     public function store(SavePortfolioItemRequest $request): RedirectResponse
     {
-        $this->authorizeFeature($request->team(), Feature::CompanyProfile);
+        $team = $request->team();
+        $this->authorizeFeature($team, Feature::CompanyProfile);
+
+        $data = $request->validated();
+        unset($data['image']);
+
+        $image = $request->file('image');
+
+        if ($image instanceof UploadedFile) {
+            $this->authorizeFeature($team, Feature::FileUpload);
+            $data['image_url'] = $this->storeImage($image, $team->id);
+        }
 
         PortfolioItem::create([
-            'team_id' => $request->team()->id,
-            ...$request->validated(),
+            'team_id' => $team->id,
+            ...$data,
         ]);
 
         Inertia::flash('toast', [
@@ -62,12 +76,24 @@ class PortfolioItemController extends Controller
      */
     public function update(SavePortfolioItemRequest $request): RedirectResponse
     {
-        $this->authorizeFeature($request->team(), Feature::CompanyProfile);
+        $team = $request->team();
+        $this->authorizeFeature($team, Feature::CompanyProfile);
 
         $item = PortfolioItem::query()
             ->findOrFail((int) $request->route('portfolioItem'));
 
-        $item->update($request->validated());
+        $data = $request->validated();
+        unset($data['image']);
+
+        $image = $request->file('image');
+
+        if ($image instanceof UploadedFile) {
+            $this->authorizeFeature($team, Feature::FileUpload);
+            $this->deleteStoredImage($item->image_url, $team->id);
+            $data['image_url'] = $this->storeImage($image, $team->id);
+        }
+
+        $item->update($data);
 
         Inertia::flash('toast', [
             'type' => 'success',
@@ -87,9 +113,11 @@ class PortfolioItemController extends Controller
         $this->authorizeModule($request->user(), $team, TeamPermission::ManagePortfolio);
         $this->authorizeFeature($team, Feature::CompanyProfile);
 
-        PortfolioItem::query()
-            ->findOrFail((int) $request->route('portfolioItem'))
-            ->delete();
+        $item = PortfolioItem::query()
+            ->findOrFail((int) $request->route('portfolioItem'));
+
+        $this->deleteStoredImage($item->image_url, $team->id);
+        $item->delete();
 
         Inertia::flash('toast', [
             'type' => 'success',
@@ -97,5 +125,42 @@ class PortfolioItemController extends Controller
         ]);
 
         return back();
+    }
+
+    /**
+     * Store an uploaded portfolio image under the tenant's private directory.
+     */
+    private function storeImage(UploadedFile $file, int $teamId): string
+    {
+        $filename = Str::uuid()->toString().'.'.$file->extension();
+
+        app(TenantStorage::class)->put('portfolio', $filename, $file->getContent());
+
+        return route('public.tenant-media', ['teamId' => $teamId, 'file' => $filename]);
+    }
+
+    /**
+     * Delete a previously uploaded portfolio image, ignoring external URLs.
+     */
+    private function deleteStoredImage(?string $url, int $teamId): void
+    {
+        if ($url === null || $url === '') {
+            return;
+        }
+
+        $path = (string) parse_url($url, PHP_URL_PATH);
+        $prefix = "/media/tenants/{$teamId}/portfolio/";
+
+        if (! str_starts_with($path, $prefix)) {
+            return;
+        }
+
+        $filename = basename($path);
+
+        if ($filename === '' || $filename === '.' || $filename === '..') {
+            return;
+        }
+
+        app(TenantStorage::class)->delete('portfolio', $filename);
     }
 }
