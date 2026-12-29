@@ -269,7 +269,7 @@ Isi landing disimpan di tabel `platform_settings` (key `landing`) dan diedit dar
 
 - Template hanya mengubah **tampilan**; konten profil, layanan, portofolio, dan FAQ tetap sama.
 - Tersedia **Klasik** (default), **Modern**, **Editorial**, dan **Netral**.
-- Pilih di **Profil Perusahaan → Template Halaman Publik**. Pilihan disimpan di `teams.settings.public_template` (tanpa migrasi) dan digerbangi entitlement `template_selection` di backend.
+- Pilih di **Pengaturan → Template Halaman Publik** (Owner/Admin). Pilihan disimpan di `teams.settings.public_template` (tanpa migrasi) dan digerbangi entitlement `template_selection` di backend.
 
 ### Dua dashboard yang berbeda
 

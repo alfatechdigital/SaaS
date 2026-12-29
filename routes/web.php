@@ -77,6 +77,7 @@ Route::prefix('{current_team}')
 
         // Account & system preferences overview in the Alfatech shell.
         Route::get('settings', SettingsController::class)->name('settings.index');
+        Route::put('settings/public-template', [SettingsController::class, 'updateTemplate'])->name('settings.public-template');
 
         // The tenant's own WhatsApp Business number (B-3). Configuration only;
         // sending is still gated by the `whatsapp_bot` entitlement.
@@ -99,7 +100,6 @@ Route::prefix('{current_team}')
 
         Route::get('company-profile', [CompanyProfileController::class, 'edit'])->name('company-profile.edit');
         Route::put('company-profile', [CompanyProfileController::class, 'update'])->name('company-profile.update');
-        Route::put('company-profile/template', [CompanyProfileController::class, 'updateTemplate'])->name('company-profile.template');
 
         // CRUD is modal-based, so no create/show/edit pages are needed. See ADR-12.
         Route::resource('projects', ProjectController::class)->except(['create', 'show', 'edit']);

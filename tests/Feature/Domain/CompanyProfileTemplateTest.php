@@ -18,7 +18,39 @@ class CompanyProfileTemplateTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_the_editor_page_offers_the_available_templates(): void
+    public function test_the_settings_page_offers_the_available_templates(): void
+    {
+        [$owner, $team] = $this->tenant(TeamRole::Owner);
+
+        $this->actingAs($owner)
+            ->get(route('settings.index', ['current_team' => $team->slug]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('admin/settings/Index')
+                ->where('template', 'klasik')
+                ->has('templates', 4)
+                ->where('templates.0.value', 'klasik')
+                ->where('templates.1.value', 'modern')
+                ->where('templates.2.value', 'editorial')
+                ->where('templates.3.value', 'netral')
+                ->where('canSelectTemplate', true)
+                ->where('publicPageUrl', route('public.company-profile', ['team' => $team->slug])),
+            );
+    }
+
+    public function test_a_member_cannot_select_a_template(): void
+    {
+        [$member, $team] = $this->tenant(TeamRole::Member);
+
+        $this->actingAs($member)
+            ->get(route('settings.index', ['current_team' => $team->slug]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('canSelectTemplate', false),
+            );
+    }
+
+    public function test_the_company_profile_editor_no_longer_offers_templates(): void
     {
         [$owner, $team] = $this->tenant(TeamRole::Owner);
 
@@ -27,21 +59,16 @@ class CompanyProfileTemplateTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('admin/company-profile/Edit')
-                ->where('template', 'klasik')
-                ->has('templates', 4)
-                ->where('templates.0.value', 'klasik')
-                ->where('templates.1.value', 'modern')
-                ->where('templates.2.value', 'editorial')
-                ->where('templates.3.value', 'netral'),
+                ->missing('templates'),
             );
     }
 
-    public function test_a_member_of_the_tenant_can_save_a_template(): void
+    public function test_an_owner_can_save_a_template(): void
     {
-        [$member, $team] = $this->tenant(TeamRole::Member);
+        [$owner, $team] = $this->tenant(TeamRole::Owner);
 
-        $this->actingAs($member)
-            ->put(route('company-profile.template', ['current_team' => $team->slug]), [
+        $this->actingAs($owner)
+            ->put(route('settings.public-template', ['current_team' => $team->slug]), [
                 'template' => 'modern',
             ])
             ->assertRedirect();
@@ -49,12 +76,38 @@ class CompanyProfileTemplateTest extends TestCase
         $this->assertSame('modern', $team->fresh()->publicTemplate()->value);
     }
 
-    public function test_an_editorial_template_can_be_saved(): void
+    public function test_an_admin_can_save_a_template(): void
+    {
+        [$admin, $team] = $this->tenant(TeamRole::Admin);
+
+        $this->actingAs($admin)
+            ->put(route('settings.public-template', ['current_team' => $team->slug]), [
+                'template' => 'netral',
+            ])
+            ->assertRedirect();
+
+        $this->assertSame('netral', $team->fresh()->publicTemplate()->value);
+    }
+
+    public function test_a_member_cannot_save_a_template(): void
     {
         [$member, $team] = $this->tenant(TeamRole::Member);
 
         $this->actingAs($member)
-            ->put(route('company-profile.template', ['current_team' => $team->slug]), [
+            ->put(route('settings.public-template', ['current_team' => $team->slug]), [
+                'template' => 'modern',
+            ])
+            ->assertForbidden();
+
+        $this->assertSame('klasik', $team->fresh()->publicTemplate()->value);
+    }
+
+    public function test_an_editorial_template_can_be_saved(): void
+    {
+        [$owner, $team] = $this->tenant(TeamRole::Owner);
+
+        $this->actingAs($owner)
+            ->put(route('settings.public-template', ['current_team' => $team->slug]), [
                 'template' => 'editorial',
             ])
             ->assertRedirect();
@@ -67,7 +120,7 @@ class CompanyProfileTemplateTest extends TestCase
         [$owner, $team] = $this->tenant(TeamRole::Owner);
 
         $this->actingAs($owner)
-            ->put(route('company-profile.template', ['current_team' => $team->slug]), [
+            ->put(route('settings.public-template', ['current_team' => $team->slug]), [
                 'template' => 'tidak-ada',
             ])
             ->assertSessionHasErrors('template');
@@ -81,7 +134,7 @@ class CompanyProfileTemplateTest extends TestCase
         $outsider = User::factory()->create();
 
         $this->actingAs($outsider)
-            ->put(route('company-profile.template', ['current_team' => $team->slug]), [
+            ->put(route('settings.public-template', ['current_team' => $team->slug]), [
                 'template' => 'modern',
             ])
             ->assertForbidden();
@@ -94,7 +147,7 @@ class CompanyProfileTemplateTest extends TestCase
         [$owner, $team] = $this->tenant(TeamRole::Owner);
 
         $this->actingAs($owner)
-            ->put(route('company-profile.template', ['current_team' => $team->slug]), [
+            ->put(route('settings.public-template', ['current_team' => $team->slug]), [
                 'template' => 'modern',
             ])
             ->assertForbidden();
@@ -106,7 +159,7 @@ class CompanyProfileTemplateTest extends TestCase
         [, $theirs] = $this->tenant(TeamRole::Owner);
 
         $this->actingAs($owner)
-            ->put(route('company-profile.template', ['current_team' => $mine->slug]), [
+            ->put(route('settings.public-template', ['current_team' => $mine->slug]), [
                 'template' => 'modern',
             ])
             ->assertRedirect();

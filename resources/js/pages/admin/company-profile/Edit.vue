@@ -1,11 +1,9 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { Head, useForm, usePage } from '@inertiajs/vue3';
-import {
-    update as companyProfileUpdate,
-    template as companyProfileTemplate,
-} from '@/routes/company-profile';
+import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
+import { update as companyProfileUpdate } from '@/routes/company-profile';
 import { companyProfile as publicCompanyProfile } from '@/routes/public';
+import { index as settingsIndex } from '@/routes/settings';
 import type { CompanyFaq, CompanyProfile, CompanyService } from '@/types';
 
 /**
@@ -18,16 +16,12 @@ import type { CompanyFaq, CompanyProfile, CompanyService } from '@/types';
  */
 const props = defineProps<{
     profile: CompanyProfile | null;
-    template: string;
-    templates: { value: string; label: string; description: string }[];
 }>();
 
 const page = usePage();
 const teamSlug = computed(() => page.props.currentTeam?.slug ?? '');
 
 const activeTab = ref<'editor' | 'preview'>('editor');
-
-const templateForm = useForm({ template: props.template });
 
 const form = useForm({
     company_name: props.profile?.companyName ?? '',
@@ -91,15 +85,6 @@ function save(): void {
     form.put(companyProfileUpdate.url({ current_team: teamSlug.value }), {
         preserveScroll: true,
     });
-}
-
-function saveTemplate(): void {
-    templateForm.put(
-        companyProfileTemplate.url({ current_team: teamSlug.value }),
-        {
-            preserveScroll: true,
-        },
-    );
 }
 </script>
 
@@ -165,72 +150,42 @@ function saveTemplate(): void {
 
         <!-- Editor -->
         <div v-if="activeTab === 'editor'" class="space-y-6">
-            <div :class="cardClass">
-                <div class="flex flex-wrap items-start justify-between gap-3">
+            <div
+                :class="[
+                    cardClass,
+                    'flex flex-wrap items-center justify-between gap-4',
+                ]"
+            >
+                <div class="flex items-start gap-3">
+                    <span
+                        class="material-symbols-outlined text-[22px] text-blue-700 dark:text-blue-400"
+                        >dashboard_customize</span
+                    >
                     <div>
                         <h2
-                            class="flex items-center gap-2 text-sm font-bold tracking-tight text-slate-900 dark:text-slate-100"
+                            class="text-sm font-bold tracking-tight text-slate-900 dark:text-slate-100"
                         >
-                            <span
-                                class="material-symbols-outlined text-[20px] text-blue-700 dark:text-blue-400"
-                                >dashboard_customize</span
-                            >
-                            <span>Template Halaman Publik</span>
+                            Template Halaman Publik
                         </h2>
-                        <p
-                            class="mt-1 text-xs text-slate-500 dark:text-slate-400"
-                        >
-                            Template hanya mengubah tampilan; konten profil dan
-                            portofolio tetap sama.
-                        </p>
-                    </div>
-                    <button
-                        type="button"
-                        :disabled="templateForm.processing"
-                        class="rounded-xl bg-[#1e40af] px-3.5 py-2 text-xs font-bold text-white transition-all hover:bg-blue-700 disabled:opacity-60"
-                        @click="saveTemplate"
-                    >
-                        Simpan template
-                    </button>
-                </div>
-
-                <div class="mt-4 grid gap-3 sm:grid-cols-2">
-                    <label
-                        v-for="option in templates"
-                        :key="option.value"
-                        class="cursor-pointer rounded-xl border p-4 transition-all"
-                        :class="
-                            templateForm.template === option.value
-                                ? 'border-blue-600 bg-blue-50/60 ring-2 ring-blue-100 dark:bg-blue-950/30 dark:ring-blue-900'
-                                : 'border-slate-200 hover:border-slate-300 dark:border-slate-700'
-                        "
-                    >
-                        <input
-                            v-model="templateForm.template"
-                            type="radio"
-                            name="public_template"
-                            class="sr-only"
-                            :value="option.value"
-                        />
-                        <p
-                            class="text-sm font-bold text-slate-900 dark:text-slate-100"
-                        >
-                            {{ option.label }}
-                        </p>
                         <p
                             class="mt-1 text-xs leading-relaxed text-slate-500 dark:text-slate-400"
                         >
-                            {{ option.description }}
+                            Pemilihan template sekarang ada di menu
+                            <strong>Pengaturan</strong>, berdampingan dengan
+                            tema dan pengaturan sistem. Template hanya mengubah
+                            tampilan; konten profil dan portofolio tetap sama.
                         </p>
-                    </label>
+                    </div>
                 </div>
-
-                <p
-                    v-if="templateForm.errors.template"
-                    class="mt-2 text-[11px] text-rose-600"
+                <Link
+                    :href="settingsIndex.url({ current_team: teamSlug })"
+                    class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-bold text-slate-700 transition-all hover:border-slate-300 hover:text-blue-700 dark:border-slate-700 dark:text-slate-300 dark:hover:text-blue-400"
                 >
-                    {{ templateForm.errors.template }}
-                </p>
+                    <span class="material-symbols-outlined text-[18px]"
+                        >settings</span
+                    >
+                    <span>Buka Pengaturan</span>
+                </Link>
             </div>
 
             <form class="space-y-6" @submit.prevent="save">

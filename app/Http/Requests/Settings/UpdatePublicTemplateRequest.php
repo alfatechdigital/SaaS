@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Requests\CompanyProfile;
+namespace App\Http\Requests\Settings;
 
 use App\Enums\PublicTemplate;
 use App\Enums\TeamPermission;
@@ -21,7 +21,7 @@ class UpdatePublicTemplateRequest extends TeamRequest
      */
     protected function permission(): TeamPermission
     {
-        return TeamPermission::ManageCompanyProfile;
+        return TeamPermission::UpdateTeam;
     }
 
     /**

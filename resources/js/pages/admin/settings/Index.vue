@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
-import { Head, Link, usePage } from '@inertiajs/vue3';
+import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
 import { useAppearance, type Appearance } from '@/composables/useAppearance';
 import { useFeatures } from '@/composables/useFeatures';
 import { show as billingShow } from '@/routes/billing';
 import { edit as profileEdit } from '@/routes/profile';
 import { edit as securityEdit } from '@/routes/security';
+import { publicTemplate as publicTemplateRoute } from '@/routes/settings';
 import { index as teamIndex } from '@/routes/team';
 import { edit as whatsappEdit } from '@/routes/whatsapp';
 
@@ -36,6 +37,10 @@ const props = defineProps<{
         laravel: string;
         php: string;
     };
+    template: string;
+    templates: { value: string; label: string; description: string }[];
+    canSelectTemplate: boolean;
+    publicPageUrl: string;
 }>();
 
 const page = usePage();
@@ -43,6 +48,23 @@ const teamSlug = computed(() => page.props.currentTeam?.slug ?? '');
 const { appearance, resolvedAppearance, updateAppearance } = useAppearance();
 const { limit } = useFeatures();
 const canManageTeam = computed(() => (limit('users') ?? 0) > 1);
+
+const templateForm = useForm({ template: props.template });
+
+const activeTemplateLabel = computed(
+    () =>
+        props.templates.find((option) => option.value === templateForm.template)
+            ?.label ?? templateForm.template,
+);
+
+function saveTemplate(): void {
+    templateForm.put(
+        publicTemplateRoute.url({ current_team: teamSlug.value }),
+        {
+            preserveScroll: true,
+        },
+    );
+}
 
 const mounted = ref(false);
 
@@ -153,7 +175,7 @@ const systemRows = computed(() => [
                 <h1
                     class="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl dark:text-slate-100"
                 >
-                    Pengaturan Sistem &amp; Tema
+                    Pengaturan Sistem, Tema &amp; Website
                 </h1>
                 <span
                     class="inline-flex items-center rounded-full bg-blue-100 px-2 py-0.5 text-xs font-semibold text-blue-800 dark:bg-blue-950 dark:text-blue-300"
@@ -162,8 +184,8 @@ const systemRows = computed(() => [
                 </span>
             </div>
             <p class="text-xs text-slate-500 sm:text-sm dark:text-slate-400">
-                Sesuaikan tampilan antarmuka, tinjau profil akun operasional,
-                dan periksa status sistem.
+                Sesuaikan tema antarmuka, pilih template website publik, tinjau
+                profil akun operasional, dan periksa status sistem.
             </p>
         </div>
 
@@ -286,6 +308,143 @@ const systemRows = computed(() => [
                 >
                     Beralih Cepat ke
                     {{ resolvedAppearance === 'dark' ? 'Terang' : 'Gelap' }}
+                </button>
+            </div>
+        </div>
+
+        <!-- Public page template (tenant-wide, unlike the browser theme above) -->
+        <div
+            class="space-y-5 rounded-2xl border border-slate-100 bg-white p-6 shadow-xs transition-colors dark:border-slate-800 dark:bg-slate-900"
+        >
+            <div
+                class="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-4 dark:border-slate-800"
+            >
+                <div class="flex items-center gap-2.5">
+                    <span
+                        class="material-symbols-outlined text-[22px] text-violet-600 dark:text-violet-400"
+                        >dashboard_customize</span
+                    >
+                    <div>
+                        <h2
+                            class="text-base font-bold text-slate-900 dark:text-slate-100"
+                        >
+                            Template Halaman Publik
+                        </h2>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">
+                            Setting tenant: berlaku untuk semua pengunjung
+                            website publik, bukan preferensi browser. Template
+                            hanya mengubah tampilan; konten profil dan
+                            portofolio tetap sama.
+                        </p>
+                    </div>
+                </div>
+
+                <a
+                    :href="props.publicPageUrl"
+                    target="_blank"
+                    rel="noreferrer"
+                    class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-bold text-slate-700 transition-all hover:border-slate-300 hover:text-blue-700 dark:border-slate-700 dark:text-slate-300 dark:hover:text-blue-400"
+                >
+                    <span class="material-symbols-outlined text-[18px]"
+                        >open_in_new</span
+                    >
+                    <span>Lihat Halaman Publik</span>
+                </a>
+            </div>
+
+            <div
+                v-if="!props.canSelectTemplate"
+                class="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-800 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200"
+            >
+                <span class="material-symbols-outlined text-[18px]">lock</span>
+                <span>
+                    Template hanya dapat diubah oleh Owner/Admin dengan paket
+                    yang mendukung pemilihan template.
+                </span>
+            </div>
+
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <label
+                    v-for="option in props.templates"
+                    :key="option.value"
+                    :class="[
+                        'rounded-2xl border-2 p-4 transition-all',
+                        templateForm.template === option.value
+                            ? 'border-violet-600 bg-violet-50/60 ring-2 ring-violet-500/20 dark:border-violet-500 dark:bg-violet-950/30'
+                            : 'border-slate-200 bg-slate-50/70 hover:border-slate-300 dark:border-slate-700 dark:bg-slate-800/40 dark:hover:border-slate-600',
+                        props.canSelectTemplate
+                            ? 'cursor-pointer'
+                            : 'cursor-not-allowed opacity-70',
+                    ]"
+                >
+                    <input
+                        v-model="templateForm.template"
+                        type="radio"
+                        name="public_template"
+                        class="sr-only"
+                        :value="option.value"
+                        :disabled="
+                            !props.canSelectTemplate || templateForm.processing
+                        "
+                    />
+                    <div class="flex items-start justify-between gap-2">
+                        <h3
+                            class="text-sm font-bold text-slate-900 dark:text-slate-100"
+                        >
+                            {{ option.label }}
+                        </h3>
+                        <span
+                            v-if="templateForm.template === option.value"
+                            class="material-symbols-outlined text-[20px] font-bold text-violet-600 dark:text-violet-400"
+                        >
+                            check_circle
+                        </span>
+                    </div>
+                    <p
+                        class="mt-1.5 text-xs leading-relaxed text-slate-500 dark:text-slate-400"
+                    >
+                        {{ option.description }}
+                    </p>
+                </label>
+            </div>
+
+            <p
+                v-if="templateForm.errors.template"
+                class="text-xs text-rose-600 dark:text-rose-400"
+            >
+                {{ templateForm.errors.template }}
+            </p>
+
+            <div
+                class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs dark:border-slate-700 dark:bg-slate-800/60"
+            >
+                <div
+                    class="flex items-center gap-2 text-slate-600 dark:text-slate-300"
+                >
+                    <span
+                        class="material-symbols-outlined text-[18px] text-violet-600 dark:text-violet-400"
+                        >info</span
+                    >
+                    <span>
+                        Template aktif:
+                        <strong>{{ activeTemplateLabel }}</strong>
+                    </span>
+                </div>
+                <button
+                    type="button"
+                    :disabled="
+                        !props.canSelectTemplate ||
+                        templateForm.processing ||
+                        templateForm.template === props.template
+                    "
+                    class="rounded-xl bg-[#1e40af] px-4 py-2 text-xs font-bold text-white transition-all hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+                    @click="saveTemplate"
+                >
+                    {{
+                        templateForm.processing
+                            ? 'Menyimpan...'
+                            : 'Simpan template'
+                    }}
                 </button>
             </div>
         </div>
