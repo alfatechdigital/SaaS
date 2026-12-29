@@ -65,12 +65,12 @@ Sumber: `config/plans.php`.
 
 **Tujuan:** semua data yang tampil di halaman publik bisa diisi tenant Basic dari UI.
 
-- [ ] Tambahkan input **Deskripsi Singkat** (`description`) di CMS.
-- [ ] Tambahkan input **Narahubung** (`contact`) di CMS.
-- [ ] Tambahkan CRUD **Produk** (`products`: nama + deskripsi) di CMS.
-- [ ] Lengkapi input sosial link: Instagram, LinkedIn, GitHub (website sudah ada).
-- [ ] Pastikan `UpdateCompanyProfileRequest` tetap memvalidasi semua field dan tidak menghapus nilai lama.
-- [ ] Test: owner Basic bisa simpan seluruh field baru; halaman publik menerima nilainya; member tetap sesuai permission.
+- [x] Tambahkan input **Deskripsi Singkat** (`description`) di CMS.
+- [x] Tambahkan input **Narahubung** (`contact`) di CMS.
+- [x] Tambahkan CRUD **Produk** (`products`: nama + deskripsi) di CMS.
+- [x] Lengkapi input sosial link: Instagram, LinkedIn, GitHub (website sudah ada).
+- [x] Pastikan `UpdateCompanyProfileRequest` tetap memvalidasi semua field dan tidak menghapus nilai lama.
+- [x] Test: owner Basic bisa simpan seluruh field baru; halaman publik menerima nilainya; member tetap sesuai permission.
 
 **Acceptance criteria:**
 
@@ -178,7 +178,7 @@ Sumber: `config/plans.php`.
 ## 5. Status
 
 - [x] Tema 1 — Kejujuran klaim paket Basic
-- [ ] Tema 2 — CMS Profil Perusahaan untuk Basic
+- [x] Tema 2 — CMS Profil Perusahaan untuk Basic
 - [ ] Tema 3 — Dashboard & onboarding Basic
 - [ ] Tema 4 — Google Analytics per tenant + gating
 - [ ] Tema 5 — Hardening & audit cepat

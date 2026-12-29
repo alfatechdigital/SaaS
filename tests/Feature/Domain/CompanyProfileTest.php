@@ -48,6 +48,36 @@ class CompanyProfileTest extends DomainTestCase
         $this->assertSame('https://example.com', $profile->social_links['website']);
     }
 
+    public function test_description_products_contact_and_social_links_are_persisted(): void
+    {
+        $this->actingAs($this->owner)
+            ->put($this->teamRoute('company-profile.update'), $this->payload([
+                'description' => 'Deskripsi singkat untuk halaman publik',
+                'contact' => 'Narahubung Utama',
+                'products' => [
+                    ['id' => 'prod-1', 'name' => 'Kopi Arabika', 'desc' => '250 gram'],
+                    ['id' => 'prod-2', 'name' => 'Teh Hijau', 'desc' => '100 gram'],
+                ],
+                'social_links' => [
+                    'website' => 'https://example.com',
+                    'instagram' => 'https://instagram.com/contoh',
+                    'linkedin' => 'https://linkedin.com/company/contoh',
+                    'github' => 'https://github.com/contoh',
+                ],
+            ]))
+            ->assertSessionDoesntHaveErrors();
+
+        $profile = CompanyProfile::query()->where('team_id', $this->team->id)->firstOrFail();
+
+        $this->assertSame('Deskripsi singkat untuk halaman publik', $profile->description);
+        $this->assertSame('Narahubung Utama', $profile->contact);
+        $this->assertCount(2, $profile->products);
+        $this->assertSame('Kopi Arabika', $profile->products[0]['name']);
+        $this->assertSame('https://instagram.com/contoh', $profile->social_links['instagram']);
+        $this->assertSame('https://linkedin.com/company/contoh', $profile->social_links['linkedin']);
+        $this->assertSame('https://github.com/contoh', $profile->social_links['github']);
+    }
+
     public function test_company_name_is_required(): void
     {
         $this->actingAs($this->owner)

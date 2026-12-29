@@ -4,7 +4,12 @@ import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
 import { update as companyProfileUpdate } from '@/routes/company-profile';
 import { companyProfile as publicCompanyProfile } from '@/routes/public';
 import { index as settingsIndex } from '@/routes/settings';
-import type { CompanyFaq, CompanyProfile, CompanyService } from '@/types';
+import type {
+    CompanyFaq,
+    CompanyProduct,
+    CompanyProfile,
+    CompanyService,
+} from '@/types';
 
 /**
  * CMS editor for the team's company profile.
@@ -28,7 +33,7 @@ const form = useForm({
     description: props.profile?.description ?? '',
     about: props.profile?.about ?? '',
     services: (props.profile?.services ?? []) as CompanyService[],
-    products: props.profile?.products ?? [],
+    products: (props.profile?.products ?? []) as CompanyProduct[],
     contact: props.profile?.contact ?? '',
     email: props.profile?.email ?? '',
     phone: props.profile?.phone ?? '',
@@ -70,6 +75,18 @@ function removeService(index: number): void {
     form.services.splice(index, 1);
 }
 
+function addProduct(): void {
+    form.products.push({
+        id: `prod-${Date.now()}`,
+        name: 'Produk Baru',
+        desc: 'Deskripsi produk baru...',
+    });
+}
+
+function removeProduct(index: number): void {
+    form.products.splice(index, 1);
+}
+
 function addFaq(): void {
     form.faq.push({
         question: 'Pertanyaan umum baru?',
@@ -105,7 +122,7 @@ function save(): void {
                 <p
                     class="mt-1 text-xs text-slate-500 sm:text-sm dark:text-slate-400"
                 >
-                    Kelola konten profil, layanan IT, kontak resmi, dan FAQ
+                    Kelola konten profil, layanan, produk, kontak resmi, dan FAQ
                     perusahaan.
                 </p>
             </div>
@@ -242,17 +259,100 @@ function save(): void {
                         </div>
 
                         <div>
+                            <label :class="labelClass">Narahubung</label>
+                            <input
+                                v-model="form.contact"
+                                :class="inputClass"
+                                placeholder="Nama orang yang bisa dihubungi"
+                            />
+                            <p
+                                v-if="form.errors.contact"
+                                class="mt-1 text-[11px] text-rose-600"
+                            >
+                                {{ form.errors.contact }}
+                            </p>
+                        </div>
+
+                        <div>
                             <label :class="labelClass">Website URL</label>
                             <input
                                 v-model="form.social_links.website"
                                 :class="inputClass"
+                                placeholder="https://contoh.com"
                             />
+                            <p
+                                v-if="form.errors['social_links.website']"
+                                class="mt-1 text-[11px] text-rose-600"
+                            >
+                                {{ form.errors['social_links.website'] }}
+                            </p>
+                        </div>
+
+                        <div>
+                            <label :class="labelClass">Instagram</label>
+                            <input
+                                v-model="form.social_links.instagram"
+                                :class="inputClass"
+                                placeholder="https://instagram.com/akun"
+                            />
+                            <p
+                                v-if="form.errors['social_links.instagram']"
+                                class="mt-1 text-[11px] text-rose-600"
+                            >
+                                {{ form.errors['social_links.instagram'] }}
+                            </p>
+                        </div>
+
+                        <div>
+                            <label :class="labelClass">LinkedIn</label>
+                            <input
+                                v-model="form.social_links.linkedin"
+                                :class="inputClass"
+                                placeholder="https://linkedin.com/company/..."
+                            />
+                            <p
+                                v-if="form.errors['social_links.linkedin']"
+                                class="mt-1 text-[11px] text-rose-600"
+                            >
+                                {{ form.errors['social_links.linkedin'] }}
+                            </p>
+                        </div>
+
+                        <div>
+                            <label :class="labelClass">GitHub</label>
+                            <input
+                                v-model="form.social_links.github"
+                                :class="inputClass"
+                                placeholder="https://github.com/..."
+                            />
+                            <p
+                                v-if="form.errors['social_links.github']"
+                                class="mt-1 text-[11px] text-rose-600"
+                            >
+                                {{ form.errors['social_links.github'] }}
+                            </p>
                         </div>
                     </div>
 
                     <div class="text-xs sm:text-sm">
                         <label :class="labelClass">Alamat Kantor</label>
                         <input v-model="form.address" :class="inputClass" />
+                    </div>
+
+                    <div class="text-xs sm:text-sm">
+                        <label :class="labelClass">Deskripsi Singkat</label>
+                        <textarea
+                            v-model="form.description"
+                            rows="2"
+                            :class="textareaClass"
+                            placeholder="Satu-dua kalimat tentang usaha atau organisasi Anda"
+                        />
+                        <p
+                            v-if="form.errors.description"
+                            class="mt-1 text-[11px] text-rose-600"
+                        >
+                            {{ form.errors.description }}
+                        </p>
                     </div>
 
                     <div class="text-xs sm:text-sm">
@@ -278,7 +378,7 @@ function save(): void {
                             >
                                 design_services
                             </span>
-                            <span>Layanan Unggulan Software House</span>
+                            <span>Layanan Unggulan</span>
                         </h2>
                         <button
                             type="button"
@@ -332,6 +432,90 @@ function save(): void {
                                 v-model="service.desc"
                                 rows="2"
                                 placeholder="Deskripsi ruang lingkup layanan..."
+                                class="w-full rounded-lg border border-slate-200 bg-white p-2.5 text-xs leading-relaxed text-slate-900 focus:ring-2 focus:ring-blue-600 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                            />
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Products -->
+                <div :class="cardClass">
+                    <div class="flex items-center justify-between">
+                        <h2
+                            class="flex items-center gap-2 text-sm font-bold tracking-tight text-slate-900 dark:text-slate-100"
+                        >
+                            <span
+                                class="material-symbols-outlined text-[20px] text-blue-700 dark:text-blue-400"
+                                >inventory_2</span
+                            >
+                            <span>Produk &amp; Penawaran</span>
+                        </h2>
+                        <button
+                            type="button"
+                            class="flex items-center gap-1 text-xs font-bold text-blue-700 hover:text-blue-800 dark:text-blue-400"
+                            @click="addProduct"
+                        >
+                            <span class="material-symbols-outlined text-[16px]"
+                                >add</span
+                            >
+                            <span>Tambah Produk</span>
+                        </button>
+                    </div>
+
+                    <p
+                        v-if="form.errors.products"
+                        class="text-[11px] text-rose-600"
+                    >
+                        {{ form.errors.products }}
+                    </p>
+
+                    <p
+                        v-if="form.products.length === 0"
+                        class="rounded-xl border border-dashed border-slate-200 p-4 text-xs text-slate-500 dark:border-slate-700 dark:text-slate-400"
+                    >
+                        Belum ada produk. Tambahkan untuk menampilkannya di
+                        halaman publik.
+                    </p>
+
+                    <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+                        <div
+                            v-for="(product, index) in form.products"
+                            :key="product.id"
+                            class="space-y-3 rounded-xl border border-slate-200 bg-slate-50/50 p-4 dark:border-slate-700 dark:bg-slate-800/40"
+                        >
+                            <div class="flex items-center justify-between">
+                                <span
+                                    class="text-xs font-bold text-slate-700 dark:text-slate-300"
+                                >
+                                    Produk #{{ index + 1 }}
+                                </span>
+                                <button
+                                    type="button"
+                                    class="p-1 text-rose-500 hover:text-rose-700"
+                                    title="Hapus produk"
+                                    @click="removeProduct(index)"
+                                >
+                                    <span
+                                        class="material-symbols-outlined text-[16px]"
+                                        >delete</span
+                                    >
+                                </button>
+                            </div>
+                            <input
+                                v-model="product.name"
+                                placeholder="Nama Produk"
+                                class="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-900 focus:ring-2 focus:ring-blue-600 focus:outline-none sm:text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                            />
+                            <p
+                                v-if="form.errors[`products.${index}.name`]"
+                                class="text-[11px] text-rose-600"
+                            >
+                                {{ form.errors[`products.${index}.name`] }}
+                            </p>
+                            <textarea
+                                v-model="product.desc"
+                                rows="2"
+                                placeholder="Deskripsi singkat produk..."
                                 class="w-full rounded-lg border border-slate-200 bg-white p-2.5 text-xs leading-relaxed text-slate-900 focus:ring-2 focus:ring-blue-600 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
                             />
                         </div>
@@ -431,7 +615,7 @@ function save(): void {
                 <span
                     class="inline-flex items-center rounded-full border border-blue-100 bg-blue-50 px-3 py-1 text-xs font-bold text-blue-700 dark:border-blue-900 dark:bg-blue-950/60 dark:text-blue-300"
                 >
-                    Solusi Teknologi &amp; Software House Terpercaya
+                    Profil Resmi Perusahaan
                 </span>
                 <h2
                     class="text-2xl font-black tracking-tight text-slate-900 sm:text-4xl dark:text-slate-100"
@@ -454,7 +638,7 @@ function save(): void {
                         <span class="material-symbols-outlined text-[18px]"
                             >chat</span
                         >
-                        <span>Konsultasi Proyek Gratis</span>
+                        <span>Hubungi Kami via WhatsApp</span>
                     </a>
                 </div>
             </div>
@@ -464,11 +648,11 @@ function save(): void {
                     <h3
                         class="text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100"
                     >
-                        Layanan Solusi Digital
+                        Layanan Kami
                     </h3>
                     <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                        Kami merancang perangkat lunak yang disesuaikan dengan
-                        kebutuhan alur bisnis Anda.
+                        Pilihan layanan yang dapat disesuaikan dengan kebutuhan
+                        Anda.
                     </p>
                 </div>
 
