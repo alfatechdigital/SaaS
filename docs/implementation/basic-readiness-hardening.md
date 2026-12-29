@@ -33,7 +33,7 @@ Sumber: `config/plans.php`.
 | BR-01 | `Feature::Subdomain` berlabel **“Subdomain Gratis”** dan masuk semua paket, tetapi belum ada implementasi routing subdomain. Halaman publik masih path `/p/{slug}`. | Tenant melihat janji fitur yang tidak bisa dipakai; kredibilitas paket turun. | Tema 1 | P0 |
 | BR-02 | CMS Profil Perusahaan belum punya input untuk `description`, `contact`, `products`, dan sebagian `social_links` (Instagram/LinkedIn/GitHub), padahal nilainya ikut disubmit dan template publik `Klasik`/`Netral` menampilkannya. | Tenant Basic hasil self-service tidak bisa mengisi produk/deskripsi/narahubung dari UI. | Tema 2 | P0 |
 | BR-03 | Dashboard Basic menyembunyikan KPI modul Pro lewat `v-if`, tetapi area lain berpotensi kosong dan belum ada panduan onboarding Basic. | Tenant Basic baru melihat dashboard yang terasa kosong setelah mendaftar. | Tema 3 | P1 |
-| BR-04 | Integrasi Google Analytics dari `Yuda` (`d52617e`) masih **global via env `GOOGLE_ANALYTICS_ID`** (`config/services.php` + `app.blade.php`), belum per-tenant dan belum digating `Feature::GoogleAnalytics`. | Fitur `google_analytics` di paket Basic belum benar-benar tenant-scoped; satu ID dipakai semua tenant. | Tema 4 | P1 |
+| BR-04 | Integrasi Google Analytics dari `Yuda` (`d52617e`) masih **global via env `GOOGLE_ANALYTICS_ID`** (`config/services.php` + `app.blade.php`), belum per-tenant dan belum digating `Feature::GoogleAnalytics`. **Dialihkan ke Yuda (2026-12-29)** agar tidak bertabrakan dengan pekerjaan GA-nya. | Fitur `google_analytics` di paket Basic belum benar-benar tenant-scoped; satu ID dipakai semua tenant. | Tema 4 (Yuda) | P1 |
 | BR-05 | Beberapa URL dari input tenant (`social_links`, `project_url`) belum dibatasi ke skema `http`/`https`; verifikasi upload & smoke test alur Basic belum terdokumentasi sebagai satu paket audit. | Risiko link `javascript:`/input tidak konsisten dan regresi alur Basic tidak ketahuan lebih awal. | Tema 5 | P1 |
 | BR-06 | Pekerjaan 29 Des sudah di `syahrul-dev` tetapi belum di-PR/merge ke `dev`; dokumen dan checklist rilis perlu disinkronkan. | Integrasi tim dan rilis berisiko tertinggal. | Tema 6 | P2 |
 
@@ -99,7 +99,9 @@ Sumber: `config/plans.php`.
 
 ---
 
-### Tema 4 — Google Analytics per tenant + gating (BR-04)
+### Tema 4 — Google Analytics per tenant + gating (BR-04) — **Dialihkan ke Yuda**
+
+> **Keputusan 2026-12-29:** Google Analytics sudah dipegang Yuda. Tema ini **tidak dikerjakan di workstream `syahrul-dev`** agar file GA (`config/services.php`, `resources/views/app.blade.php`, `resources/js/app.ts`, `resources/js/types/global.d.ts`, `.env.example`) tidak bertabrakan. Checklist di bawah disimpan sebagai acuan untuk Yuda.
 
 **Tujuan:** fitur `google_analytics` di paket Basic menjadi benar-benar milik tenant dan digating.
 
@@ -162,7 +164,7 @@ Sumber: `config/plans.php`.
 | 1 | Tema 1 — Klaim Basic | rendah | Perubahan copy/label + test kecil |
 | 2 | Tema 2 — CMS Profil Basic | sedang | Paling terasa bagi tenant Basic |
 | 3 | Tema 3 — Dashboard Basic | sedang | UI + empty state |
-| 4 | Tema 4 — GA per tenant | sedang-tinggi | Butuh desain konteks tenant di Blade |
+| — | Tema 4 — GA per tenant | — | **Dialihkan ke Yuda** — tidak dikerjakan di workstream ini |
 | 5 | Tema 5 — Hardening cepat | rendah-sedang | Validasi URL + smoke test |
 | 6 | Tema 6 — Rilis & dokumentasi | rendah | PR/merge + checklist |
 
@@ -180,6 +182,6 @@ Sumber: `config/plans.php`.
 - [x] Tema 1 — Kejujuran klaim paket Basic
 - [x] Tema 2 — CMS Profil Perusahaan untuk Basic
 - [x] Tema 3 — Dashboard & onboarding Basic
-- [ ] Tema 4 — Google Analytics per tenant + gating
+- [ ] Tema 4 — Google Analytics per tenant + gating — **dialihkan ke Yuda (2026-12-29)**
 - [ ] Tema 5 — Hardening & audit cepat
 - [ ] Tema 6 — Rilis & dokumentasi
