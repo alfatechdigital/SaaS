@@ -236,6 +236,17 @@ gantt
 - [ ] **31 Des** — Persiapan go-live
 - [ ] **01 Jan 2027** 🚀 — **LAUNCHING**
 
+**Pasca-Code Freeze — Basic Readiness & Hardening (mulai 29 Des 2026)**
+
+Rencana lengkap, temuan audit, dan acceptance criteria: [basic-readiness-hardening.md](basic-readiness-hardening.md).
+
+- [x] **Tema 1** — Kejujuran klaim paket Basic (BR-01: subdomain belum tersedia)
+- [ ] **Tema 2** — CMS Profil Perusahaan untuk Basic (BR-02: description, contact, products, social links)
+- [ ] **Tema 3** — Dashboard & onboarding Basic (BR-03)
+- [ ] **Tema 4** — Google Analytics per tenant + gating (BR-04)
+- [ ] **Tema 5** — Hardening & audit cepat (BR-05: validasi URL, upload, smoke test Basic)
+- [ ] **Tema 6** — Rilis & dokumentasi (BR-06: full check, PR/merge ke `dev`)
+
 ### 5.1 Oktober 2026 — Fondasi + Prioritas Urgent
 
 | Tanggal                        | Tugas                                                                                                                                                                                                                                                                                                                        | Rujukan                                       |
@@ -516,3 +527,4 @@ Sebuah tugas selesai **hanya bila** (master plan §19.2):
 | 2.14.0 | 2026-12-12 | **06 Des selesai (lembur UX):** template **Editorial** aktif + QA — layout majalah (serif, ruled sections, karya unggulan), ketiga template bisa dipilih lewat pemilih yang sama, test default/validasi/isolasi/gating diperluas, dan regression penuh hijau. Suite **673 test / 2967 assertion** hijau | AI agent + Software Architect |
 | 2.15.0 | 2026-12-17 | **07–16 Des selesai:** Payment Lite (1)–(7) — tabel `customer_invoices` terpisah dari `invoices` SaaS billing (nomor `INV-YYYYMM-NNNN` per tenant/bulan, status draft → open → paid/void/refunded), CRUD + aksi status dengan permission `invoice:manage` (Owner + Admin) dan entitlement `payment_gateway`; payment link Midtrans Snap dengan order id `CI-{team_id}-{number}`, callbacks finish/unfinish/error kembali ke aplikasi, dan link idempoten; webhook `/webhooks/midtrans` terverifikasi signature + idempoten (settlement → paid, expire/deny → void, nominal dicek, tenant terhapus aman); halaman publik `pay/{token}` (bayar, status, tanda terima) dengan token opaque 48 karakter; reminder `customer-invoices:remind` (jadwal H-3/0/+3/+7, email utama + WhatsApp pelengkap) dan refund manual; test sandbox end-to-end + hardening + [runbook Payment Lite](../operations/payment-runbook.md). Detail di [phase-05 B-5 Lite](phase-05-fitur-masa-depan.md). Suite **765 test / 3732 assertion** hijau | AI agent + Software Architect |
 | 2.16.0 | 2026-12-17 | **17 Des selesai — CODE FREEZE / Release Candidate.** Regression penuh: **765 test / 3732 assertion** hijau, PHPStan level 7 0 error, Pint bersih, `npm run types:check` dan `npm run build` bersih, tidak ada migrasi `Pending`, 6 tugas penjadwal terdaftar, route webhook & publik Payment Lite terverifikasi. Living document diperbarui (master plan, phase-04, phase-05, jadwal ini, README) dan [checklist deployment](../operations/deployment-checklist.md) disiapkan untuk 21–31 Des. **CHECKPOINT-4 lulus** — fase coding ditutup; hanya hotfix sampai go-live. Hasil lengkap di [§6.5](#65-hasil-checkpoint-4--code-freeze--2026-12-17) | AI agent + Software Architect |
+| 2.17.0 | 2026-12-29 | **Pekerjaan 29 Des selesai + rencana Basic readiness:** operator platform dipisah dari tenant (akun `operator@alfatech.id`, mutual-exclusive login/middleware), panel SaaS diperkaya (ringkasan, paket/MRR, filter, aktivitas audit), template publik `Klasik` digeneralisasi + `Netral`, pemilih template pindah ke Pengaturan (Owner/Admin), dan rencana [Basic Readiness & Hardening](basic-readiness-hardening.md) dibuat. Suite **778 test / 3824 assertion** hijau, PHPStan 0 error, Pint bersih, `npm run types:check` & `npm run build` bersih | syahrul + AI agent |

@@ -1,0 +1,185 @@
+# Basic Readiness & Hardening — Rencana Kerja per Tema
+
+> **Tanggal audit:** 2026-12-29
+> **Status:** 📋 Rencana aktif — dikerjakan bertahap per tema, dimulai dari Tema 1.
+> **Konteks:** pasca CODE FREEZE 17 Des 2026 dan pekerjaan 29 Des (pemisahan operator platform, panel SaaS, template `Netral`, generalisasi `Klasik`, pemindahan pemilih template ke Pengaturan).
+> **Baseline verifikasi:** `php artisan test` 778 test / 3824 assertion hijau, PHPStan 0 error, Pint bersih, `npm run types:check` & `npm run build` bersih.
+
+---
+
+## 1. Tujuan
+
+1. Memastikan **paket Basic benar-benar memenuhi janjinya**: fitur yang ditampilkan di landing/paket dapat dipakai tenant, bukan hanya ada di `config/plans.php`.
+2. Menutup celah produk yang paling terasa bagi tenant Basic (terutama hasil onboarding self-service).
+3. Melakukan hardening cepat (validasi input, RBAC/entitlement, smoke test alur Basic) tanpa membuka pekerjaan gelombang 2.
+4. Menjaga biaya token AI tetap kecil: satu tema = satu commit yang fokus + test/verifikasi terkait.
+
+### Kontrak paket Basic saat ini
+
+Sumber: `config/plans.php`.
+
+| Jenis | Isi |
+| --- | --- |
+| Fitur | `company_profile`, `template_selection`, `subdomain`, `seo_basic`, `google_analytics`, `file_upload`, `contact_form` |
+| Kuota | `users: 1`, `ai_generations_per_month: 0`, `whatsapp_messages_per_month: 0` |
+| Tidak termasuk | `lead_management`, `payment_gateway`, `project_management`, `task_management`, `content_planner`, `finance`, `role_management`, dll. |
+
+---
+
+## 2. Temuan Audit (29 Des 2026)
+
+| ID | Temuan | Dampak ke paket Basic | Tema | Prioritas |
+| --- | --- | --- | --- | --- |
+| BR-01 | `Feature::Subdomain` berlabel **“Subdomain Gratis”** dan masuk semua paket, tetapi belum ada implementasi routing subdomain. Halaman publik masih path `/p/{slug}`. | Tenant melihat janji fitur yang tidak bisa dipakai; kredibilitas paket turun. | Tema 1 | P0 |
+| BR-02 | CMS Profil Perusahaan belum punya input untuk `description`, `contact`, `products`, dan sebagian `social_links` (Instagram/LinkedIn/GitHub), padahal nilainya ikut disubmit dan template publik `Klasik`/`Netral` menampilkannya. | Tenant Basic hasil self-service tidak bisa mengisi produk/deskripsi/narahubung dari UI. | Tema 2 | P0 |
+| BR-03 | Dashboard Basic menyembunyikan KPI modul Pro lewat `v-if`, tetapi area lain berpotensi kosong dan belum ada panduan onboarding Basic. | Tenant Basic baru melihat dashboard yang terasa kosong setelah mendaftar. | Tema 3 | P1 |
+| BR-04 | Integrasi Google Analytics dari `Yuda` (`d52617e`) masih **global via env `GOOGLE_ANALYTICS_ID`** (`config/services.php` + `app.blade.php`), belum per-tenant dan belum digating `Feature::GoogleAnalytics`. | Fitur `google_analytics` di paket Basic belum benar-benar tenant-scoped; satu ID dipakai semua tenant. | Tema 4 | P1 |
+| BR-05 | Beberapa URL dari input tenant (`social_links`, `project_url`) belum dibatasi ke skema `http`/`https`; verifikasi upload & smoke test alur Basic belum terdokumentasi sebagai satu paket audit. | Risiko link `javascript:`/input tidak konsisten dan regresi alur Basic tidak ketahuan lebih awal. | Tema 5 | P1 |
+| BR-06 | Pekerjaan 29 Des sudah di `syahrul-dev` tetapi belum di-PR/merge ke `dev`; dokumen dan checklist rilis perlu disinkronkan. | Integrasi tim dan rilis berisiko tertinggal. | Tema 6 | P2 |
+
+---
+
+## 3. Tema Pekerjaan (dikerjakan satu per satu)
+
+### Tema 1 — Kejujuran klaim paket Basic (BR-01)
+
+**Tujuan:** tidak menjanjikan subdomain sebelum implementasinya ada.
+
+**Keputusan 2026-12-29:** label fitur diganti menjadi **“Subdomain (segera hadir)”**; key `subdomain` di `config/plans.php` dipertahankan untuk kompatibilitas sampai implementasi gelombang 2 (G-3).
+
+- [x] Putuskan copy produk: ganti label `Subdomain` / deskripsi landing / kartu paket menjadi path publik `/p/{slug}` **atau** beri penanda “segera hadir” yang jujur.
+- [x] Pastikan perubahan label tidak mengubah key fitur `subdomain` di `config/plans.php` (key tetap untuk kompatibilitas sampai gelombang 2/G-3).
+- [x] Perbarui `README.md` dan teks landing/plan bila menyebut subdomain.
+- [x] Tambah/ubah test bila ada assertion label fitur paket.
+
+**Acceptance criteria:**
+
+- Tidak ada teks publik (landing, halaman paket, README) yang menjanjikan subdomain aktif tanpa catatan belum tersedia.
+- `config/plans.php`, `Feature` enum, dan test paket tetap konsisten.
+
+**Area terdampak:** `config/plans.php`, `app/Enums/Feature.php`, `resources/js/pages/Welcome.vue`, `resources/js/components/platform/PlanCard.vue`, `app/Support/PlatformLanding.php`, `README.md`.
+
+---
+
+### Tema 2 — CMS Profil Perusahaan untuk Basic (BR-02)
+
+**Tujuan:** semua data yang tampil di halaman publik bisa diisi tenant Basic dari UI.
+
+- [ ] Tambahkan input **Deskripsi Singkat** (`description`) di CMS.
+- [ ] Tambahkan input **Narahubung** (`contact`) di CMS.
+- [ ] Tambahkan CRUD **Produk** (`products`: nama + deskripsi) di CMS.
+- [ ] Lengkapi input sosial link: Instagram, LinkedIn, GitHub (website sudah ada).
+- [ ] Pastikan `UpdateCompanyProfileRequest` tetap memvalidasi semua field dan tidak menghapus nilai lama.
+- [ ] Test: owner Basic bisa simpan seluruh field baru; halaman publik menerima nilainya; member tetap sesuai permission.
+
+**Acceptance criteria:**
+
+- Semua field yang dibaca template publik (`company_name`, `description`, `about`, `contact`, `email`, `phone`, `address`, `services`, `products`, `social_links`, `faq`) dapat diubah dari CMS.
+- Test baru gagal bila salah satu field dihapus dari payload CMS.
+
+**Area terdampak:** `resources/js/pages/admin/company-profile/Edit.vue`, `app/Http/Requests/CompanyProfile/UpdateCompanyProfileRequest.php`, `tests/Feature/Domain/CompanyProfileTest.php` (atau test terkait).
+
+---
+
+### Tema 3 — Dashboard & onboarding Basic (BR-03)
+
+**Tujuan:** tenant Basic baru langsung tahu langkah berikutnya dan tidak melihat area kosong yang membingungkan.
+
+- [ ] Sembunyikan section dashboard yang hanya bermakna untuk modul Pro (funnel/leads, konten terjadwal, transaksi, proyek) bila fitur/plan tidak memilikinya.
+- [ ] Tambahkan kartu **Onboarding Basic**: checklist “Lengkapi profil → Pilih template → Buka website publik” dengan CTA ke halaman terkait.
+- [ ] Pastikan tombol “Unduh Laporan” tidak menampilkan CSV kosong yang membingungkan untuk Basic (atau tampilkan empty state yang jelas).
+- [ ] Test/verifikasi: render dashboard Basic tidak error; prop dashboard tetap sesuai `DashboardController`.
+
+**Acceptance criteria:**
+
+- Dashboard Basic hanya menampilkan informasi yang relevan + panduan onboarding.
+- Tidak ada regresi untuk dashboard Plus/Pro (KPI & funnel tetap tampil).
+
+**Area terdampak:** `resources/js/pages/admin/dashboard/Index.vue`, `app/Http/Controllers/DashboardController.php` (bila perlu prop baru).
+
+---
+
+### Tema 4 — Google Analytics per tenant + gating (BR-04)
+
+**Tujuan:** fitur `google_analytics` di paket Basic menjadi benar-benar milik tenant dan digating.
+
+- [ ] Putuskan storage: `teams.settings.google_analytics_id` (tanpa migrasi) atau kolom khusus bila dibutuhkan.
+- [ ] Tambahkan field pengaturan **Google Analytics Measurement ID** (validasi format `G-XXXXXXXXXX`, boleh kosong) di halaman Pengaturan, hanya untuk tenant yang punya fitur `google_analytics`.
+- [ ] Render tag GA dari controller/Blade berdasarkan tenant aktif **dan** `$team->can(Feature::GoogleAnalytics)`, bukan hanya env global.
+- [ ] Pertahankan fallback/env global hanya untuk kebutuhan platform/dokumentasi bila masih dipakai; jangan sampai ID tenant A terpakai di tenant B.
+- [ ] Test: tenant ber-ID mendapat meta/script GA; tenant tanpa fitur tidak; ID tenant lain tidak bocor; validasi ID menolak format salah.
+- [ ] Perbarui README/dokumentasi konfigurasi GA.
+
+**Acceptance criteria:**
+
+- Satu tenant dengan `google_analytics` + ID valid menyuntikkan GA di halaman publik/dashboard miliknya.
+- Tenant tanpa fitur atau tanpa ID tidak menyuntikkan script GA.
+- Tidak ada kebocoran ID lintas tenant (diuji dengan dua tenant).
+
+**Area terdampak:** `app/Http/Controllers/SettingsController.php`, `app/Http/Requests/Settings/*`, `app/Http/Middleware/HandleInertiaRequests.php`, `resources/views/app.blade.php`, `resources/js/pages/admin/settings/Index.vue`, `config/services.php`, test terkait.
+
+---
+
+### Tema 5 — Hardening & audit cepat (BR-05)
+
+**Tujuan:** audit kecil berdampak tinggi tanpa full security audit.
+
+- [ ] Batasi URL input tenant (`social_links.*`, `portfolio.project_url`) ke `http://`/`https://` (tolak `javascript:`/`data:`); test validasi.
+- [ ] Verifikasi/tambah test upload gambar: tipe MIME, ukuran maksimal, path tenant, tidak bisa traversal.
+- [ ] Smoke test alur Basic end-to-end: registrasi/trial Basic → isi profil → pilih template → buka `/p/{slug}` → kirim form kontak.
+- [ ] Cek perhitungan/ekspor CSV dashboard untuk Basic (tidak error saat data kosong).
+- [ ] Catat temuan yang belum diperbaiki ke dokumen ini (jangan diam-diam diabaikan).
+
+**Acceptance criteria:**
+
+- Validasi URL menolak skema berbahaya dan test menutupnya.
+- Ada minimal satu test alur Basic lengkap yang membuktikan paket Basic usable.
+
+**Area terdampak:** `app/Http/Requests/CompanyProfile/UpdateCompanyProfileRequest.php`, request portfolio, storage/upload test, test alur Basic.
+
+---
+
+### Tema 6 — Rilis & dokumentasi (BR-06)
+
+**Tujuan:** hasil kerja masuk jalur integrasi dan dokumentasi sinkron.
+
+- [ ] Jalankan `composer test` (Pint, PHPStan, phpunit), `npm run types:check`, `npm run build`.
+- [ ] Update `README.md`, dokumen ini (centang item selesai), dan `docs/implementation/implementation-schedule.md`.
+- [ ] PR / merge `syahrul-dev` → `dev` setelah semua tema P0/P1 selesai atau sesuai kesepakatan tim.
+- [ ] Pastikan tidak ada commit dengan co-author asing dan working tree bersih.
+
+**Acceptance criteria:**
+
+- Semua check hijau; status tiap tema tercatat di dokumen ini.
+- Perubahan sudah ter-push ke branch yang disepakati dan tercatat di changelog jadwal.
+
+---
+
+## 4. Urutan & Batas Token
+
+| Urutan | Tema | Estimasi token | Catatan |
+| --- | --- | --- | --- |
+| 1 | Tema 1 — Klaim Basic | rendah | Perubahan copy/label + test kecil |
+| 2 | Tema 2 — CMS Profil Basic | sedang | Paling terasa bagi tenant Basic |
+| 3 | Tema 3 — Dashboard Basic | sedang | UI + empty state |
+| 4 | Tema 4 — GA per tenant | sedang-tinggi | Butuh desain konteks tenant di Blade |
+| 5 | Tema 5 — Hardening cepat | rendah-sedang | Validasi URL + smoke test |
+| 6 | Tema 6 — Rilis & dokumentasi | rendah | PR/merge + checklist |
+
+**Aturan kerja hemat token:**
+
+- Satu tema = satu sesi kerja + satu commit.
+- Jangan menyentuh pekerjaan gelombang 2 (subdomain routing penuh, billing upgrade UI, cashflow, e-commerce).
+- Test yang ditambah harus fokus pada perilaku yang berubah, bukan mengejar coverage.
+- Bila tema butuh perubahan arsitektur besar, catat sebagai temuan baru dan lanjut ke tema berikutnya.
+
+---
+
+## 5. Status
+
+- [x] Tema 1 — Kejujuran klaim paket Basic
+- [ ] Tema 2 — CMS Profil Perusahaan untuk Basic
+- [ ] Tema 3 — Dashboard & onboarding Basic
+- [ ] Tema 4 — Google Analytics per tenant + gating
+- [ ] Tema 5 — Hardening & audit cepat
+- [ ] Tema 6 — Rilis & dokumentasi

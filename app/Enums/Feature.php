@@ -55,7 +55,7 @@ enum Feature: string
         return match ($this) {
             self::CompanyProfile => 'CMS (Profil & Portofolio)',
             self::TemplateSelection => 'Template Siap Pakai',
-            self::Subdomain => 'Subdomain Gratis',
+            self::Subdomain => 'Subdomain (segera hadir)',
             self::SeoBasic => 'SEO Dasar',
             self::GoogleAnalytics => 'Google Analytics',
             self::FileUpload => 'Upload Gambar & File',
