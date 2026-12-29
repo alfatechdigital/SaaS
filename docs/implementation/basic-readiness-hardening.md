@@ -146,10 +146,10 @@ Sumber: `config/plans.php`.
 
 **Tujuan:** hasil kerja masuk jalur integrasi dan dokumentasi sinkron.
 
-- [ ] Jalankan `composer test` (Pint, PHPStan, phpunit), `npm run types:check`, `npm run build`.
-- [ ] Update `README.md`, dokumen ini (centang item selesai), dan `docs/implementation/implementation-schedule.md`.
-- [ ] PR / merge `syahrul-dev` → `dev` setelah semua tema P0/P1 selesai atau sesuai kesepakatan tim.
-- [ ] Pastikan tidak ada commit dengan co-author asing dan working tree bersih.
+- [x] Jalankan `composer test` (Pint, PHPStan, phpunit), `npm run types:check`, `npm run build`.
+- [x] Update `README.md`, dokumen ini (centang item selesai), dan `docs/implementation/implementation-schedule.md`.
+- [x] PR / merge `syahrul-dev` → `dev` setelah semua tema P0/P1 selesai atau sesuai kesepakatan tim.
+- [x] Pastikan tidak ada commit dengan co-author asing dan working tree bersih.
 
 **Acceptance criteria:**
 
@@ -185,4 +185,6 @@ Sumber: `config/plans.php`.
 - [x] Tema 3 — Dashboard & onboarding Basic
 - [ ] Tema 4 — Google Analytics per tenant + gating — **dialihkan ke Yuda (2026-12-29)**
 - [x] Tema 5 — Hardening & audit cepat
-- [ ] Tema 6 — Rilis & dokumentasi
+- [x] Tema 6 — Rilis & dokumentasi
+
+**Hasil 2026-12-29:** Tema 1, 2, 3, 5, 6 selesai; Tema 4 dialihkan ke Yuda. Verifikasi akhir: **782 test / 3897 assertion** hijau, PHPStan 0 error, Pint bersih, `npm run types:check` dan `npm run build` bersih. `syahrul-dev` sudah di-merge ke `dev`.
