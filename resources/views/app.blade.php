@@ -47,7 +47,12 @@
 
         @fonts
 
-        @if ($gaId = config('services.google.analytics_id'))
+        {{--
+            GA4 measurement ID of the tenant being rendered, or the platform's when
+            no tenant applies. Resolved in App\Support\GoogleAnalytics and published
+            by the view composer in AppServiceProvider.
+        --}}
+        @if ($gaId ?? null)
             <meta name="ga-id" content="{{ $gaId }}">
             <script async src="https://www.googletagmanager.com/gtag/js?id={{ $gaId }}"></script>
             <script>

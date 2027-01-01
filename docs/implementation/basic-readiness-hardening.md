@@ -33,7 +33,7 @@ Sumber: `config/plans.php`.
 | BR-01 | `Feature::Subdomain` berlabel **“Subdomain Gratis”** dan masuk semua paket, tetapi belum ada implementasi routing subdomain. Halaman publik masih path `/p/{slug}`. | Tenant melihat janji fitur yang tidak bisa dipakai; kredibilitas paket turun. | Tema 1 | P0 |
 | BR-02 | CMS Profil Perusahaan belum punya input untuk `description`, `contact`, `products`, dan sebagian `social_links` (Instagram/LinkedIn/GitHub), padahal nilainya ikut disubmit dan template publik `Klasik`/`Netral` menampilkannya. | Tenant Basic hasil self-service tidak bisa mengisi produk/deskripsi/narahubung dari UI. | Tema 2 | P0 |
 | BR-03 | Dashboard Basic menyembunyikan KPI modul Pro lewat `v-if`, tetapi area lain berpotensi kosong dan belum ada panduan onboarding Basic. | Tenant Basic baru melihat dashboard yang terasa kosong setelah mendaftar. | Tema 3 | P1 |
-| BR-04 | Integrasi Google Analytics dari `Yuda` (`d52617e`) masih **global via env `GOOGLE_ANALYTICS_ID`** (`config/services.php` + `app.blade.php`), belum per-tenant dan belum digating `Feature::GoogleAnalytics`. **Dialihkan ke Yuda (2026-12-29)** agar tidak bertabrakan dengan pekerjaan GA-nya. | Fitur `google_analytics` di paket Basic belum benar-benar tenant-scoped; satu ID dipakai semua tenant. | Tema 4 (Yuda) | P1 |
+| BR-04 | Integrasi Google Analytics dari `Yuda` (`d52617e`) awalnya **global via env `GOOGLE_ANALYTICS_ID`** (`config/services.php` + `app.blade.php`), belum per-tenant dan belum digating `Feature::GoogleAnalytics`. **Selesai 2027-01-01:** Measurement ID diisi tenant di Pengaturan > Google Analytics (validasi `G-XXXXXXXXXX`, disimpan di `teams.settings.google_analytics_id`), tag dirender per tenant oleh `App\Support\GoogleAnalytics` (view composer) dan digating `Feature::GoogleAnalytics`; env `GOOGLE_ANALYTICS_ID` kini hanya untuk halaman platform. | Fitur `google_analytics` di paket Basic belum benar-benar tenant-scoped; satu ID dipakai semua tenant. | Tema 4 (Yuda) | P1 |
 | BR-05 | Beberapa URL dari input tenant (`social_links`, `project_url`) belum dibatasi ke skema `http`/`https`; verifikasi upload & smoke test alur Basic belum terdokumentasi sebagai satu paket audit. | Risiko link `javascript:`/input tidak konsisten dan regresi alur Basic tidak ketahuan lebih awal. | Tema 5 | P1 |
 | BR-06 | Pekerjaan 29 Des sudah di `syahrul-dev` tetapi belum di-PR/merge ke `dev`; dokumen dan checklist rilis perlu disinkronkan. | Integrasi tim dan rilis berisiko tertinggal. | Tema 6 | P2 |
 | BR-07 | `file_upload` (“Upload Gambar & File”) dijanjikan di paket Basic, tetapi belum ada endpoint upload HTTP — gambar portofolio/profil masih berupa URL eksternal. **Selesai 2026-12-29:** upload gambar portofolio via `TenantStorage` + route media publik terbatas (`/media/tenants/{teamId}/portfolio/{file}`), validasi JPG/PNG/WebP maks 2MB, cleanup file lama, gating `file_upload`; label kembali “Upload Gambar & File”. | Tenant melihat janji fitur yang belum bisa dipakai. | Tema 5 / tindak lanjut | P1 |
@@ -100,18 +100,18 @@ Sumber: `config/plans.php`.
 
 ---
 
-### Tema 4 — Google Analytics per tenant + gating (BR-04) — **Dialihkan ke Yuda**
+### Tema 4 — Google Analytics per tenant + gating (BR-04) — **Selesai 2027-01-01**
 
-> **Keputusan 2026-12-29:** Google Analytics sudah dipegang Yuda. Tema ini **tidak dikerjakan di workstream `syahrul-dev`** agar file GA (`config/services.php`, `resources/views/app.blade.php`, `resources/js/app.ts`, `resources/js/types/global.d.ts`, `.env.example`) tidak bertabrakan. Checklist di bawah disimpan sebagai acuan untuk Yuda.
+> **Keputusan 2026-12-29:** Google Analytics dipegang Yuda, jadi tema ini tidak dikerjakan di workstream `syahrul-dev` saat itu. **2027-01-01:** sisa pekerjaan (per tenant + gating) dikerjakan dan ditutup.
 
 **Tujuan:** fitur `google_analytics` di paket Basic menjadi benar-benar milik tenant dan digating.
 
-- [ ] Putuskan storage: `teams.settings.google_analytics_id` (tanpa migrasi) atau kolom khusus bila dibutuhkan.
-- [ ] Tambahkan field pengaturan **Google Analytics Measurement ID** (validasi format `G-XXXXXXXXXX`, boleh kosong) di halaman Pengaturan, hanya untuk tenant yang punya fitur `google_analytics`.
-- [ ] Render tag GA dari controller/Blade berdasarkan tenant aktif **dan** `$team->can(Feature::GoogleAnalytics)`, bukan hanya env global.
-- [ ] Pertahankan fallback/env global hanya untuk kebutuhan platform/dokumentasi bila masih dipakai; jangan sampai ID tenant A terpakai di tenant B.
-- [ ] Test: tenant ber-ID mendapat meta/script GA; tenant tanpa fitur tidak; ID tenant lain tidak bocor; validasi ID menolak format salah.
-- [ ] Perbarui README/dokumentasi konfigurasi GA.
+- [x] Storage: `teams.settings.google_analytics_id` (tanpa migrasi) — preferensi, bukan record domain.
+- [x] Field **Google Analytics Measurement ID** di halaman Pengaturan (validasi `G-XXXXXXXXXX`, boleh kosong untuk mematikan tag), hanya untuk Owner/Admin dengan fitur `google_analytics`.
+- [x] Tag GA dirender berdasarkan tenant aktif **dan** `$team->can(Feature::GoogleAnalytics)` — `App\Support\GoogleAnalytics` dipublikasikan ke root template lewat view composer (`AppServiceProvider::configureAnalytics()`).
+- [x] Env global `GOOGLE_ANALYTICS_ID` hanya dipakai halaman di luar tenant (landing, login, konsol operator); halaman tenant **tidak** pernah fallback ke ID platform.
+- [x] Test: `tests/Feature/GoogleAnalyticsTest.php` — tenant ber-ID dapat tag, tenant tanpa fitur/ID tidak, ID tenant lain tidak bocor, validasi menolak format salah, member tanpa izin dan tenant tanpa fitur ditolak 403.
+- [x] Dokumentasi konfigurasi GA diperbarui (`config/services.php`, `.env.example`).
 
 **Acceptance criteria:**
 
@@ -119,7 +119,7 @@ Sumber: `config/plans.php`.
 - Tenant tanpa fitur atau tanpa ID tidak menyuntikkan script GA.
 - Tidak ada kebocoran ID lintas tenant (diuji dengan dua tenant).
 
-**Area terdampak:** `app/Http/Controllers/SettingsController.php`, `app/Http/Requests/Settings/*`, `app/Http/Middleware/HandleInertiaRequests.php`, `resources/views/app.blade.php`, `resources/js/pages/admin/settings/Index.vue`, `config/services.php`, test terkait.
+**Area terdampak:** `app/Support/GoogleAnalytics.php`, `app/Models/Team.php`, `app/Http/Controllers/SettingsController.php`, `app/Http/Requests/Settings/UpdateGoogleAnalyticsRequest.php`, `app/Providers/AppServiceProvider.php`, `resources/views/app.blade.php`, `resources/js/pages/admin/settings/Index.vue`, `config/services.php`, `tests/Feature/GoogleAnalyticsTest.php`.
 
 ---
 
@@ -165,7 +165,7 @@ Sumber: `config/plans.php`.
 | 1 | Tema 1 — Klaim Basic | rendah | Perubahan copy/label + test kecil |
 | 2 | Tema 2 — CMS Profil Basic | sedang | Paling terasa bagi tenant Basic |
 | 3 | Tema 3 — Dashboard Basic | sedang | UI + empty state |
-| — | Tema 4 — GA per tenant | — | **Dialihkan ke Yuda** — tidak dikerjakan di workstream ini |
+| — | Tema 4 — GA per tenant | — | Selesai 2027-01-01 (dulu dialihkan ke Yuda) |
 | 5 | Tema 5 — Hardening cepat | rendah-sedang | Validasi URL + smoke test |
 | 6 | Tema 6 — Rilis & dokumentasi | rendah | PR/merge + checklist |
 
@@ -183,9 +183,11 @@ Sumber: `config/plans.php`.
 - [x] Tema 1 — Kejujuran klaim paket Basic
 - [x] Tema 2 — CMS Profil Perusahaan untuk Basic
 - [x] Tema 3 — Dashboard & onboarding Basic
-- [ ] Tema 4 — Google Analytics per tenant + gating — **dialihkan ke Yuda (2026-12-29)**
+- [x] Tema 4 — Google Analytics per tenant + gating (2027-01-01)
 - [x] Tema 5 — Hardening & audit cepat
 - [x] Tindak lanjut BR-07 — Upload gambar portofolio (2026-12-29)
 - [x] Tema 6 — Rilis & dokumentasi
 
 **Hasil 2026-12-29:** Tema 1, 2, 3, 5, 6 selesai; Tema 4 dialihkan ke Yuda. Verifikasi akhir: **782 test / 3897 assertion** hijau, PHPStan 0 error, Pint bersih, `npm run types:check` dan `npm run build` bersih. `syahrul-dev` sudah di-merge ke `dev`.
+
+**Hasil 2027-01-01:** Tema 4 (GA per tenant + gating) selesai — 12 test baru di `tests/Feature/GoogleAnalyticsTest.php` hijau, PHPStan 0 error, Pint bersih, `npm run types:check` dan `npm run build` bersih. Semua tema tuntas.

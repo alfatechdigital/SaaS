@@ -6,7 +6,10 @@ import { useFeatures } from '@/composables/useFeatures';
 import { show as billingShow } from '@/routes/billing';
 import { edit as profileEdit } from '@/routes/profile';
 import { edit as securityEdit } from '@/routes/security';
-import { publicTemplate as publicTemplateRoute } from '@/routes/settings';
+import {
+    googleAnalytics as googleAnalyticsRoute,
+    publicTemplate as publicTemplateRoute,
+} from '@/routes/settings';
 import { index as teamIndex } from '@/routes/team';
 import { edit as whatsappEdit } from '@/routes/whatsapp';
 
@@ -41,6 +44,8 @@ const props = defineProps<{
     templates: { value: string; label: string; description: string }[];
     canSelectTemplate: boolean;
     publicPageUrl: string;
+    googleAnalyticsId: string;
+    canUseGoogleAnalytics: boolean;
 }>();
 
 const page = usePage();
@@ -60,6 +65,19 @@ const activeTemplateLabel = computed(
 function saveTemplate(): void {
     templateForm.put(
         publicTemplateRoute.url({ current_team: teamSlug.value }),
+        {
+            preserveScroll: true,
+        },
+    );
+}
+
+const analyticsForm = useForm({
+    google_analytics_id: props.googleAnalyticsId,
+});
+
+function saveGoogleAnalytics(): void {
+    analyticsForm.put(
+        googleAnalyticsRoute.url({ current_team: teamSlug.value }),
         {
             preserveScroll: true,
         },
@@ -444,6 +462,114 @@ const systemRows = computed(() => [
                         templateForm.processing
                             ? 'Menyimpan...'
                             : 'Simpan template'
+                    }}
+                </button>
+            </div>
+        </div>
+
+        <!-- Google Analytics (tenant's own GA4 property) -->
+        <div
+            class="space-y-5 rounded-2xl border border-slate-100 bg-white p-6 shadow-xs transition-colors dark:border-slate-800 dark:bg-slate-900"
+        >
+            <div class="border-b border-slate-100 pb-4 dark:border-slate-800">
+                <div class="flex items-center gap-2.5">
+                    <span
+                        class="material-symbols-outlined text-[22px] text-amber-600 dark:text-amber-400"
+                        >monitoring</span
+                    >
+                    <div>
+                        <h2
+                            class="text-base font-bold text-slate-900 dark:text-slate-100"
+                        >
+                            Google Analytics
+                        </h2>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">
+                            Hubungkan halaman tenant ini ke properti Google
+                            Analytics 4 milik sendiri. Tempel Measurement ID
+                            (format G-XXXXXXXXXX); kosongkan untuk mematikan
+                            tag.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <div
+                v-if="!props.canUseGoogleAnalytics"
+                class="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-800 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200"
+            >
+                <span class="material-symbols-outlined text-[18px]">lock</span>
+                <span>
+                    Google Analytics hanya dapat diatur oleh Owner/Admin dengan
+                    paket yang mendukung fitur ini.
+                </span>
+            </div>
+
+            <div class="space-y-2">
+                <label
+                    for="google_analytics_id"
+                    class="text-xs font-bold text-slate-700 dark:text-slate-300"
+                >
+                    Measurement ID
+                </label>
+                <input
+                    id="google_analytics_id"
+                    v-model="analyticsForm.google_analytics_id"
+                    type="text"
+                    name="google_analytics_id"
+                    placeholder="G-XXXXXXXXXX"
+                    autocomplete="off"
+                    spellcheck="false"
+                    :disabled="
+                        !props.canUseGoogleAnalytics || analyticsForm.processing
+                    "
+                    class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 font-mono text-sm text-slate-900 transition-colors outline-none placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                />
+                <p
+                    v-if="analyticsForm.errors.google_analytics_id"
+                    class="text-xs text-rose-600 dark:text-rose-400"
+                >
+                    {{ analyticsForm.errors.google_analytics_id }}
+                </p>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400">
+                    ID ini hanya dipakai di halaman milik tenant ini dan tidak
+                    pernah dipakai di halaman tenant lain.
+                </p>
+            </div>
+
+            <div
+                class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs dark:border-slate-700 dark:bg-slate-800/60"
+            >
+                <div
+                    class="flex items-center gap-2 text-slate-600 dark:text-slate-300"
+                >
+                    <span
+                        class="material-symbols-outlined text-[18px] text-amber-600 dark:text-amber-400"
+                        >info</span
+                    >
+                    <span>
+                        Status:
+                        <strong>{{
+                            analyticsForm.google_analytics_id
+                                ? 'Tag aktif'
+                                : 'Belum diisi'
+                        }}</strong>
+                    </span>
+                </div>
+                <button
+                    type="button"
+                    :disabled="
+                        !props.canUseGoogleAnalytics ||
+                        analyticsForm.processing ||
+                        analyticsForm.google_analytics_id ===
+                            props.googleAnalyticsId
+                    "
+                    class="rounded-xl bg-[#1e40af] px-4 py-2 text-xs font-bold text-white transition-all hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+                    @click="saveGoogleAnalytics"
+                >
+                    {{
+                        analyticsForm.processing
+                            ? 'Menyimpan...'
+                            : 'Simpan Google Analytics'
                     }}
                 </button>
             </div>

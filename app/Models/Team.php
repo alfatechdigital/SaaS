@@ -8,6 +8,7 @@ use App\Enums\Feature;
 use App\Enums\PublicTemplate;
 use App\Enums\TeamRole;
 use App\Support\Entitlements;
+use App\Support\GoogleAnalytics;
 use Carbon\CarbonImmutable;
 use Database\Factories\TeamFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -397,6 +398,25 @@ class Team extends Model
         return is_string($value)
             ? (PublicTemplate::tryFrom($value) ?? PublicTemplate::Klasik)
             : PublicTemplate::Klasik;
+    }
+
+    /**
+     * The tenant's own GA4 measurement ID, or `null` when there is none to use.
+     *
+     * The plan gate is re-checked here rather than at the call site: an ID stored
+     * while the tenant's plan included `google_analytics` must stop being
+     * rendered the moment the tenant loses the feature, without anyone having to
+     * remember to clear the setting.
+     */
+    public function googleAnalyticsId(): ?string
+    {
+        if (! $this->can(Feature::GoogleAnalytics)) {
+            return null;
+        }
+
+        $value = $this->setting('google_analytics_id');
+
+        return GoogleAnalytics::isValidMeasurementId($value) ? $value : null;
     }
 
     /**

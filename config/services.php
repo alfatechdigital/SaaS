@@ -29,6 +29,9 @@ return [
     ],
 
     'google' => [
+        // Platform property only: pages outside any tenant (landing, login,
+        // operator console) report to this ID. Tenants bring their own
+        // Measurement ID in `teams.settings.google_analytics_id`.
         'analytics_id' => env('GOOGLE_ANALYTICS_ID'),
     ],
 

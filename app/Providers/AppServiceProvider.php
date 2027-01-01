@@ -21,6 +21,7 @@ use App\Support\Billing\MidtransGateway;
 use App\Support\Billing\SubscriptionEntitlementSource;
 use App\Support\Billing\UnconfiguredPaymentGateway;
 use App\Support\Entitlements;
+use App\Support\GoogleAnalytics;
 use App\Support\TenantContext;
 use App\Support\WhatsApp\LogDriver;
 use App\Support\WhatsApp\MetaCloudDriver;
@@ -30,6 +31,7 @@ use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 use InvalidArgumentException;
@@ -110,6 +112,21 @@ class AppServiceProvider extends ServiceProvider
         $this->configureObservers();
         $this->configureResources();
         $this->configureTenantContext();
+        $this->configureAnalytics();
+    }
+
+    /**
+     * Publish the GA4 measurement ID to the root template.
+     *
+     * The tag has to be in the document itself rather than an Inertia prop, so
+     * the first page load is tracked without waiting for Vue. Which ID applies —
+     * the tenant's own or the platform's — is decided by {@see GoogleAnalytics}.
+     */
+    protected function configureAnalytics(): void
+    {
+        View::composer('app', function ($view): void {
+            $view->with('gaId', app(GoogleAnalytics::class)->measurementId());
+        });
     }
 
     /**

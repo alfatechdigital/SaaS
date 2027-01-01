@@ -6,6 +6,7 @@ use App\Concerns\AuthorizesTeamModule;
 use App\Enums\Feature;
 use App\Enums\PublicTemplate;
 use App\Enums\TeamPermission;
+use App\Http\Requests\Settings\UpdateGoogleAnalyticsRequest;
 use App\Http\Requests\Settings\UpdatePublicTemplateRequest;
 use App\Support\CurrentTeam;
 use Illuminate\Http\RedirectResponse;
@@ -54,6 +55,15 @@ class SettingsController extends Controller
                 && $team->can(Feature::TemplateSelection)
                 && $user->hasTeamPermission($team, TeamPermission::UpdateTeam),
             'publicPageUrl' => route('public.company-profile', ['team' => $team->slug]),
+            // The tenant's own GA4 property (B.4.1). The raw stored value is
+            // shown so a tenant that lost the feature can still see what is on
+            // file, while `canUseGoogleAnalytics` decides whether it may edit.
+            'googleAnalyticsId' => is_string($storedId = $team->setting('google_analytics_id'))
+                ? $storedId
+                : '',
+            'canUseGoogleAnalytics' => $user !== null
+                && $team->can(Feature::GoogleAnalytics)
+                && $user->hasTeamPermission($team, TeamPermission::UpdateTeam),
         ]);
     }
 
@@ -74,6 +84,32 @@ class SettingsController extends Controller
         Inertia::flash('toast', [
             'type' => 'success',
             'message' => __('Template halaman publik diperbarui.'),
+        ]);
+
+        return back();
+    }
+
+    /**
+     * Save the tenant's own Google Analytics Measurement ID.
+     *
+     * Stored in `teams.settings` (no migration): it is a preference, not a
+     * domain record, and an empty value simply means "no tag".
+     */
+    public function updateGoogleAnalytics(UpdateGoogleAnalyticsRequest $request): RedirectResponse
+    {
+        $team = $request->team();
+
+        $this->authorizeFeature($team, Feature::GoogleAnalytics);
+
+        $measurementId = $request->validated('google_analytics_id');
+
+        $team->setSetting('google_analytics_id', $measurementId);
+
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => $measurementId === null
+                ? __('Google Analytics dinonaktifkan.')
+                : __('Google Analytics diperbarui.'),
         ]);
 
         return back();

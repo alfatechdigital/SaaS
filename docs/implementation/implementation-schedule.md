@@ -243,7 +243,7 @@ Rencana lengkap, temuan audit, dan acceptance criteria: [basic-readiness-hardeni
 - [x] **Tema 1** — Kejujuran klaim paket Basic (BR-01: subdomain belum tersedia)
 - [x] **Tema 2** — CMS Profil Perusahaan untuk Basic (BR-02: description, contact, products, social links)
 - [x] **Tema 3** — Dashboard & onboarding Basic (BR-03)
-- [ ] **Tema 4** — Google Analytics per tenant + gating (BR-04) — **dialihkan ke Yuda**
+- [x] **Tema 4** — Google Analytics per tenant + gating (BR-04) — selesai 2027-01-01
 - [x] **Tema 5** — Hardening & audit cepat (BR-05: validasi URL, upload, smoke test Basic)
 - [x] **Tindak lanjut BR-07** — Upload gambar portofolio Basic (validasi, media publik terbatas, cleanup, gating)
 - [x] **Tema 6** — Rilis & dokumentasi (BR-06: full check, PR/merge ke `dev`)

@@ -87,6 +87,7 @@ Route::prefix('{current_team}')
         // Account & system preferences overview in the Alfatech shell.
         Route::get('settings', SettingsController::class)->name('settings.index');
         Route::put('settings/public-template', [SettingsController::class, 'updateTemplate'])->name('settings.public-template');
+        Route::put('settings/google-analytics', [SettingsController::class, 'updateGoogleAnalytics'])->name('settings.google-analytics');
 
         // The tenant's own WhatsApp Business number (B-3). Configuration only;
         // sending is still gated by the `whatsapp_bot` entitlement.
