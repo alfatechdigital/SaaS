@@ -43,6 +43,7 @@
 | `WHATSAPP_DRIVER`                                                                              | `meta`                            | `log` hanya untuk dev.                                              |
 | `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN`                                                 | dari Meta app                     | Wajib untuk verifikasi signature webhook.                           |
 | `SEO_SITEMAP_PING_URLS`                                                                        | bila endpoint tersedia (opsional) | Kosong = tidak ada ping sitemap.                                    |
+| `GOOGLE_ANALYTICS_ID`                                                                          | Measurement ID `G-XXXXXXXXXX` properti platform (opsional) | Hanya untuk halaman platform (landing, login, konsol operator). Nilai yang bukan `G-…` diabaikan saat render dan dicatat sebagai warning (maks. sekali sehari). Tenant mengisi Measurement ID sendiri di Pengaturan → Google Analytics. |
 
 - [ ] `.env` final tidak berisi kredensial sandbox; tidak ada kunci/secret yang di-commit.
 - [ ] `php artisan config:clear` lalu `php artisan config:cache` (ulangi setelah setiap perubahan `.env`).
@@ -75,6 +76,7 @@
 - [ ] Midtrans Dashboard (mode **Production**): Payment Notification URL = `https://<domain>/webhooks/midtrans`.
 - [ ] Meta WhatsApp Cloud API: Callback URL = `https://<domain>/webhooks/whatsapp`, Verify Token = nilai `WHATSAPP_VERIFY_TOKEN`; `WHATSAPP_APP_SECRET` terpasang.
 - [ ] Tenant yang mau memakai WhatsApp menghubungkan nomor & kredensial sendiri (halaman WhatsApp).
+- [ ] Google Analytics platform: properti GA4 + **Web data stream** untuk domain produksi (bukan `127.0.0.1`), lalu isi `GOOGLE_ANALYTICS_ID` dengan Measurement ID properti itu. Tenant menghubungkan propertinya sendiri lewat Pengaturan → Google Analytics (self-service, tanpa langkah operator). Catatan: `GOOGLE_ANALYTICS_ID` yang formatnya salah tidak membuat situs error — ia diabaikan dan warning-nya muncul di log (cek `storage/logs/laravel.log` setelah deploy).
 - [ ] Cron `schedule:run` aktif; `php artisan schedule:list` menampilkan 6 tugas:
     - hapus undangan kedaluwarsa, `db:backup` (02:00), `subscriptions:check-period` (00:30), `billing:reconcile` (01:00), `customer-invoices:remind` (00:45), `tenants:prune-expired` (02:30).
 - [ ] Supervisor/systemd menyalakan queue worker dan SSR; cek log tidak ada crash loop.
@@ -85,6 +87,7 @@
 - [ ] Login operator `/platform/login` berhasil untuk akun `is_platform_admin`; panel tenant, paket, dan billing tenant terbuka.
 - [ ] Registrasi tenant baru → email verifikasi terkirim & tautan bekerja → trial Basic 30 hari aktif + invoice periode berikutnya terbit.
 - [ ] Halaman publik `/p/{slug}` tampil (HTML SSR terlihat di view-source), `robots.txt` & `sitemap.xml` benar.
+- [ ] `view-source` landing `/` memuat `ga-id` = `GOOGLE_ANALYTICS_ID`; setelah satu tenant mengisi Measurement ID, `view-source` `/p/{slug}` memuat ID tenant itu (dan dashboard tenant tidak memuat tag). GA4 Realtime menerima `page_view`; submit form kontak mengirim `generate_lead`, klik email/WhatsApp mengirim `email_click`/`whatsapp_click`.
 - [ ] "Paket saya" menampilkan status langganan, kuota, dan daftar tagihan.
 - [ ] Payment Lite: buat invoice pelanggan → terbitkan → link Snap → halaman publik `/pay/{token}` terbuka tanpa login.
 - [ ] Transaksi **nominal kecil** di mode produksi (24 Des): bayar sukses → invoice `paid`, tanda terima publik, webhook tercatat di `payment_events`; satu transaksi gagal/kedaluwarsa → `void`.

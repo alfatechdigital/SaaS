@@ -3,6 +3,9 @@
 namespace App\Support;
 
 use App\Models\Team;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 
 /**
  * Decides which GA4 measurement ID the document being rendered reports to.
@@ -43,15 +46,20 @@ final class GoogleAnalytics
      */
     public function measurementId(): ?string
     {
+        $platformId = config('services.google.analytics_id');
+        $validPlatformId = self::isValidMeasurementId($platformId) ? $platformId : null;
+
+        if ($validPlatformId === null) {
+            $this->warnAboutInvalidPlatformId($platformId);
+        }
+
         $team = app(TenantContext::class)->team();
 
         if ($team instanceof Team) {
             return $this->isTenantPublicPage() ? $team->googleAnalyticsId() : null;
         }
 
-        $platformId = config('services.google.analytics_id');
-
-        return self::isValidMeasurementId($platformId) ? $platformId : null;
+        return $validPlatformId;
     }
 
     /**
@@ -65,5 +73,29 @@ final class GoogleAnalytics
     private function isTenantPublicPage(): bool
     {
         return request()->routeIs('public.company-profile');
+    }
+
+    /**
+     * Tell ops about a misconfigured `GOOGLE_ANALYTICS_ID` instead of dropping it
+     * in silence.
+     *
+     * Rendering must stay safe — an unusable value is simply not printed — but a
+     * typo in the env would otherwise never surface: the platform pages would
+     * just stop reporting. Warn at most once a day (cache gate) so a busy site
+     * does not write one log line per page view.
+     */
+    private function warnAboutInvalidPlatformId(mixed $platformId): void
+    {
+        if ($platformId === null || $platformId === '') {
+            return;
+        }
+
+        if (! Cache::add('google-analytics:invalid-platform-id', true, now()->addDay())) {
+            return;
+        }
+
+        Log::warning('GOOGLE_ANALYTICS_ID is not a GA4 Measurement ID (expected G-XXXXXXXXXX); the platform tag is disabled.', [
+            'configured' => Str::mask((string) $platformId, '*', 4),
+        ]);
     }
 }

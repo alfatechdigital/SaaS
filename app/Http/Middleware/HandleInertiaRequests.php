@@ -44,7 +44,11 @@ class HandleInertiaRequests extends Middleware
             ...parent::share($request),
             'name' => config('app.name'),
             'auth' => [
-                'user' => $user,
+                // A clone without loaded relations: `$user->currentTeam` carries the
+                // Team model, whose `settings` JSON is not a page payload. The
+                // frontend reads the current tenant from the `currentTeam` prop
+                // below, never from `auth.user.current_team`.
+                'user' => fn () => $user === null ? null : (clone $user)->withoutRelations(),
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
             // Read from `TenantContext` instead of `$user->currentTeam`, so the

@@ -27,6 +27,7 @@ File kunci:
 - `resources/views/app.blade.php` — `meta[name="ga-id"]` + `gtag('config')`.
 - `resources/js/pages/admin/settings/Index.vue` — kartu Google Analytics + panduan Measurement ID.
 - `resources/js/lib/analytics.ts` + `resources/js/pages/public/company-profile.vue` + `resources/js/pages/public/templates/*.vue` — event konversi halaman publik (`generate_lead`, `email_click`, `phone_click`, `whatsapp_click`).
+- `app/Http/Middleware/HandleInertiaRequests.php` — `auth.user` dikirim sebagai klon tanpa relasi (tanpa `current_team.settings`).
 - `app/Http/Controllers/DashboardController.php` + `resources/js/pages/admin/dashboard/Index.vue` — status `googleAnalytics` (`connected`, `canConfigure`), CTA "Hubungkan Google Analytics" untuk Owner/Admin saat ID kosong, dan pill "Google Analytics aktif" saat terhubung.
 - `tests/Feature/GoogleAnalyticsTest.php` — 13 test (tag per tenant, isolasi, gating, validasi, dashboard).
 
@@ -58,14 +59,14 @@ Catatan lingkungan: stream URL di GA hanya rujukan, bukan whitelist — hit dari
 | --- | --- | --- | --- | --- |
 | 1 | CTA "Hubungkan Google Analytics" di dashboard tenant saat fitur ada tapi ID belum diisi + pill "Google Analytics aktif" saat sudah terhubung | Tinggi (adopsi fitur paket Basic) | Kecil | Selesai 2027-01-01 |
 | 2 | Event konversi di halaman publik: `generate_lead` saat form kontak sukses, klik CTA/WhatsApp (`email_click`, `phone_click`, `whatsapp_click`) | Tinggi (data yang berguna untuk tenant) | Sedang | Selesai 2027-01-01 |
-| 3 | Guard `GOOGLE_ANALYTICS_ID` invalid di production (log warning / cek di `ProductionConfigGuardTest`), trim `current_team.settings` dari payload Inertia, checklist deploy GA | Sedang (kualitas & keamanan) | Kecil | Belum |
+| 3 | Guard `GOOGLE_ANALYTICS_ID` invalid (log warning), trim `current_team.settings` dari payload Inertia, checklist deploy GA | Sedang (kualitas & keamanan) | Kecil | Selesai 2027-01-01 |
 | 4 | Pesan validasi yang menuntun (sebut `GT-` ditolak, minta salin `G-`) dan opsional dukungan ID `GT-` | Rendah–sedang | Kecil | Belum |
 
 Detail singkat:
 
 1. **Onboarding GA di dashboard** (selesai). `DashboardController` mengirim `googleAnalytics: { connected, canConfigure }`; dashboard menampilkan banner oranye berisi CTA ke Pengaturan untuk Owner/Admin saat ID kosong, dan pill biru "Google Analytics aktif" di header saat sudah terhubung.
 2. **Event konversi** (selesai). `trackEvent()` di `resources/js/lib/analytics.ts` memanggil `gtag('event', …)` hanya bila tag ada. `generate_lead` dikirim dari `onSuccess` form kontak di empat template (Klasik/Modern/Editorial/Netral); klik kanal kontak ditangani satu listener terdelegasi di `company-profile.vue` sehingga semua tautan `mailto:`/`tel:`/WhatsApp ikut terhitung tanpa menyunting belasan anchor. Outbound click & scroll sudah otomatis dari enhanced measurement.
-3. **Hardening.** (a) `isValidMeasurementId()` saat ini mengabaikan env yang salah diam-diam — tambahkan log warning sekali saat boot atau cek di `ProductionConfigGuardTest`. (b) `HandleInertiaRequests` membagikan `auth.user.current_team`, yang ikut membawa seluruh `settings` tenant (termasuk `google_analytics_id`) ke frontend — bukan kebocoran lintas tenant, tapi sebaiknya di-trim supaya `settings` tidak jadi tempat data sensitif di kemudian hari. (c) Tambahkan langkah GA ke checklist deploy (env produksi + URL stream produksi).
+3. **Hardening** (selesai). (a) `GoogleAnalytics::measurementId()` sekarang mencatat `Log::warning` bila `GOOGLE_ANALYTICS_ID` terisi tapi bukan `G-…`, digate `Cache::add(..., now()->addDay())` supaya maksimal sekali sehari (bukan satu baris per page view); nilai di log disamarkan (`Str::mask`). (b) `HandleInertiaRequests` membagikan `auth.user` sebagai klon tanpa relasi (`(clone $user)->withoutRelations()`), sehingga `current_team.settings` — termasuk `google_analytics_id` — tidak lagi ikut ke frontend; frontend memang membaca tenant aktif dari prop `currentTeam`. (c) Langkah GA ditambahkan ke [deployment checklist](../operations/deployment-checklist.md) (baris env, langkah integrasi produksi, smoke test).
 4. **Kualitas input.** Saat tenant menempel ID dari layar Google Tag (`GT-…` atau `AW-…`), pesan error sekarang generik. Perjelas pesannya; kalau perlu terima `GT-` sebagai alias.
 
 Sengaja **tidak** dikerjakan dulu:

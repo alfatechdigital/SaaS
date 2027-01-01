@@ -6,7 +6,10 @@ use App\Enums\Feature;
 use App\Enums\TeamRole;
 use App\Models\Team;
 use App\Models\User;
+use App\Support\GoogleAnalytics;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -109,7 +112,34 @@ class GoogleAnalyticsTest extends TestCase
             ->get(route('dashboard', ['current_team' => $team->slug]))
             ->assertOk()
             ->assertDontSee('name="ga-id"', false)
-            ->assertDontSee('googletagmanager.com/gtag/js?id='.self::TENANT_ID, false);
+            ->assertDontSee('googletagmanager.com/gtag/js?id='.self::TENANT_ID, false)
+            // The shared `auth.user` payload no longer carries `current_team.settings`,
+            // so the ID is not even present as data on a page that does not use it.
+            ->assertDontSee(self::TENANT_ID);
+    }
+
+    public function test_a_malformed_platform_id_is_reported_once_in_the_log(): void
+    {
+        config(['services.google.analytics_id' => 'GT-5V9RRFKD']);
+        Cache::flush();
+        Log::spy();
+
+        $analytics = app(GoogleAnalytics::class);
+
+        $this->assertNull($analytics->measurementId());
+        $this->assertNull($analytics->measurementId());
+
+        Log::shouldHaveReceived('warning')->once();
+    }
+
+    public function test_a_configured_platform_id_is_not_reported(): void
+    {
+        config(['services.google.analytics_id' => self::PLATFORM_ID]);
+        Log::spy();
+
+        $this->assertSame(self::PLATFORM_ID, app(GoogleAnalytics::class)->measurementId());
+
+        Log::shouldNotHaveReceived('warning');
     }
 
     public function test_the_dashboard_points_the_owner_at_connecting_analytics(): void
