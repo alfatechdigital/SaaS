@@ -16,6 +16,7 @@ Keputusan yang mengikat:
 - **Dashboard internal tidak ditag.** Aktivitas staf tidak boleh tercampur dengan statistik pengunjung website; halaman publik bertoken (`/pay/{token}`) juga tidak ditag karena token tidak boleh masuk ke URL pihak ketiga.
 - **SPA page view ditangani GA4 enhanced measurement** (*"Page changes based on browser history events"*, default aktif) karena Inertia memakai `history.pushState`. Tidak ada `page_view` manual di `resources/js/app.ts` — mengirim manual membuat hit dobel, dan listener bawaan GA tidak bisa dimatikan dari sisi klien.
 - **Validasi ketat.** Format `G-[A-Z0-9]{6,}`, di-trim + di-uppercase saat disimpan; nilai yang tidak valid diabaikan saat render sehingga tidak pernah masuk ke tag.
+- **Event konversi di halaman publik** dikirim dari klien lewat `trackEvent()` (no-op kalau tag tidak ada): `generate_lead` (form kontak sukses, keempat template), `email_click` / `phone_click` / `whatsapp_click` (klik tautan `mailto:`/`tel:`/WhatsApp, dideteksi satu listener terdelegasi di `public/company-profile.vue`). Nama event dibuat spesifik supaya tampil sebagai baris event di GA4 tanpa perlu mendaftarkan custom dimension.
 
 File kunci:
 
@@ -25,6 +26,7 @@ File kunci:
 - `app/Providers/AppServiceProvider.php::configureAnalytics()` — view composer ke root template.
 - `resources/views/app.blade.php` — `meta[name="ga-id"]` + `gtag('config')`.
 - `resources/js/pages/admin/settings/Index.vue` — kartu Google Analytics + panduan Measurement ID.
+- `resources/js/lib/analytics.ts` + `resources/js/pages/public/company-profile.vue` + `resources/js/pages/public/templates/*.vue` — event konversi halaman publik (`generate_lead`, `email_click`, `phone_click`, `whatsapp_click`).
 - `app/Http/Controllers/DashboardController.php` + `resources/js/pages/admin/dashboard/Index.vue` — status `googleAnalytics` (`connected`, `canConfigure`), CTA "Hubungkan Google Analytics" untuk Owner/Admin saat ID kosong, dan pill "Google Analytics aktif" saat terhubung.
 - `tests/Feature/GoogleAnalyticsTest.php` — 13 test (tag per tenant, isolasi, gating, validasi, dashboard).
 
@@ -55,14 +57,14 @@ Catatan lingkungan: stream URL di GA hanya rujukan, bukan whitelist — hit dari
 | # | Ide | Dampak | Effort | Status |
 | --- | --- | --- | --- | --- |
 | 1 | CTA "Hubungkan Google Analytics" di dashboard tenant saat fitur ada tapi ID belum diisi + pill "Google Analytics aktif" saat sudah terhubung | Tinggi (adopsi fitur paket Basic) | Kecil | Selesai 2027-01-01 |
-| 2 | Event konversi di halaman publik: `generate_lead` saat form kontak sukses, klik CTA/WhatsApp (`contact_click`, `whatsapp_click`) | Tinggi (data yang berguna untuk tenant) | Sedang | Belum |
+| 2 | Event konversi di halaman publik: `generate_lead` saat form kontak sukses, klik CTA/WhatsApp (`email_click`, `phone_click`, `whatsapp_click`) | Tinggi (data yang berguna untuk tenant) | Sedang | Selesai 2027-01-01 |
 | 3 | Guard `GOOGLE_ANALYTICS_ID` invalid di production (log warning / cek di `ProductionConfigGuardTest`), trim `current_team.settings` dari payload Inertia, checklist deploy GA | Sedang (kualitas & keamanan) | Kecil | Belum |
 | 4 | Pesan validasi yang menuntun (sebut `GT-` ditolak, minta salin `G-`) dan opsional dukungan ID `GT-` | Rendah–sedang | Kecil | Belum |
 
 Detail singkat:
 
 1. **Onboarding GA di dashboard** (selesai). `DashboardController` mengirim `googleAnalytics: { connected, canConfigure }`; dashboard menampilkan banner oranye berisi CTA ke Pengaturan untuk Owner/Admin saat ID kosong, dan pill biru "Google Analytics aktif" di header saat sudah terhubung.
-2. **Event konversi.** Kirim `gtag('event', 'generate_lead', …)` setelah form kontak sukses (dan event klik CTA/WhatsApp di template publik). Hanya jalan bila `meta[name="ga-id"]` ada — no-op untuk tenant tanpa GA. Nama `generate_lead` adalah event rekomendasi GA4 sehingga langsung tampil di laporan konversi. Outbound click & scroll sudah otomatis dari enhanced measurement.
+2. **Event konversi** (selesai). `trackEvent()` di `resources/js/lib/analytics.ts` memanggil `gtag('event', …)` hanya bila tag ada. `generate_lead` dikirim dari `onSuccess` form kontak di empat template (Klasik/Modern/Editorial/Netral); klik kanal kontak ditangani satu listener terdelegasi di `company-profile.vue` sehingga semua tautan `mailto:`/`tel:`/WhatsApp ikut terhitung tanpa menyunting belasan anchor. Outbound click & scroll sudah otomatis dari enhanced measurement.
 3. **Hardening.** (a) `isValidMeasurementId()` saat ini mengabaikan env yang salah diam-diam — tambahkan log warning sekali saat boot atau cek di `ProductionConfigGuardTest`. (b) `HandleInertiaRequests` membagikan `auth.user.current_team`, yang ikut membawa seluruh `settings` tenant (termasuk `google_analytics_id`) ke frontend — bukan kebocoran lintas tenant, tapi sebaiknya di-trim supaya `settings` tidak jadi tempat data sensitif di kemudian hari. (c) Tambahkan langkah GA ke checklist deploy (env produksi + URL stream produksi).
 4. **Kualitas input.** Saat tenant menempel ID dari layar Google Tag (`GT-…` atau `AW-…`), pesan error sekarang generik. Perjelas pesannya; kalau perlu terima `GT-` sebagai alias.
 

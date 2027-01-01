@@ -1,7 +1,13 @@
 <script setup lang="ts">
 import { Head } from '@inertiajs/vue3';
 import type { Component } from 'vue';
-import { computed, defineAsyncComponent } from 'vue';
+import {
+    computed,
+    defineAsyncComponent,
+    onBeforeUnmount,
+    onMounted,
+} from 'vue';
+import { trackEvent } from '@/lib/analytics';
 import type { CompanyProfile, PortfolioItem, PublicPageMeta } from '@/types';
 import Klasik from './templates/Klasik.vue';
 
@@ -38,6 +44,63 @@ const templates: Record<string, Component> = {
 
 const activeTemplate = computed<Component>(
     () => templates[props.template] ?? Klasik,
+);
+
+/**
+ * Klik kanal kontak = sinyal konversi paling berharga di halaman publik.
+ *
+ * Tautan `mailto:`/`tel:`/WhatsApp tersebar di empat template (header, hero,
+ * footer, seksi kontak), jadi dideteksi satu listener terdelegasi di sini
+ * daripada memasang handler di belasan anchor yang bisa lupa diperbarui saat
+ * template baru ditambah.
+ */
+const CONTACT_CLICK_EVENTS: {
+    match: (href: string) => boolean;
+    event: string;
+}[] = [
+    {
+        match: (href) => href.startsWith('mailto:'),
+        event: 'email_click',
+    },
+    {
+        match: (href) => href.startsWith('tel:'),
+        event: 'phone_click',
+    },
+    {
+        match: (href) =>
+            href.includes('wa.me/') ||
+            href.includes('api.whatsapp.com') ||
+            href.includes('web.whatsapp.com'),
+        event: 'whatsapp_click',
+    },
+];
+
+function handleDocumentClick(event: MouseEvent): void {
+    const target = event.target;
+
+    if (!(target instanceof Element)) {
+        return;
+    }
+
+    const link = target.closest('a[href]');
+
+    if (!(link instanceof HTMLAnchorElement)) {
+        return;
+    }
+
+    const href = link.getAttribute('href') ?? '';
+    const matched = CONTACT_CLICK_EVENTS.find((candidate) =>
+        candidate.match(href),
+    );
+
+    if (matched) {
+        trackEvent(matched.event);
+    }
+}
+
+onMounted(() => document.addEventListener('click', handleDocumentClick));
+onBeforeUnmount(() =>
+    document.removeEventListener('click', handleDocumentClick),
 );
 </script>
 

@@ -12,6 +12,7 @@ import {
     Send,
     Sparkles,
 } from 'lucide-vue-next';
+import { trackEvent } from '@/lib/analytics';
 import { store as contactStore } from '@/routes/public/contact';
 import type { CompanyProfile, PortfolioItem } from '@/types';
 
@@ -73,6 +74,7 @@ function submitContact(): void {
         preserveScroll: true,
         onSuccess: () => {
             submitted.value = true;
+            trackEvent('generate_lead');
             form.reset();
         },
     });

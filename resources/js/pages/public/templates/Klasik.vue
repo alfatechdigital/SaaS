@@ -23,6 +23,7 @@ import {
 } from 'lucide-vue-next';
 import type { Component } from 'vue';
 import { useAppearance } from '@/composables/useAppearance';
+import { trackEvent } from '@/lib/analytics';
 import { store as contactStore } from '@/routes/public/contact';
 import type { CompanyProfile, PortfolioItem } from '@/types';
 
@@ -168,6 +169,7 @@ function submitContact(): void {
         preserveScroll: true,
         onSuccess: () => {
             submitted.value = true;
+            trackEvent('generate_lead');
             form.reset();
         },
     });
