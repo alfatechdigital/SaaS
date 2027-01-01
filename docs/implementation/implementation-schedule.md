@@ -65,6 +65,9 @@ Dokumen ini menetapkan **urutan eksekusi per hari kerja** atas:
 | G-3  | **Fase 3 domain** (`TenantResolver`, desain tabel `domains`, pemisahan route publik)          | Trade-off jadwal; custom domain belum disetujui (PDR-04)                                                                                                       |
 | G-4  | Sisa backlog Fase 5 (custom domain penuh, AI, analytics, media manager, dsb.)                 | Belum disetujui                                                                                                                                                |
 | G-5  | **Cashflow minimalis** (laporan periode/kategori, dashboard, ekspor)                          | **Dipindah dari gelombang 1 pada 2026-10-28** untuk memberi ruang Basic readiness, panel platform, dan onboarding self-service. Modul `transactions` sudah ada |
+| G-6  | **Generalisasi backend tenant (`TBU`)** — i18n EN (default) + ID, switcher bahasa per tenant/pengguna/guest, preset industri untuk label modul, halaman auth & SEO dwibahasa; copy/label saja tanpa rename domain. Spec: [tenant-backend-generalisasi.md](tenant-backend-generalisasi.md), runbook: [tenant-backend-runbook.md](tenant-backend-runbook.md) | D-12 baru diputuskan 2027-01-01 (spec disusun; belum ada kode diubah). ±12,5 hari AI |
+
+**Urutan rekomendasi gelombang 2 (TBU-PDR-10):** `G-6 → G-2 → G-5 → G-3 → G-1 → G-4`. Alasan: `G-6` mengubah lapisan teks semua layar, jadi dikerjakan sebelum Billing UI (`G-2`) dan e-commerce (`G-1`) supaya layar baru tidak diterjemahkan dua kali; `G-3` (domain) tetap terpisah dan tidak bergantung pada `G-6`.
 
 ---
 
@@ -241,6 +244,8 @@ gantt
 Rencana lengkap, temuan audit, dan acceptance criteria: [basic-readiness-hardening.md](basic-readiness-hardening.md).
 
 Tindak lanjut Google Analytics (status, cara setup, backlog): [google-analytics.md](google-analytics.md).
+
+Generalisasi backend tenant (i18n + preset industri, gelombang 2 / G-6): [tenant-backend-generalisasi.md](tenant-backend-generalisasi.md).
 
 - [x] **Tema 1** — Kejujuran klaim paket Basic (BR-01: subdomain belum tersedia)
 - [x] **Tema 2** — CMS Profil Perusahaan untuk Basic (BR-02: description, contact, products, social links)
