@@ -108,14 +108,15 @@ Sumber: `config/plans.php`.
 
 - [x] Storage: `teams.settings.google_analytics_id` (tanpa migrasi) — preferensi, bukan record domain.
 - [x] Field **Google Analytics Measurement ID** di halaman Pengaturan (validasi `G-XXXXXXXXXX`, boleh kosong untuk mematikan tag), hanya untuk Owner/Admin dengan fitur `google_analytics`.
-- [x] Tag GA dirender berdasarkan tenant aktif **dan** `$team->can(Feature::GoogleAnalytics)` — `App\Support\GoogleAnalytics` dipublikasikan ke root template lewat view composer (`AppServiceProvider::configureAnalytics()`).
+- [x] Tag GA dirender berdasarkan tenant aktif **dan** `$team->can(Feature::GoogleAnalytics)` — `App\Support\GoogleAnalytics` dipublikasikan ke root template lewat view composer (`AppServiceProvider::configureAnalytics()`), khusus halaman publik `/p/{slug}` (dashboard internal tidak ditag, jadi aktivitas staf tidak tercampur traffic pengunjung).
+- [x] Page view saat pindah route SPA (Inertia) ditangani enhanced measurement GA4 — *"Page changes based on browser history events"* (default aktif); tidak ada `page_view` manual di `resources/js/app.ts` supaya tidak dobel.
 - [x] Env global `GOOGLE_ANALYTICS_ID` hanya dipakai halaman di luar tenant (landing, login, konsol operator); halaman tenant **tidak** pernah fallback ke ID platform.
 - [x] Test: `tests/Feature/GoogleAnalyticsTest.php` — tenant ber-ID dapat tag, tenant tanpa fitur/ID tidak, ID tenant lain tidak bocor, validasi menolak format salah, member tanpa izin dan tenant tanpa fitur ditolak 403.
 - [x] Dokumentasi konfigurasi GA diperbarui (`config/services.php`, `.env.example`).
 
 **Acceptance criteria:**
 
-- Satu tenant dengan `google_analytics` + ID valid menyuntikkan GA di halaman publik/dashboard miliknya.
+- Satu tenant dengan `google_analytics` + ID valid menyuntikkan GA di halaman publik `/p/{slug}` miliknya (dashboard internal tidak).
 - Tenant tanpa fitur atau tanpa ID tidak menyuntikkan script GA.
 - Tidak ada kebocoran ID lintas tenant (diuji dengan dua tenant).
 

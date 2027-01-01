@@ -484,10 +484,11 @@ const systemRows = computed(() => [
                             Google Analytics
                         </h2>
                         <p class="text-xs text-slate-500 dark:text-slate-400">
-                            Hubungkan halaman tenant ini ke properti Google
-                            Analytics 4 milik sendiri. Tempel Measurement ID
-                            (format G-XXXXXXXXXX); kosongkan untuk mematikan
-                            tag.
+                            Hubungkan halaman publik tenant ini (<strong
+                                >/p/{{ teamSlug || '{slug}' }}</strong
+                            >) ke properti Google Analytics 4 milik sendiri.
+                            Tempel Measurement ID (format G-XXXXXXXXXX);
+                            kosongkan untuk mematikan tag.
                         </p>
                     </div>
                 </div>
@@ -531,8 +532,10 @@ const systemRows = computed(() => [
                     {{ analyticsForm.errors.google_analytics_id }}
                 </p>
                 <p class="text-[11px] text-slate-500 dark:text-slate-400">
-                    ID ini hanya dipakai di halaman milik tenant ini dan tidak
-                    pernah dipakai di halaman tenant lain.
+                    Tag hanya dipasang di halaman publik tenant ini, bukan di
+                    dashboard internal — statistik pengunjung tidak tercampur
+                    aktivitas staf. ID ini juga tidak pernah dipakai di halaman
+                    tenant lain.
                 </p>
             </div>
 
@@ -573,6 +576,55 @@ const systemRows = computed(() => [
                     }}
                 </button>
             </div>
+
+            <details
+                class="rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs text-slate-600 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-300"
+            >
+                <summary
+                    class="cursor-pointer font-bold text-slate-700 dark:text-slate-200"
+                >
+                    Cara mendapatkan Measurement ID
+                </summary>
+                <ol class="mt-2 list-decimal space-y-1 pl-4">
+                    <li>
+                        Buka
+                        <a
+                            href="https://analytics.google.com/"
+                            target="_blank"
+                            rel="noreferrer"
+                            class="font-bold text-blue-600 hover:underline dark:text-blue-400"
+                            >analytics.google.com</a
+                        >
+                        (buat akun dan properti bila belum punya).
+                    </li>
+                    <li>
+                        Buat properti <strong>Google Analytics 4</strong>, pilih
+                        platform <strong>Web</strong>, lalu isi alamat website
+                        publik tenant.
+                    </li>
+                    <li>
+                        Buka
+                        <strong
+                            >Admin → Data collection and modification → Data
+                            streams</strong
+                        >, klik stream web-nya, lalu salin
+                        <strong>Measurement ID</strong> yang diawali
+                        <code>G-</code>.
+                    </li>
+                    <li>
+                        Tempel di kolom di atas lalu klik
+                        <strong>Simpan Google Analytics</strong>. Kunjungan ke
+                        halaman publik tenant akan tercatat di properti
+                        tersebut.
+                    </li>
+                </ol>
+                <p class="mt-2 text-[11px] text-slate-500 dark:text-slate-400">
+                    Laporan dilihat di dashboard Google Analytics milik tenant.
+                    Angka di laporan standar bisa tertunda hingga 24–48 jam;
+                    untuk pengecekan cepat gunakan menu
+                    <strong>Realtime</strong> atau <strong>DebugView</strong>.
+                </p>
+            </details>
         </div>
 
         <!-- Account & RBAC -->

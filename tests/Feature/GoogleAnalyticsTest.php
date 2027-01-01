@@ -99,6 +99,19 @@ class GoogleAnalyticsTest extends TestCase
             ->assertDontSee('name="ga-id"', false);
     }
 
+    public function test_the_tenant_dashboard_is_not_tracked_into_the_tenants_property(): void
+    {
+        $owner = User::factory()->create();
+        $team = $this->createTeamFor($owner);
+        $team->setSetting('google_analytics_id', self::TENANT_ID);
+
+        $this->actingAs($owner)
+            ->get(route('dashboard', ['current_team' => $team->slug]))
+            ->assertOk()
+            ->assertDontSee('name="ga-id"', false)
+            ->assertDontSee('googletagmanager.com/gtag/js?id='.self::TENANT_ID, false);
+    }
+
     public function test_the_settings_page_exposes_the_stored_id_and_edit_flag(): void
     {
         $owner = User::factory()->create();

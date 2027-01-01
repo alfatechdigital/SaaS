@@ -9,9 +9,9 @@ use App\Models\Team;
  *
  * A tenant reports to its own property (Measurement ID stored in
  * `teams.settings.google_analytics_id`) and only while its plan includes
- * `google_analytics`. Anything outside a tenant — platform landing page, login,
- * operator console — falls back to the platform property configured through
- * `GOOGLE_ANALYTICS_ID`.
+ * `google_analytics`, and only on its public page (`/p/{slug}`). Anything
+ * outside a tenant — platform landing page, login, operator console — falls
+ * back to the platform property configured through `GOOGLE_ANALYTICS_ID`.
  *
  * Tenant pages deliberately never fall back to the platform ID: counting a
  * tenant's visitors into the platform property is the mirror image of the leak
@@ -46,11 +46,24 @@ final class GoogleAnalytics
         $team = app(TenantContext::class)->team();
 
         if ($team instanceof Team) {
-            return $team->googleAnalyticsId();
+            return $this->isTenantPublicPage() ? $team->googleAnalyticsId() : null;
         }
 
         $platformId = config('services.google.analytics_id');
 
         return self::isValidMeasurementId($platformId) ? $platformId : null;
+    }
+
+    /**
+     * Whether the request is the tenant's public page (`/p/{slug}`).
+     *
+     * A tenant's property measures its *visitors*. Its dashboard is internal
+     * usage — staff opening menus would otherwise be reported as website
+     * traffic — and the token-bearing public pages (invoices) must not put
+     * their tokens in a third-party URL. So only the public profile is tagged.
+     */
+    private function isTenantPublicPage(): bool
+    {
+        return request()->routeIs('public.company-profile');
     }
 }
