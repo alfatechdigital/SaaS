@@ -1,0 +1,79 @@
+# Google Analytics (GA4) — Implementasi & Tindak Lanjut
+
+Status per 2027-01-01. Acuan paket: [IMPLEMENTATION_PLAN.md §B.4.1](../IMPLEMENTATION_PLAN.md) (semua paket — Basic, Plus, Pro — mendapat fitur `google_analytics`; tenant mengisi Measurement ID sendiri).
+
+## 1. Yang sudah berjalan
+
+| Cakupan | ID | Halaman yang ditag |
+| --- | --- | --- |
+| Platform | env `GOOGLE_ANALYTICS_ID` (`config/services.php`) | Halaman di luar tenant: landing `/`, login/register, konsol operator `/platform/*` |
+| Tenant | `teams.settings.google_analytics_id` (diisi di Pengaturan → Google Analytics) | Hanya halaman publik tenant `/p/{slug}` |
+
+Keputusan yang mengikat:
+
+- **Digating `Feature::GoogleAnalytics`.** ID tenant tidak pernah dirender kalau paketnya tidak memuat fitur itu, walaupun nilainya masih tersimpan (downgrade otomatis mematikan tag).
+- **Tidak ada fallback lintas tenant.** Halaman tenant tidak pernah memakai ID platform, dan ID tenant A tidak pernah muncul di tenant B.
+- **Dashboard internal tidak ditag.** Aktivitas staf tidak boleh tercampur dengan statistik pengunjung website; halaman publik bertoken (`/pay/{token}`) juga tidak ditag karena token tidak boleh masuk ke URL pihak ketiga.
+- **SPA page view ditangani GA4 enhanced measurement** (*"Page changes based on browser history events"*, default aktif) karena Inertia memakai `history.pushState`. Tidak ada `page_view` manual di `resources/js/app.ts` — mengirim manual membuat hit dobel, dan listener bawaan GA tidak bisa dimatikan dari sisi klien.
+- **Validasi ketat.** Format `G-[A-Z0-9]{6,}`, di-trim + di-uppercase saat disimpan; nilai yang tidak valid diabaikan saat render sehingga tidak pernah masuk ke tag.
+
+File kunci:
+
+- `app/Support/GoogleAnalytics.php` — resolver ID untuk request berjalan (`tenant → ID tenant`, `tanpa tenant → ID platform`).
+- `app/Models/Team.php::googleAnalyticsId()` — gate fitur + validasi format.
+- `app/Http/Controllers/SettingsController.php` + `app/Http/Requests/Settings/UpdateGoogleAnalyticsRequest.php` — simpan/hapus ID (Owner/Admin, butuh `Feature::GoogleAnalytics`).
+- `app/Providers/AppServiceProvider.php::configureAnalytics()` — view composer ke root template.
+- `resources/views/app.blade.php` — `meta[name="ga-id"]` + `gtag('config')`.
+- `resources/js/pages/admin/settings/Index.vue` — kartu Google Analytics + panduan Measurement ID.
+- `app/Http/Controllers/DashboardController.php` + `resources/js/pages/admin/dashboard/Index.vue` — status `googleAnalytics` (`connected`, `canConfigure`), CTA "Hubungkan Google Analytics" untuk Owner/Admin saat ID kosong, dan pill "Google Analytics aktif" saat terhubung.
+- `tests/Feature/GoogleAnalyticsTest.php` — 13 test (tag per tenant, isolasi, gating, validasi, dashboard).
+
+## 2. Cara setup
+
+Platform (sekali):
+
+1. Buat properti GA4 + Web data stream, salin Measurement ID `G-XXXXXXXXXX`.
+2. Isi `GOOGLE_ANALYTICS_ID=G-XXXXXXXXXX` di `.env`, lalu `php artisan config:clear` bila config di-cache.
+
+Tenant (self-service):
+
+1. Owner/Admin tenant membuat properti GA4 sendiri, salin Measurement ID.
+2. Pengaturan → Google Analytics → tempel ID → Simpan. Panduan langkahnya tersedia di kartu tersebut.
+3. Lihat laporan di `analytics.google.com` milik tenant. Laporan standar bisa tertunda 24–48 jam; cek cepat lewat **Realtime** atau **DebugView**.
+
+Catatan lingkungan: stream URL di GA hanya rujukan, bukan whitelist — hit dari `127.0.0.1:8000` tetap diterima. Sebelum rilis, kembalikan URL stream ke domain produksi dan pakai properti produksi.
+
+## 3. Cara verifikasi
+
+- DevTools → Network → filter `collect`: harus ada request ke `https://www.google-analytics.com/g/collect?...&tid=G-...` (status 204).
+- GA4 → Reports → **Realtime** (atau Admin → **DebugView**).
+- **Jangan pakai browser bawaan VS Code** untuk verifikasi: request ke `google-analytics.com` di-abort di sana (`net::ERR_ABORTED`); pakai Chrome/Edge biasa.
+- Test otomatis: `php artisan test --filter=GoogleAnalyticsTest`.
+
+## 4. Tindak lanjut (backlog, hasil diskusi 2027-01-01)
+
+| # | Ide | Dampak | Effort | Status |
+| --- | --- | --- | --- | --- |
+| 1 | CTA "Hubungkan Google Analytics" di dashboard tenant saat fitur ada tapi ID belum diisi + pill "Google Analytics aktif" saat sudah terhubung | Tinggi (adopsi fitur paket Basic) | Kecil | Selesai 2027-01-01 |
+| 2 | Event konversi di halaman publik: `generate_lead` saat form kontak sukses, klik CTA/WhatsApp (`contact_click`, `whatsapp_click`) | Tinggi (data yang berguna untuk tenant) | Sedang | Belum |
+| 3 | Guard `GOOGLE_ANALYTICS_ID` invalid di production (log warning / cek di `ProductionConfigGuardTest`), trim `current_team.settings` dari payload Inertia, checklist deploy GA | Sedang (kualitas & keamanan) | Kecil | Belum |
+| 4 | Pesan validasi yang menuntun (sebut `GT-` ditolak, minta salin `G-`) dan opsional dukungan ID `GT-` | Rendah–sedang | Kecil | Belum |
+
+Detail singkat:
+
+1. **Onboarding GA di dashboard** (selesai). `DashboardController` mengirim `googleAnalytics: { connected, canConfigure }`; dashboard menampilkan banner oranye berisi CTA ke Pengaturan untuk Owner/Admin saat ID kosong, dan pill biru "Google Analytics aktif" di header saat sudah terhubung.
+2. **Event konversi.** Kirim `gtag('event', 'generate_lead', …)` setelah form kontak sukses (dan event klik CTA/WhatsApp di template publik). Hanya jalan bila `meta[name="ga-id"]` ada — no-op untuk tenant tanpa GA. Nama `generate_lead` adalah event rekomendasi GA4 sehingga langsung tampil di laporan konversi. Outbound click & scroll sudah otomatis dari enhanced measurement.
+3. **Hardening.** (a) `isValidMeasurementId()` saat ini mengabaikan env yang salah diam-diam — tambahkan log warning sekali saat boot atau cek di `ProductionConfigGuardTest`. (b) `HandleInertiaRequests` membagikan `auth.user.current_team`, yang ikut membawa seluruh `settings` tenant (termasuk `google_analytics_id`) ke frontend — bukan kebocoran lintas tenant, tapi sebaiknya di-trim supaya `settings` tidak jadi tempat data sensitif di kemudian hari. (c) Tambahkan langkah GA ke checklist deploy (env produksi + URL stream produksi).
+4. **Kualitas input.** Saat tenant menempel ID dari layar Google Tag (`GT-…` atau `AW-…`), pesan error sekarang generik. Perjelas pesannya; kalau perlu terima `GT-` sebagai alias.
+
+Sengaja **tidak** dikerjakan dulu:
+
+- **Google Tag Manager** — menambah kompleksitas; container per tenant di luar desain sekarang.
+- **Server-side Measurement Protocol** — butuh `api_secret` per properti tenant, tidak cocok untuk self-service.
+- **Consent mode / cookie banner** — kebutuhan UU PDP tersendiri, lintas aplikasi.
+- **Analytics in-app** (dashboard statistik kunjungan di dalam aplikasi) — ditunda; scope 2027-01-01 hanya GA4 per tenant untuk kunjungan halaman publik.
+
+## 5. Terkait
+
+- [basic-readiness-hardening.md](basic-readiness-hardening.md) — Tema 4 / BR-04 (GA per tenant + gating).
+- [implementation-schedule.md](implementation-schedule.md) — jadwal & status.

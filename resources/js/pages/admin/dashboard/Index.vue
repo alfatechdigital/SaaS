@@ -60,6 +60,10 @@ const props = defineProps<{
         profileReady: boolean;
         templateLabel: string;
     };
+    googleAnalytics: {
+        connected: boolean;
+        canConfigure: boolean;
+    };
 }>();
 
 const page = usePage();
@@ -425,6 +429,17 @@ function exportReport(): void {
             </div>
 
             <div class="flex flex-wrap items-center gap-2.5">
+                <Link
+                    v-if="props.googleAnalytics.connected"
+                    :href="settingsIndex.url({ current_team: teamSlug })"
+                    class="flex items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-700 transition-colors hover:border-blue-300 hover:bg-blue-100 dark:border-blue-900 dark:bg-blue-950/60 dark:text-blue-300 dark:hover:bg-blue-950"
+                >
+                    <span class="material-symbols-outlined text-[18px]"
+                        >monitoring</span
+                    >
+                    <span>Google Analytics aktif</span>
+                </Link>
+
                 <template v-if="canUseFeature('finance')">
                     <select
                         v-if="monthOptions.length > 0"
@@ -609,6 +624,48 @@ function exportReport(): void {
                     </a>
                 </div>
             </div>
+        </div>
+
+        <!-- Google Analytics: included in the plan, but the tenant owns the property -->
+        <div
+            v-if="
+                props.googleAnalytics.canConfigure &&
+                !props.googleAnalytics.connected
+            "
+            class="flex flex-wrap items-start justify-between gap-4 rounded-2xl border border-amber-200 bg-amber-50 p-5 shadow-xs sm:p-6 dark:border-amber-900 dark:bg-amber-950/40"
+        >
+            <div class="flex items-start gap-3">
+                <span
+                    class="material-symbols-outlined text-[22px] text-amber-600 dark:text-amber-400"
+                    >monitoring</span
+                >
+                <div>
+                    <h2
+                        class="text-base font-bold text-slate-900 dark:text-slate-100"
+                    >
+                        Hubungkan Google Analytics
+                    </h2>
+                    <p
+                        class="mt-1 max-w-2xl text-xs leading-relaxed text-slate-600 dark:text-slate-300"
+                    >
+                        Paket Anda sudah termasuk Google Analytics, tetapi
+                        halaman publik
+                        <code class="font-mono">/p/{{ teamSlug }}</code>
+                        belum terhubung ke properti mana pun. Tempel Measurement
+                        ID dari properti Google Analytics 4 milik Anda agar
+                        kunjungan pengunjung tercatat.
+                    </p>
+                </div>
+            </div>
+            <Link
+                :href="settingsIndex.url({ current_team: teamSlug })"
+                class="flex items-center gap-1.5 rounded-xl bg-[#1e40af] px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-blue-700"
+            >
+                <span>Hubungkan sekarang</span>
+                <span class="material-symbols-outlined text-[18px]"
+                    >arrow_forward</span
+                >
+            </Link>
         </div>
 
         <!-- KPI cards -->

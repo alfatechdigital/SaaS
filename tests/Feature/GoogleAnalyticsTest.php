@@ -112,6 +112,41 @@ class GoogleAnalyticsTest extends TestCase
             ->assertDontSee('googletagmanager.com/gtag/js?id='.self::TENANT_ID, false);
     }
 
+    public function test_the_dashboard_points_the_owner_at_connecting_analytics(): void
+    {
+        $owner = User::factory()->create();
+        $team = $this->createTeamFor($owner);
+
+        $this->actingAs($owner)
+            ->get(route('dashboard', ['current_team' => $team->slug]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('googleAnalytics.connected', false)
+                ->where('googleAnalytics.canConfigure', true));
+
+        $team->setSetting('google_analytics_id', self::TENANT_ID);
+
+        $this->actingAs($owner)
+            ->get(route('dashboard', ['current_team' => $team->slug]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('googleAnalytics.connected', true)
+                ->where('googleAnalytics.canConfigure', true));
+    }
+
+    public function test_a_member_cannot_connect_analytics_from_the_dashboard(): void
+    {
+        $member = User::factory()->create();
+        $team = $this->createTeamFor($member, TeamRole::Member);
+
+        $this->actingAs($member)
+            ->get(route('dashboard', ['current_team' => $team->slug]))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('googleAnalytics.connected', false)
+                ->where('googleAnalytics.canConfigure', false));
+    }
+
     public function test_the_settings_page_exposes_the_stored_id_and_edit_flag(): void
     {
         $owner = User::factory()->create();

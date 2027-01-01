@@ -192,3 +192,5 @@ Sumber: `config/plans.php`.
 **Hasil 2026-12-29:** Tema 1, 2, 3, 5, 6 selesai; Tema 4 dialihkan ke Yuda. Verifikasi akhir: **782 test / 3897 assertion** hijau, PHPStan 0 error, Pint bersih, `npm run types:check` dan `npm run build` bersih. `syahrul-dev` sudah di-merge ke `dev`.
 
 **Hasil 2027-01-01:** Tema 4 (GA per tenant + gating) selesai — 12 test baru di `tests/Feature/GoogleAnalyticsTest.php` hijau, PHPStan 0 error, Pint bersih, `npm run types:check` dan `npm run build` bersih. Semua tema tuntas.
+
+> **Tindak lanjut GA (2027-01-01):** status, cara setup, dan backlog ada di [google-analytics.md](google-analytics.md).

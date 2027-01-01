@@ -240,6 +240,8 @@ gantt
 
 Rencana lengkap, temuan audit, dan acceptance criteria: [basic-readiness-hardening.md](basic-readiness-hardening.md).
 
+Tindak lanjut Google Analytics (status, cara setup, backlog): [google-analytics.md](google-analytics.md).
+
 - [x] **Tema 1** — Kejujuran klaim paket Basic (BR-01: subdomain belum tersedia)
 - [x] **Tema 2** — CMS Profil Perusahaan untuk Basic (BR-02: description, contact, products, social links)
 - [x] **Tema 3** — Dashboard & onboarding Basic (BR-03)

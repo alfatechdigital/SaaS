@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\Feature;
+use App\Enums\TeamPermission;
 use App\Http\Resources\ActivityLogResource;
 use App\Http\Resources\ContentItemResource;
 use App\Http\Resources\LeadResource;
@@ -111,6 +112,15 @@ class DashboardController extends Controller
             'onboarding' => [
                 'profileReady' => $profileReady,
                 'templateLabel' => $team->publicTemplate()->label(),
+            ],
+            // Google Analytics (B.4.1) is in every plan, but a tenant only
+            // starts reporting once its own Measurement ID is filled in. The
+            // dashboard is where that gap is worth pointing out — and only
+            // Owner/Admin can close it, so members do not get a dead-end CTA.
+            'googleAnalytics' => [
+                'connected' => $team->googleAnalyticsId() !== null,
+                'canConfigure' => $team->can(Feature::GoogleAnalytics)
+                    && $user->hasTeamPermission($team, TeamPermission::UpdateTeam),
             ],
         ]);
     }
