@@ -52,6 +52,7 @@ Catatan lingkungan: stream URL di GA hanya rujukan, bukan whitelist — hit dari
 - GA4 → Reports → **Realtime** (atau Admin → **DebugView**).
 - **Jangan pakai browser bawaan VS Code** untuk verifikasi: request ke `google-analytics.com` di-abort di sana (`net::ERR_ABORTED`); pakai Chrome/Edge biasa.
 - Test otomatis: `php artisan test --filter=GoogleAnalyticsTest`.
+- Status verifikasi per 2027-01-01: targeted suite hijau (`GoogleAnalyticsTest`, `DashboardTest`, `SettingsOverviewTest`, `WhatsAppSettingsTest`, `PublicCompanyProfileTest`, `PublicTemplateTest`, `ProfileUpdateTest`, `AuthenticationTest`, `PublicPageSeoTest`), PHPStan 0 error, Pint bersih, `npm run types:check` & `npm run build` bersih. **Full suite (`php artisan test`) sengaja ditunda** ke akhir sesi berikutnya.
 
 ## 4. Tindak lanjut (backlog, hasil diskusi 2027-01-01)
 
