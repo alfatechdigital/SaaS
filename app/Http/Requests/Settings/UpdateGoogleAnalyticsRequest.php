@@ -4,7 +4,7 @@ namespace App\Http\Requests\Settings;
 
 use App\Enums\TeamPermission;
 use App\Http\Requests\TeamRequest;
-use App\Support\GoogleAnalytics;
+use App\Rules\GoogleAnalyticsMeasurementId;
 use Illuminate\Contracts\Validation\ValidationRule;
 
 /**
@@ -56,20 +56,8 @@ class UpdateGoogleAnalyticsRequest extends TeamRequest
                 'nullable',
                 'string',
                 'max:32',
-                'regex:'.GoogleAnalytics::MEASUREMENT_ID_PATTERN,
+                new GoogleAnalyticsMeasurementId,
             ],
-        ];
-    }
-
-    /**
-     * Get the validation messages that apply to the request.
-     *
-     * @return array<string, string>
-     */
-    public function messages(): array
-    {
-        return [
-            'google_analytics_id.regex' => __('Measurement ID harus berformat G-XXXXXXXXXX.'),
         ];
     }
 }

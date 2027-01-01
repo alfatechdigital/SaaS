@@ -22,7 +22,7 @@ File kunci:
 
 - `app/Support/GoogleAnalytics.php` — resolver ID untuk request berjalan (`tenant → ID tenant`, `tanpa tenant → ID platform`).
 - `app/Models/Team.php::googleAnalyticsId()` — gate fitur + validasi format.
-- `app/Http/Controllers/SettingsController.php` + `app/Http/Requests/Settings/UpdateGoogleAnalyticsRequest.php` — simpan/hapus ID (Owner/Admin, butuh `Feature::GoogleAnalytics`).
+- `app/Http/Controllers/SettingsController.php` + `app/Http/Requests/Settings/UpdateGoogleAnalyticsRequest.php` + `app/Rules/GoogleAnalyticsMeasurementId.php` — simpan/hapus ID (Owner/Admin, butuh `Feature::GoogleAnalytics`) dengan pesan validasi yang menuntun.
 - `app/Providers/AppServiceProvider.php::configureAnalytics()` — view composer ke root template.
 - `resources/views/app.blade.php` — `meta[name="ga-id"]` + `gtag('config')`.
 - `resources/js/pages/admin/settings/Index.vue` — kartu Google Analytics + panduan Measurement ID.
@@ -60,14 +60,14 @@ Catatan lingkungan: stream URL di GA hanya rujukan, bukan whitelist — hit dari
 | 1 | CTA "Hubungkan Google Analytics" di dashboard tenant saat fitur ada tapi ID belum diisi + pill "Google Analytics aktif" saat sudah terhubung | Tinggi (adopsi fitur paket Basic) | Kecil | Selesai 2027-01-01 |
 | 2 | Event konversi di halaman publik: `generate_lead` saat form kontak sukses, klik CTA/WhatsApp (`email_click`, `phone_click`, `whatsapp_click`) | Tinggi (data yang berguna untuk tenant) | Sedang | Selesai 2027-01-01 |
 | 3 | Guard `GOOGLE_ANALYTICS_ID` invalid (log warning), trim `current_team.settings` dari payload Inertia, checklist deploy GA | Sedang (kualitas & keamanan) | Kecil | Selesai 2027-01-01 |
-| 4 | Pesan validasi yang menuntun (sebut `GT-` ditolak, minta salin `G-`) dan opsional dukungan ID `GT-` | Rendah–sedang | Kecil | Belum |
+| 4 | Pesan validasi yang menuntun saat tenant menempel `GT-`/`AW-`/`UA-`, plus hint di kartu Pengaturan | Rendah–sedang | Kecil | Selesai 2027-01-01 |
 
 Detail singkat:
 
 1. **Onboarding GA di dashboard** (selesai). `DashboardController` mengirim `googleAnalytics: { connected, canConfigure }`; dashboard menampilkan banner oranye berisi CTA ke Pengaturan untuk Owner/Admin saat ID kosong, dan pill biru "Google Analytics aktif" di header saat sudah terhubung.
 2. **Event konversi** (selesai). `trackEvent()` di `resources/js/lib/analytics.ts` memanggil `gtag('event', …)` hanya bila tag ada. `generate_lead` dikirim dari `onSuccess` form kontak di empat template (Klasik/Modern/Editorial/Netral); klik kanal kontak ditangani satu listener terdelegasi di `company-profile.vue` sehingga semua tautan `mailto:`/`tel:`/WhatsApp ikut terhitung tanpa menyunting belasan anchor. Outbound click & scroll sudah otomatis dari enhanced measurement.
 3. **Hardening** (selesai). (a) `GoogleAnalytics::measurementId()` sekarang mencatat `Log::warning` bila `GOOGLE_ANALYTICS_ID` terisi tapi bukan `G-…`, digate `Cache::add(..., now()->addDay())` supaya maksimal sekali sehari (bukan satu baris per page view); nilai di log disamarkan (`Str::mask`). (b) `HandleInertiaRequests` membagikan `auth.user` sebagai klon tanpa relasi (`(clone $user)->withoutRelations()`), sehingga `current_team.settings` — termasuk `google_analytics_id` — tidak lagi ikut ke frontend; frontend memang membaca tenant aktif dari prop `currentTeam`. (c) Langkah GA ditambahkan ke [deployment checklist](../operations/deployment-checklist.md) (baris env, langkah integrasi produksi, smoke test).
-4. **Kualitas input.** Saat tenant menempel ID dari layar Google Tag (`GT-…` atau `AW-…`), pesan error sekarang generik. Perjelas pesannya; kalau perlu terima `GT-` sebagai alias.
+4. **Kualitas input** (selesai). Validasi pindah dari `regex` polos ke rule `App\Rules\GoogleAnalyticsMeasurementId` yang menyebut ID yang benar-benar ditempel: `GT-…` → "ID Google Tag, salin Measurement ID `G-` dari Data streams"; `AW-…` → ID Google Ads; `UA-…` → Universal Analytics sudah tidak didukung; selain itu → contoh format `G-ABC123DEF4`. Kartu Pengaturan juga diberi hint agar tidak menempel `GT-`/`AW-`. `GT-` sengaja **tidak** diterima sebagai alias: satu jenis ID (Measurement ID) membuat perilaku tag dan dokumentasi tetap tunggal.
 
 Sengaja **tidak** dikerjakan dulu:
 

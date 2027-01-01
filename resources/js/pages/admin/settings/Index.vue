@@ -535,7 +535,9 @@ const systemRows = computed(() => [
                     Tag hanya dipasang di halaman publik tenant ini, bukan di
                     dashboard internal — statistik pengunjung tidak tercampur
                     aktivitas staf. ID ini juga tidak pernah dipakai di halaman
-                    tenant lain.
+                    tenant lain. Gunakan Measurement ID (<code>G-…</code>),
+                    bukan ID Google Tag (<code>GT-…</code>) atau Google Ads
+                    (<code>AW-…</code>).
                 </p>
             </div>
 

@@ -11,6 +11,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Inertia\Testing\AssertableInertia as Assert;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
@@ -222,17 +223,34 @@ class GoogleAnalyticsTest extends TestCase
         $this->assertNull($team->refresh()->setting('google_analytics_id'));
     }
 
-    public function test_an_invalid_measurement_id_is_rejected(): void
+    /**
+     * @return array<string, array{0: string, 1: string}>
+     */
+    public static function wrongIds(): array
+    {
+        return [
+            'google tag' => ['GT-5V9RRFKD', 'Google Tag'],
+            'google ads' => ['AW-123456789', 'Google Ads'],
+            'universal analytics' => ['UA-123456-1', 'Universal Analytics'],
+            'unrecognised' => ['bukan-sebuah-id', 'G-XXXXXXXXXX'],
+        ];
+    }
+
+    #[DataProvider('wrongIds')]
+    public function test_a_wrong_id_format_is_rejected_with_a_guiding_message(string $value, string $expected): void
     {
         $owner = User::factory()->create();
         $team = $this->createTeamFor($owner);
 
         $this->actingAs($owner)
             ->put(route('settings.google-analytics', ['current_team' => $team->slug]), [
-                'google_analytics_id' => 'UA-123456-1',
+                'google_analytics_id' => $value,
             ])
             ->assertSessionHasErrors('google_analytics_id');
 
+        $message = (string) session('errors')->first('google_analytics_id');
+
+        $this->assertStringContainsString($expected, $message);
         $this->assertNull($team->refresh()->setting('google_analytics_id'));
     }
 
