@@ -65,7 +65,7 @@ class PortfolioItemController extends Controller
 
         Inertia::flash('toast', [
             'type' => 'success',
-            'message' => __('Portfolio ditambahkan.'),
+            'message' => __('Portfolio added.'),
         ]);
 
         return back();
@@ -97,7 +97,7 @@ class PortfolioItemController extends Controller
 
         Inertia::flash('toast', [
             'type' => 'success',
-            'message' => __('Portfolio diperbarui.'),
+            'message' => __('Portfolio updated.'),
         ]);
 
         return back();
@@ -121,7 +121,7 @@ class PortfolioItemController extends Controller
 
         Inertia::flash('toast', [
             'type' => 'success',
-            'message' => __('Portfolio dihapus.'),
+            'message' => __('Portfolio deleted.'),
         ]);
 
         return back();

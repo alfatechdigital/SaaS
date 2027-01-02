@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
+import { useTranslations } from '@/composables/useTranslations';
 import { update as companyProfileUpdate } from '@/routes/company-profile';
 import { companyProfile as publicCompanyProfile } from '@/routes/public';
 import { index as settingsIndex } from '@/routes/settings';
@@ -24,6 +25,8 @@ const props = defineProps<{
 }>();
 
 const page = usePage();
+const { t } = useTranslations();
+const terms = computed(() => page.props.terms);
 const teamSlug = computed(() => page.props.currentTeam?.slug ?? '');
 
 const activeTab = ref<'editor' | 'preview'>('editor');
@@ -65,8 +68,8 @@ const cardClass =
 function addService(): void {
     form.services.push({
         id: `srv-${Date.now()}`,
-        name: 'Layanan Baru',
-        desc: 'Deskripsi layanan baru...',
+        name: t('New service'),
+        desc: t('New service description...'),
         icon: 'code',
     });
 }
@@ -78,8 +81,8 @@ function removeService(index: number): void {
 function addProduct(): void {
     form.products.push({
         id: `prod-${Date.now()}`,
-        name: 'Produk Baru',
-        desc: 'Deskripsi produk baru...',
+        name: t('New product'),
+        desc: t('New product description...'),
     });
 }
 
@@ -89,8 +92,8 @@ function removeProduct(index: number): void {
 
 function addFaq(): void {
     form.faq.push({
-        question: 'Pertanyaan umum baru?',
-        answer: 'Jawaban penjelasan pertanyaan...',
+        question: t('New general question?'),
+        answer: t('Answer explaining the question...'),
     });
 }
 
@@ -106,7 +109,7 @@ function save(): void {
 </script>
 
 <template>
-    <Head title="Profil Perusahaan" />
+    <Head :title="t(terms.profile ?? 'Company profile')" />
 
     <div class="space-y-6 pb-12">
         <!-- Header -->
@@ -117,13 +120,20 @@ function save(): void {
                 <h1
                     class="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl dark:text-slate-100"
                 >
-                    CMS Profil Perusahaan
+                    {{
+                        t('CMS :profile', {
+                            profile: t(terms.profile ?? 'Company profile'),
+                        })
+                    }}
                 </h1>
                 <p
                     class="mt-1 text-xs text-slate-500 sm:text-sm dark:text-slate-400"
                 >
-                    Kelola konten profil, layanan, produk, kontak resmi, dan FAQ
-                    perusahaan.
+                    {{
+                        t(
+                            'Manage profile content, services, products, official contacts and FAQ.',
+                        )
+                    }}
                 </p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
@@ -136,7 +146,7 @@ function save(): void {
                     <span class="material-symbols-outlined text-[18px]"
                         >open_in_new</span
                     >
-                    <span>Buka Website Publik</span>
+                    <span>{{ t('Open public website') }}</span>
                 </a>
                 <button
                     type="button"
@@ -148,7 +158,7 @@ function save(): void {
                     ]"
                     @click="activeTab = 'editor'"
                 >
-                    Formulir CMS
+                    {{ t('CMS form') }}
                 </button>
                 <button
                     type="button"
@@ -160,7 +170,7 @@ function save(): void {
                     ]"
                     @click="activeTab = 'preview'"
                 >
-                    Live Preview
+                    {{ t('Live preview') }}
                 </button>
             </div>
         </div>
@@ -182,15 +192,18 @@ function save(): void {
                         <h2
                             class="text-sm font-bold tracking-tight text-slate-900 dark:text-slate-100"
                         >
-                            Template Halaman Publik
+                            {{ t('Public page template') }}
                         </h2>
                         <p
                             class="mt-1 text-xs leading-relaxed text-slate-500 dark:text-slate-400"
                         >
-                            Pemilihan template sekarang ada di menu
-                            <strong>Pengaturan</strong>, berdampingan dengan
-                            tema dan pengaturan sistem. Template hanya mengubah
-                            tampilan; konten profil dan portofolio tetap sama.
+                            {{ t('Template selection now lives in') }}
+                            <strong>{{ t('Settings') }}</strong
+                            >{{
+                                t(
+                                    ', next to the theme and system settings. A template changes appearance only; profile and portfolio content stays the same.',
+                                )
+                            }}
                         </p>
                     </div>
                 </div>
@@ -201,7 +214,7 @@ function save(): void {
                     <span class="material-symbols-outlined text-[18px]"
                         >settings</span
                     >
-                    <span>Buka Pengaturan</span>
+                    <span>{{ t('Open settings') }}</span>
                 </Link>
             </div>
 
@@ -214,16 +227,16 @@ function save(): void {
                             class="material-symbols-outlined text-[20px] text-blue-700 dark:text-blue-400"
                             >domain</span
                         >
-                        <span>Identitas &amp; Informasi Utama</span>
+                        <span>{{ t('Identity & main information') }}</span>
                     </h2>
 
                     <div
                         class="grid grid-cols-1 gap-4 text-xs sm:grid-cols-2 sm:text-sm"
                     >
                         <div>
-                            <label :class="labelClass"
-                                >Nama Resmi Perusahaan</label
-                            >
+                            <label :class="labelClass">{{
+                                t('Official company name')
+                            }}</label>
                             <input
                                 v-model="form.company_name"
                                 :class="inputClass"
@@ -237,7 +250,9 @@ function save(): void {
                         </div>
 
                         <div>
-                            <label :class="labelClass">Email Resmi</label>
+                            <label :class="labelClass">{{
+                                t('Official email')
+                            }}</label>
                             <input
                                 v-model="form.email"
                                 type="email"
@@ -252,18 +267,22 @@ function save(): void {
                         </div>
 
                         <div>
-                            <label :class="labelClass"
-                                >Nomor Telepon / WhatsApp</label
-                            >
+                            <label :class="labelClass">{{
+                                t('Phone / WhatsApp number')
+                            }}</label>
                             <input v-model="form.phone" :class="inputClass" />
                         </div>
 
                         <div>
-                            <label :class="labelClass">Narahubung</label>
+                            <label :class="labelClass">{{
+                                t('Contact person')
+                            }}</label>
                             <input
                                 v-model="form.contact"
                                 :class="inputClass"
-                                placeholder="Nama orang yang bisa dihubungi"
+                                :placeholder="
+                                    t('Name of the person to contact')
+                                "
                             />
                             <p
                                 v-if="form.errors.contact"
@@ -274,11 +293,13 @@ function save(): void {
                         </div>
 
                         <div>
-                            <label :class="labelClass">Website URL</label>
+                            <label :class="labelClass">{{
+                                t('Website URL')
+                            }}</label>
                             <input
                                 v-model="form.social_links.website"
                                 :class="inputClass"
-                                placeholder="https://contoh.com"
+                                :placeholder="t('https://example.com')"
                             />
                             <p
                                 v-if="form.errors['social_links.website']"
@@ -289,11 +310,15 @@ function save(): void {
                         </div>
 
                         <div>
-                            <label :class="labelClass">Instagram</label>
+                            <label :class="labelClass">{{
+                                t('Instagram')
+                            }}</label>
                             <input
                                 v-model="form.social_links.instagram"
                                 :class="inputClass"
-                                placeholder="https://instagram.com/akun"
+                                :placeholder="
+                                    t('https://instagram.com/account')
+                                "
                             />
                             <p
                                 v-if="form.errors['social_links.instagram']"
@@ -304,7 +329,9 @@ function save(): void {
                         </div>
 
                         <div>
-                            <label :class="labelClass">LinkedIn</label>
+                            <label :class="labelClass">{{
+                                t('LinkedIn')
+                            }}</label>
                             <input
                                 v-model="form.social_links.linkedin"
                                 :class="inputClass"
@@ -319,7 +346,7 @@ function save(): void {
                         </div>
 
                         <div>
-                            <label :class="labelClass">GitHub</label>
+                            <label :class="labelClass">{{ t('GitHub') }}</label>
                             <input
                                 v-model="form.social_links.github"
                                 :class="inputClass"
@@ -335,17 +362,25 @@ function save(): void {
                     </div>
 
                     <div class="text-xs sm:text-sm">
-                        <label :class="labelClass">Alamat Kantor</label>
+                        <label :class="labelClass">{{
+                            t('Office address')
+                        }}</label>
                         <input v-model="form.address" :class="inputClass" />
                     </div>
 
                     <div class="text-xs sm:text-sm">
-                        <label :class="labelClass">Deskripsi Singkat</label>
+                        <label :class="labelClass">{{
+                            t('Short description')
+                        }}</label>
                         <textarea
                             v-model="form.description"
                             rows="2"
                             :class="textareaClass"
-                            placeholder="Satu-dua kalimat tentang usaha atau organisasi Anda"
+                            :placeholder="
+                                t(
+                                    'One or two sentences about your business or organisation',
+                                )
+                            "
                         />
                         <p
                             v-if="form.errors.description"
@@ -356,9 +391,9 @@ function save(): void {
                     </div>
 
                     <div class="text-xs sm:text-sm">
-                        <label :class="labelClass"
-                            >Tentang Kami (About Story)</label
-                        >
+                        <label :class="labelClass">{{
+                            t('About (story)')
+                        }}</label>
                         <textarea
                             v-model="form.about"
                             rows="4"
@@ -378,7 +413,7 @@ function save(): void {
                             >
                                 design_services
                             </span>
-                            <span>Layanan Unggulan</span>
+                            <span>{{ t('Featured services') }}</span>
                         </h2>
                         <button
                             type="button"
@@ -388,7 +423,7 @@ function save(): void {
                             <span class="material-symbols-outlined text-[16px]"
                                 >add</span
                             >
-                            <span>Tambah Layanan</span>
+                            <span>{{ t('Add service') }}</span>
                         </button>
                     </div>
 
@@ -414,7 +449,7 @@ function save(): void {
                                 <button
                                     type="button"
                                     class="p-1 text-rose-500 hover:text-rose-700"
-                                    title="Hapus layanan"
+                                    :title="t('Remove service')"
                                     @click="removeService(index)"
                                 >
                                     <span
@@ -425,13 +460,13 @@ function save(): void {
                             </div>
                             <input
                                 v-model="service.name"
-                                placeholder="Nama Layanan"
+                                :placeholder="t('Service name')"
                                 class="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-900 focus:ring-2 focus:ring-blue-600 focus:outline-none sm:text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
                             />
                             <textarea
                                 v-model="service.desc"
                                 rows="2"
-                                placeholder="Deskripsi ruang lingkup layanan..."
+                                :placeholder="t('Scope of the service...')"
                                 class="w-full rounded-lg border border-slate-200 bg-white p-2.5 text-xs leading-relaxed text-slate-900 focus:ring-2 focus:ring-blue-600 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
                             />
                         </div>
@@ -448,7 +483,7 @@ function save(): void {
                                 class="material-symbols-outlined text-[20px] text-blue-700 dark:text-blue-400"
                                 >inventory_2</span
                             >
-                            <span>Produk &amp; Penawaran</span>
+                            <span>{{ t('Products & offers') }}</span>
                         </h2>
                         <button
                             type="button"
@@ -458,7 +493,7 @@ function save(): void {
                             <span class="material-symbols-outlined text-[16px]"
                                 >add</span
                             >
-                            <span>Tambah Produk</span>
+                            <span>{{ t('Add product') }}</span>
                         </button>
                     </div>
 
@@ -473,8 +508,11 @@ function save(): void {
                         v-if="form.products.length === 0"
                         class="rounded-xl border border-dashed border-slate-200 p-4 text-xs text-slate-500 dark:border-slate-700 dark:text-slate-400"
                     >
-                        Belum ada produk. Tambahkan untuk menampilkannya di
-                        halaman publik.
+                        {{
+                            t(
+                                'No products yet. Add one to show it on the public page.',
+                            )
+                        }}
                     </p>
 
                     <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -492,7 +530,7 @@ function save(): void {
                                 <button
                                     type="button"
                                     class="p-1 text-rose-500 hover:text-rose-700"
-                                    title="Hapus produk"
+                                    :title="t('Remove product')"
                                     @click="removeProduct(index)"
                                 >
                                     <span
@@ -503,7 +541,7 @@ function save(): void {
                             </div>
                             <input
                                 v-model="product.name"
-                                placeholder="Nama Produk"
+                                :placeholder="t('Product name')"
                                 class="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-900 focus:ring-2 focus:ring-blue-600 focus:outline-none sm:text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
                             />
                             <p
@@ -515,7 +553,7 @@ function save(): void {
                             <textarea
                                 v-model="product.desc"
                                 rows="2"
-                                placeholder="Deskripsi singkat produk..."
+                                :placeholder="t('Short product description...')"
                                 class="w-full rounded-lg border border-slate-200 bg-white p-2.5 text-xs leading-relaxed text-slate-900 focus:ring-2 focus:ring-blue-600 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
                             />
                         </div>
@@ -532,7 +570,9 @@ function save(): void {
                                 class="material-symbols-outlined text-[20px] text-blue-700 dark:text-blue-400"
                                 >help</span
                             >
-                            <span>Frequently Asked Questions (FAQ)</span>
+                            <span>{{
+                                t('Frequently asked questions (FAQ)')
+                            }}</span>
                         </h2>
                         <button
                             type="button"
@@ -542,7 +582,7 @@ function save(): void {
                             <span class="material-symbols-outlined text-[16px]"
                                 >add</span
                             >
-                            <span>Tambah FAQ</span>
+                            <span>{{ t('Add FAQ') }}</span>
                         </button>
                     </div>
 
@@ -561,7 +601,7 @@ function save(): void {
                                 <button
                                     type="button"
                                     class="p-1 text-rose-500 hover:text-rose-700"
-                                    title="Hapus FAQ"
+                                    :title="t('Remove FAQ')"
                                     @click="removeFaq(index)"
                                 >
                                     <span
@@ -572,13 +612,13 @@ function save(): void {
                             </div>
                             <input
                                 v-model="item.question"
-                                placeholder="Pertanyaan..."
+                                :placeholder="t('Question...')"
                                 class="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-900 focus:ring-2 focus:ring-blue-600 focus:outline-none sm:text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
                             />
                             <textarea
                                 v-model="item.answer"
                                 rows="2"
-                                placeholder="Jawaban resmi..."
+                                :placeholder="t('Answer...')"
                                 class="w-full rounded-lg border border-slate-200 bg-white p-2.5 text-xs text-slate-900 focus:ring-2 focus:ring-blue-600 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
                             />
                         </div>
@@ -598,8 +638,8 @@ function save(): void {
                         >
                         <span>{{
                             form.processing
-                                ? 'Menyimpan...'
-                                : 'Simpan Perubahan CMS'
+                                ? t('Saving...')
+                                : t('Save CMS changes')
                         }}</span>
                     </button>
                 </div>
@@ -615,12 +655,16 @@ function save(): void {
                 <span
                     class="inline-flex items-center rounded-full border border-blue-100 bg-blue-50 px-3 py-1 text-xs font-bold text-blue-700 dark:border-blue-900 dark:bg-blue-950/60 dark:text-blue-300"
                 >
-                    Profil Resmi Perusahaan
+                    {{
+                        t('Official :profile', {
+                            profile: t(terms.profile ?? 'Company profile'),
+                        })
+                    }}
                 </span>
                 <h2
                     class="text-2xl font-black tracking-tight text-slate-900 sm:text-4xl dark:text-slate-100"
                 >
-                    {{ form.company_name || 'Nama Perusahaan' }}
+                    {{ form.company_name || t('Company name') }}
                 </h2>
                 <p
                     class="text-sm leading-relaxed text-slate-600 sm:text-base dark:text-slate-300"
@@ -638,7 +682,7 @@ function save(): void {
                         <span class="material-symbols-outlined text-[18px]"
                             >chat</span
                         >
-                        <span>Hubungi Kami via WhatsApp</span>
+                        <span>{{ t('Contact us via WhatsApp') }}</span>
                     </a>
                 </div>
             </div>
@@ -648,11 +692,10 @@ function save(): void {
                     <h3
                         class="text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100"
                     >
-                        Layanan Kami
+                        {{ t('Our services') }}
                     </h3>
                     <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                        Pilihan layanan yang dapat disesuaikan dengan kebutuhan
-                        Anda.
+                        {{ t('Services you can tailor to your needs.') }}
                     </p>
                 </div>
 
@@ -689,7 +732,7 @@ function save(): void {
                 <h3
                     class="text-center text-lg font-bold tracking-tight text-slate-900 dark:text-slate-100"
                 >
-                    Pertanyaan yang Sering Diajukan (FAQ)
+                    {{ t('Frequently asked questions (FAQ)') }}
                 </h3>
                 <div class="space-y-3">
                     <div

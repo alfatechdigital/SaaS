@@ -1,7 +1,7 @@
 # Generalisasi Backend Tenant (TBU) — Spesifikasi & Rencana Bertahap
 
 > **Tanggal spec:** 2027-01-01
-> **Status:** 🚧 **Sedang dikerjakan — Tahap A–C selesai, Tahap D sebagian (D8 + D1) 2027-01-02.** Halaman modul lain (D2–D7) belum diterjemahkan, jadi UI masih campur bila bahasa default `en`.
+> **Status:** 🚧 **Sedang dikerjakan — Tahap A–C selesai; Tahap D berjalan (D8, D1, D2, dan separuh D3/portofolio selesai 2027-01-02).** Sisa D3 (proyek/tugas) dan D4–D7 belum diterjemahkan, jadi UI masih campur bila bahasa default `en`.
 > **Kode pekerjaan:** `TBU` (Tenant Backend untuk Umum)
 > **Konteks:** pasca launching 2027-01-01, masuk **gelombang 2** (lihat [implementation-schedule.md](implementation-schedule.md)).
 > **Inventaris teks & temuan audit pendamping:** [tenant-backend-inventaris-teks.md](tenant-backend-inventaris-teks.md)
@@ -442,8 +442,8 @@ Urutan wajib: **A → B → C → D → E → F**. Setiap tahap = satu PR fokus;
 Per halaman: pindahkan literal ke kamus, ganti label status ke `*Label` dari resource, selesaikan `id` + `en`.
 
 - [x] D1. Dashboard (`admin/dashboard/Index.vue`, 2027-01-02): seluruh teks tampil lewat `t()` (80+ string), metrik memakai `terms` (`Active :project`, `Pipeline :lead`, `:content schedule`, `Running :project…`, nama kolom ekspor), nama bulan memakai `Intl.DateTimeFormat(locale)` (array `MONTH_NAMES` Indonesia dihapus), nominal/tanggal/relatif memakai `useFormat()`, header + ringkasan + nama berkas CSV ikut kamus. `DashboardController` tidak berubah (props `*Label` sudah dari enum).
-- [ ] D2. Profil Perusahaan (`admin/company-profile/Edit.vue`) — termasuk kata "layanan"/"produk" mengikuti `terms`.
-- [ ] D3. Portofolio (`admin/portfolio/Index.vue`) dan Proyek + Tugas (`admin/projects/Index.vue`, `TaskController`).
+- [x] D2. Profil Perusahaan (`admin/company-profile/Edit.vue`, 2027-01-02): seluruh teks lewat `t()`, judul memakai `terms.profile` (`CMS :profile`, `:profile Resmi`), placeholder/label/aria ikut kamus; pesan flash `CompanyProfileController` pindah ke key Inggris (`Company profile updated.`) dan dihapus dari allowlist legacy.
+- [ ] D3. Portofolio (`admin/portfolio/Index.vue`) dan Proyek + Tugas (`admin/projects/Index.vue`, `TaskController`). **Portofolio selesai 2027-01-02** (`:portfolio` + `terms.portfolio` di judul/katalog/tombol/konfirmasi/ekspor; default form `category`/`technologies` dikosongkan agar tidak memihak software house; flash `PortfolioItemController` → `Portfolio added/updated/deleted.`). **Proyek + Tugas belum.**
 - [ ] D4. Leads/CRM (`admin/leads/Index.vue` + dialog konversi + pesan flash `LeadController`).
 - [ ] D5. Konten (`admin/content/Index.vue`).
 - [ ] D6. Keuangan (`admin/finance/Index.vue`) + Invoice pelanggan (`admin/customer-invoices/Index.vue`).
@@ -453,6 +453,8 @@ Per halaman: pindahkan literal ke kamus, ganti label status ke `*Label` dari res
 **Catatan D8:** 8 berkas ikut menyesuaikan ke helper kelas saja (dashboard, projects, leads, content, customer-invoices, activity-logs, `public/invoice.vue`, `public/invoice-status.vue`); `customer-invoices` memakai `invoice.statusLabel` dari resource. Verifikasi: `npm run types:check`, `npm run build`, `vp check` hijau.
 
 **Catatan D1:** kamus bertambah 82 entri (total 149). Verifikasi: `DictionaryTest` hijau (memastikan semua literal `t()` dashboard terdaftar di `lang/en.json`), `npm run types:check`, `npm run build`, `vp check` bersih, pemindai teks Indonesia di template dashboard = 0 baris.
+
+**Catatan D2 + D3 (portofolio):** kamus kini 240 entri; allowlist legacy turun dari 118 → 114 key (4 pesan flash controller dipindah ke key Inggris). Verifikasi: `php artisan test --filter='Dictionary|PortfolioItem|CompanyProfile'` hijau (55 test, 5.349 assertion), `npm run types:check`, `npm run build`, `vp check` bersih, pemindai sisa teks Indonesia di kedua halaman = 0 baris.
 
 **Acceptance (per halaman):** `grep` template tidak menemukan teks tampil literal; kedua bahasa lengkap; `npm run types:check` & `npm run build` bersih; test halaman terkait hijau setelah assertion disesuaikan.
 

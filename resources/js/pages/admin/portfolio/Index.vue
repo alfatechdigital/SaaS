@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { Head, router, useForm, usePage } from '@inertiajs/vue3';
+import { useTranslations } from '@/composables/useTranslations';
 import Modal from '@/components/Modal.vue';
 import { useFeatures } from '@/composables/useFeatures';
 import {
@@ -22,6 +23,8 @@ const props = defineProps<{
 }>();
 
 const page = usePage();
+const { t } = useTranslations();
+const terms = computed(() => page.props.terms);
 const teamSlug = computed(() => page.props.currentTeam?.slug ?? '');
 const { can: canUseFeature } = useFeatures();
 const canUploadImage = computed(() => canUseFeature('file_upload'));
@@ -73,9 +76,9 @@ function today(): string {
 const form = useForm({
     title: '',
     client: '',
-    category: 'Enterprise ERP',
+    category: '',
     description: '',
-    technologies: 'React, Node.js, Tailwind CSS',
+    technologies: '',
     image: null as File | null,
     image_url: '',
     project_url: '',
@@ -199,7 +202,16 @@ function togglePublished(item: PortfolioItem): void {
 }
 
 function remove(item: PortfolioItem): void {
-    if (!window.confirm(`Hapus portofolio "${item.title}"?`)) {
+    if (
+        !window.confirm(
+            t('Delete :portfolio ":title"?', {
+                portfolio: t(
+                    terms.value.portfolio ?? 'Portfolio',
+                ).toLowerCase(),
+                title: item.title,
+            }),
+        )
+    ) {
         return;
     }
 
@@ -214,7 +226,7 @@ function remove(item: PortfolioItem): void {
 </script>
 
 <template>
-    <Head title="Portofolio" />
+    <Head :title="t(terms.portfolio ?? 'Portfolio')" />
 
     <div class="space-y-6 pb-12">
         <!-- Header -->
@@ -225,13 +237,20 @@ function remove(item: PortfolioItem): void {
                 <h1
                     class="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl dark:text-slate-100"
                 >
-                    Katalog Portofolio &amp; Case Studies
+                    {{
+                        t(':portfolio catalogue & case studies', {
+                            portfolio: t(terms.portfolio ?? 'Portfolio'),
+                        })
+                    }}
                 </h1>
                 <p
                     class="mt-1 text-xs text-slate-500 sm:text-sm dark:text-slate-400"
                 >
-                    Showcase proyek software pilihan untuk presentasi klien dan
-                    profil website publik.
+                    {{
+                        t(
+                            'Selected work for client presentations and your public profile.',
+                        )
+                    }}
                 </p>
             </div>
             <button
@@ -239,7 +258,11 @@ function remove(item: PortfolioItem): void {
                 @click="openCreateModal"
             >
                 <span class="material-symbols-outlined text-[18px]">add</span>
-                <span>Tambah Portofolio</span>
+                <span>{{
+                    t('Add :portfolio', {
+                        portfolio: t(terms.portfolio ?? 'Portfolio'),
+                    })
+                }}</span>
             </button>
         </div>
 
@@ -261,7 +284,7 @@ function remove(item: PortfolioItem): void {
                     ]"
                     @click="categoryFilter = cat"
                 >
-                    {{ cat === 'all' ? 'Semua Kategori' : cat }}
+                    {{ cat === 'all' ? t('All categories') : cat }}
                 </button>
             </div>
 
@@ -272,7 +295,13 @@ function remove(item: PortfolioItem): void {
                 >
                 <input
                     v-model="searchQuery"
-                    placeholder="Cari portofolio..."
+                    :placeholder="
+                        t('Search :portfolio...', {
+                            portfolio: t(
+                                terms.portfolio ?? 'Portfolio',
+                            ).toLowerCase(),
+                        })
+                    "
                     class="h-10 w-full rounded-xl border border-slate-200 bg-white pr-3 pl-9 text-xs text-slate-900 focus:ring-2 focus:ring-blue-600 focus:outline-none sm:text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
                 />
             </div>
@@ -290,7 +319,13 @@ function remove(item: PortfolioItem): void {
             <p
                 class="mt-2 text-sm font-semibold text-slate-500 dark:text-slate-400"
             >
-                Belum ada portofolio yang cocok.
+                {{
+                    t('No matching :portfolio.', {
+                        portfolio: t(
+                            terms.portfolio ?? 'Portfolio',
+                        ).toLowerCase(),
+                    })
+                }}
             </p>
         </div>
 
@@ -324,7 +359,7 @@ function remove(item: PortfolioItem): void {
                                 v-if="item.featured"
                                 class="rounded-md bg-amber-500 px-2.5 py-1 text-[10px] font-bold text-white shadow-xs"
                             >
-                                Featured
+                                {{ t('Featured') }}
                             </span>
                         </div>
                         <div class="absolute top-3 right-3">
@@ -337,7 +372,7 @@ function remove(item: PortfolioItem): void {
                                 ]"
                                 @click="togglePublished(item)"
                             >
-                                {{ item.published ? 'Live Publik' : 'Draf' }}
+                                {{ item.published ? t('Live') : t('Draft') }}
                             </button>
                         </div>
                     </div>
@@ -386,7 +421,7 @@ function remove(item: PortfolioItem): void {
                             :href="item.projectUrl"
                             target="_blank"
                             rel="noreferrer"
-                            title="Buka Link Proyek"
+                            :title="t('Open project link')"
                             class="rounded-lg p-1.5 text-blue-700 transition-colors hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-slate-800"
                         >
                             <span class="material-symbols-outlined text-[18px]"
@@ -394,7 +429,13 @@ function remove(item: PortfolioItem): void {
                             >
                         </a>
                         <button
-                            title="Edit Portofolio"
+                            :title="
+                                t('Edit :portfolio', {
+                                    portfolio: t(
+                                        terms.portfolio ?? 'Portfolio',
+                                    ),
+                                })
+                            "
                             class="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-blue-700 dark:hover:bg-slate-800"
                             @click="openEditModal(item)"
                         >
@@ -403,7 +444,13 @@ function remove(item: PortfolioItem): void {
                             >
                         </button>
                         <button
-                            title="Hapus Portofolio"
+                            :title="
+                                t('Delete :portfolio', {
+                                    portfolio: t(
+                                        terms.portfolio ?? 'Portfolio',
+                                    ),
+                                })
+                            "
                             class="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/50"
                             @click="remove(item)"
                         >
@@ -419,18 +466,30 @@ function remove(item: PortfolioItem): void {
         <!-- Create / edit modal -->
         <Modal
             :is-open="isModalOpen"
-            :title="editingItem ? 'Edit Portofolio' : 'Tambah Portofolio Baru'"
-            subtitle="Publikasikan hasil pengerjaan proyek software."
+            :title="
+                editingItem
+                    ? t('Edit :portfolio', {
+                          portfolio: t(terms.portfolio ?? 'Portfolio'),
+                      })
+                    : t('Add new :portfolio', {
+                          portfolio: t(terms.portfolio ?? 'Portfolio'),
+                      })
+            "
+            :subtitle="t('Publish a piece of your work to the public website.')"
             @close="isModalOpen = false"
         >
             <form class="space-y-4 text-xs sm:text-sm" @submit.prevent="save">
                 <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <div>
-                        <label :class="labelClass">Judul Case Study *</label>
+                        <label :class="labelClass">{{
+                            t('Case study title *')
+                        }}</label>
                         <input
                             v-model="form.title"
                             required
-                            placeholder="Contoh: Platform Telemedicine SehatPlus"
+                            :placeholder="
+                                t('e.g. SehatPlus Telemedicine Platform')
+                            "
                             :class="inputClass"
                         />
                         <p
@@ -442,10 +501,12 @@ function remove(item: PortfolioItem): void {
                     </div>
 
                     <div>
-                        <label :class="labelClass">Nama Klien</label>
+                        <label :class="labelClass">{{
+                            t('Client name')
+                        }}</label>
                         <input
                             v-model="form.client"
-                            placeholder="Contoh: RS Medika Utama"
+                            :placeholder="t('e.g. Medika Utama Hospital')"
                             :class="inputClass"
                         />
                         <p
@@ -459,16 +520,18 @@ function remove(item: PortfolioItem): void {
 
                 <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <div>
-                        <label :class="labelClass">Kategori Proyek</label>
+                        <label :class="labelClass">{{ t('Category') }}</label>
                         <input
                             v-model="form.category"
-                            placeholder="Enterprise ERP / Mobile App / E-Commerce"
+                            :placeholder="t('Retail / Services / Education')"
                             :class="inputClass"
                         />
                     </div>
 
                     <div>
-                        <label :class="labelClass">Tanggal Penyelesaian</label>
+                        <label :class="labelClass">{{
+                            t('Completion date')
+                        }}</label>
                         <input
                             v-model="form.completion_date"
                             type="date"
@@ -479,9 +542,9 @@ function remove(item: PortfolioItem): void {
 
                 <div class="space-y-3">
                     <div v-if="canUploadImage">
-                        <label :class="labelClass"
-                            >Upload Gambar (JPG/PNG/WebP, maks 2MB)</label
-                        >
+                        <label :class="labelClass">{{
+                            t('Upload image (JPG/PNG/WebP, max 2MB)')
+                        }}</label>
                         <input
                             type="file"
                             accept="image/jpeg,image/png,image/webp"
@@ -503,7 +566,7 @@ function remove(item: PortfolioItem): void {
                     >
                         <img
                             :src="imagePreview"
-                            alt="Pratinjau gambar portofolio"
+                            :alt="t('Portfolio image preview')"
                             class="h-40 w-full object-cover"
                         />
                     </div>
@@ -511,8 +574,8 @@ function remove(item: PortfolioItem): void {
                     <div>
                         <label :class="labelClass">{{
                             canUploadImage
-                                ? 'atau URL Gambar (opsional)'
-                                : 'URL Gambar / Tangkapan Layar'
+                                ? t('or image URL (optional)')
+                                : t('Image URL / screenshot')
                         }}</label>
                         <input
                             v-model="form.image_url"
@@ -529,9 +592,9 @@ function remove(item: PortfolioItem): void {
                 </div>
 
                 <div>
-                    <label :class="labelClass"
-                        >URL Demonstrasi / Live Link</label
-                    >
+                    <label :class="labelClass">{{
+                        t('Demo URL / live link')
+                    }}</label>
                     <input
                         v-model="form.project_url"
                         placeholder="https://..."
@@ -540,24 +603,30 @@ function remove(item: PortfolioItem): void {
                 </div>
 
                 <div>
-                    <label :class="labelClass"
-                        >Teknologi yang Digunakan (Pisahkan koma)</label
-                    >
+                    <label :class="labelClass">{{
+                        t('Tags (comma separated)')
+                    }}</label>
                     <input
                         v-model="form.technologies"
-                        placeholder="React, TypeScript, Tailwind CSS, Docker"
+                        :placeholder="
+                            t('Example: React, TypeScript, Tailwind CSS')
+                        "
                         :class="inputClass"
                     />
                 </div>
 
                 <div>
-                    <label :class="labelClass"
-                        >Deskripsi &amp; Dampak Solusi</label
-                    >
+                    <label :class="labelClass">{{
+                        t('Description & impact')
+                    }}</label>
                     <textarea
                         v-model="form.description"
                         rows="3"
-                        placeholder="Jelaskan masalah klien dan arsitektur yang dibangun..."
+                        :placeholder="
+                            t(
+                                'Explain the client problem and what you built...',
+                            )
+                        "
                         :class="textareaClass"
                     />
                 </div>
@@ -571,7 +640,7 @@ function remove(item: PortfolioItem): void {
                             type="checkbox"
                             class="rounded text-blue-600 focus:ring-blue-500"
                         />
-                        <span>Tampilkan sebagai Featured Showcase</span>
+                        <span>{{ t('Show as featured') }}</span>
                     </label>
 
                     <label
@@ -582,7 +651,7 @@ function remove(item: PortfolioItem): void {
                             type="checkbox"
                             class="rounded text-blue-600 focus:ring-blue-500"
                         />
-                        <span>Publikasikan ke Website Publik</span>
+                        <span>{{ t('Publish to the public website') }}</span>
                     </label>
                 </div>
 
@@ -594,7 +663,7 @@ function remove(item: PortfolioItem): void {
                         class="rounded-xl px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
                         @click="isModalOpen = false"
                     >
-                        Batal
+                        {{ t('Cancel') }}
                     </button>
                     <button
                         type="submit"
@@ -603,8 +672,12 @@ function remove(item: PortfolioItem): void {
                     >
                         {{
                             form.processing
-                                ? 'Menyimpan...'
-                                : 'Simpan Portofolio'
+                                ? t('Saving...')
+                                : t('Save :portfolio', {
+                                      portfolio: t(
+                                          terms.portfolio ?? 'Portfolio',
+                                      ),
+                                  })
                         }}
                     </button>
                 </div>

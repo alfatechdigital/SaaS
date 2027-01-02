@@ -54,7 +54,7 @@ class CompanyProfileController extends Controller
 
         Inertia::flash('toast', [
             'type' => 'success',
-            'message' => __('Profil perusahaan diperbarui.'),
+            'message' => __('Company profile updated.'),
         ]);
 
         return back();
