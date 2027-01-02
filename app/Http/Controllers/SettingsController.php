@@ -8,6 +8,7 @@ use App\Enums\PublicTemplate;
 use App\Enums\TeamPermission;
 use App\Http\Requests\Settings\UpdateGoogleAnalyticsRequest;
 use App\Http\Requests\Settings\UpdatePublicTemplateRequest;
+use App\Http\Requests\Settings\UpdateTenantIndustryRequest;
 use App\Http\Requests\Settings\UpdateTenantLocaleRequest;
 use App\Support\CurrentTeam;
 use Illuminate\Http\RedirectResponse;
@@ -110,6 +111,26 @@ class SettingsController extends Controller
         Inertia::flash('toast', [
             'type' => 'success',
             'message' => __('Language saved.'),
+        ]);
+
+        return back();
+    }
+
+    /**
+     * Change the tenant's industry preset.
+     *
+     * Only the vocabulary changes; features, permissions, routes and data are
+     * untouched (TBU-PDR-04).
+     */
+    public function updateIndustry(UpdateTenantIndustryRequest $request): RedirectResponse
+    {
+        $team = $request->team();
+
+        $team->setSetting('industry', $request->validated('industry'));
+
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => __('Business type saved.'),
         ]);
 
         return back();

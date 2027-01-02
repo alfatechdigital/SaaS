@@ -8,6 +8,7 @@ import { edit as profileEdit } from '@/routes/profile';
 import { edit as securityEdit } from '@/routes/security';
 import {
     googleAnalytics as googleAnalyticsRoute,
+    industry as industryRoute,
     locale as localeRoute,
     publicTemplate as publicTemplateRoute,
 } from '@/routes/settings';
@@ -56,6 +57,7 @@ const page = usePage();
 const { t } = useTranslations();
 const teamSlug = computed(() => page.props.currentTeam?.slug ?? '');
 const locales = computed(() => page.props.locales ?? []);
+const industries = computed(() => page.props.industries ?? []);
 const { appearance, resolvedAppearance, updateAppearance } = useAppearance();
 const { limit } = useFeatures();
 const canManageTeam = computed(() => (limit('users') ?? 0) > 1);
@@ -94,6 +96,14 @@ const localeForm = useForm({ locale: props.tenantLocale });
 
 function saveLocale(): void {
     localeForm.put(localeRoute.url({ current_team: teamSlug.value }), {
+        preserveScroll: true,
+    });
+}
+
+const industryForm = useForm({ industry: page.props.industry ?? '' });
+
+function saveIndustry(): void {
+    industryForm.put(industryRoute.url({ current_team: teamSlug.value }), {
         preserveScroll: true,
     });
 }
@@ -552,6 +562,85 @@ const systemRows = computed(() => [
                     "
                     class="rounded-xl bg-[#1e40af] px-4 py-2 text-xs font-bold text-white transition-all hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
                     @click="saveLocale"
+                >
+                    {{ t('Save') }}
+                </button>
+            </div>
+        </div>
+
+        <!-- Jenis usaha: kosakata modul (TBU C3) -->
+        <div
+            class="space-y-5 rounded-2xl border border-slate-100 bg-white p-6 shadow-xs transition-colors dark:border-slate-800 dark:bg-slate-900"
+        >
+            <div class="border-b border-slate-100 pb-4 dark:border-slate-800">
+                <div class="flex items-center gap-2.5">
+                    <span
+                        class="material-symbols-outlined text-[22px] text-emerald-600 dark:text-emerald-400"
+                        >storefront</span
+                    >
+                    <div>
+                        <h2
+                            class="text-base font-bold text-slate-900 dark:text-slate-100"
+                        >
+                            {{ t('Business type') }}
+                        </h2>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">
+                            {{
+                                t(
+                                    'Choose the vocabulary this tenant uses across its menus.',
+                                )
+                            }}
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <div
+                v-if="!props.canUpdateLocale"
+                class="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-800 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200"
+            >
+                <span class="material-symbols-outlined text-[18px]">lock</span>
+                <span>
+                    {{ t('Only the owner or an admin can change this.') }}
+                </span>
+            </div>
+
+            <div
+                class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 p-3.5 dark:border-slate-700"
+            >
+                <label
+                    for="tenant_industry"
+                    class="text-xs font-semibold text-slate-600 dark:text-slate-300"
+                >
+                    {{ t('Business type') }}
+                </label>
+                <select
+                    id="tenant_industry"
+                    v-model="industryForm.industry"
+                    data-test="tenant-industry"
+                    :disabled="
+                        !props.canUpdateLocale || industryForm.processing
+                    "
+                    class="h-9 rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-900 disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                >
+                    <option
+                        v-for="option in industries"
+                        :key="option.value"
+                        :value="option.value"
+                    >
+                        {{ t(option.label) }}
+                    </option>
+                </select>
+                <button
+                    type="button"
+                    data-test="save-tenant-industry"
+                    :disabled="
+                        !props.canUpdateLocale ||
+                        industryForm.processing ||
+                        industryForm.industry === (page.props.industry ?? '')
+                    "
+                    class="rounded-xl bg-[#1e40af] px-4 py-2 text-xs font-bold text-white transition-all hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+                    @click="saveIndustry"
                 >
                     {{ t('Save') }}
                 </button>

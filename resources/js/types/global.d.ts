@@ -38,6 +38,9 @@ declare module '@inertiajs/core' {
                 currency: string;
                 timezone: string;
             } | null;
+            terms: Record<string, string>;
+            industry: string | null;
+            industries: Array<{ value: string; label: string }>;
             teams: Team[];
             [key: string]: unknown;
         };

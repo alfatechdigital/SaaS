@@ -150,7 +150,7 @@ export const MODULES: ModuleDefinition[] = [
     {
         key: 'team',
         labelKey: 'Team',
-        termSlot: 'tenant',
+        termSlot: 'member',
         icon: 'how_to_reg',
         path: 'team',
         href: (slug) => teamIndex.url({ current_team: slug }),
@@ -195,8 +195,9 @@ export const MODULES: ModuleDefinition[] = [
 /**
  * Resolve a module's visible label.
  *
- * `terms` comes from the tenant's industry preset (Tahap C). Passing it keeps
- * the override in one place instead of every consumer re-implementing it.
+ * `terms` comes from the tenant's industry preset (Tahap C) and holds English
+ * dictionary keys, not finished text — so the override is translated with the
+ * same `t()` as every other label.
  */
 export function moduleLabel(
     module: ModuleDefinition,
@@ -205,7 +206,7 @@ export function moduleLabel(
 ): string {
     const override = module.termSlot ? terms[module.termSlot] : undefined;
 
-    return override ?? t(module.labelKey);
+    return t(override ?? module.labelKey);
 }
 
 /**

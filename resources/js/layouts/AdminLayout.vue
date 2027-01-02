@@ -30,7 +30,7 @@ const moduleName = computed<string>(() => {
     const module = moduleForPath(url, teamSlug.value);
 
     if (module) {
-        return moduleLabel(module, t);
+        return moduleLabel(module, t, page.props.terms);
     }
 
     // Deliberately NOT falling back to "Dashboard": an unmapped page silently

@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Models\Team;
 use App\Support\Entitlements;
+use App\Support\IndustryPreset;
 use App\Support\Locale;
 use App\Support\TenantContext;
 use Illuminate\Http\Request;
@@ -104,6 +105,21 @@ class HandleInertiaRequests extends Middleware
                     'timezone' => (string) $team->setting('timezone'),
                 ];
             },
+            // Vocabulary of the tenant's industry preset (TBU Tahap C). Shared
+            // whenever a tenant is active — a public page needs the same words as
+            // the dashboard — and sent as English dictionary keys, not finished
+            // text, so the client translates with the same dictionary.
+            'terms' => function () use ($request): array {
+                $team = $this->activeTeam($request);
+
+                return $team === null ? [] : IndustryPreset::terms($team);
+            },
+            'industry' => function () use ($request): ?string {
+                $team = $this->activeTeam($request);
+
+                return $team === null ? null : IndustryPreset::key($team);
+            },
+            'industries' => fn (): array => IndustryPreset::options(),
         ];
     }
 

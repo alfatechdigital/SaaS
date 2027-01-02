@@ -1,15 +1,20 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
-import { Head, Link, usePage } from '@inertiajs/vue3';
+import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
 import PendingInvitationsModal from '@/components/PendingInvitationsModal.vue';
 import { useFeatures } from '@/composables/useFeatures';
+import { usePermission } from '@/composables/usePermission';
+import { useTranslations } from '@/composables/useTranslations';
 import { show as billingShow } from '@/routes/billing';
 import { edit as companyProfileEdit } from '@/routes/company-profile';
 import { index as contentsIndex } from '@/routes/contents';
 import { index as leadsIndex } from '@/routes/leads';
 import { index as projectsIndex } from '@/routes/projects';
 import { companyProfile as publicCompanyProfile } from '@/routes/public';
-import { index as settingsIndex } from '@/routes/settings';
+import {
+    index as settingsIndex,
+    industry as industryRoute,
+} from '@/routes/settings';
 import type {
     ActivityLog,
     ContentItem,
@@ -70,6 +75,19 @@ const page = usePage();
 const teamSlug = computed(() => page.props.currentTeam?.slug ?? '');
 const currentUser = computed(() => page.props.auth.user);
 const { can: canUseFeature } = useFeatures();
+const { can } = usePermission();
+const { t } = useTranslations();
+
+// Business-type picker inside the Basic onboarding (TBU C3). Only the wording
+// of the tenant changes; the plan and the data stay exactly the same.
+const industries = computed(() => page.props.industries ?? []);
+const industryForm = useForm({ industry: page.props.industry ?? '' });
+
+function saveIndustry(): void {
+    industryForm.put(industryRoute.url({ current_team: teamSlug.value }), {
+        preserveScroll: true,
+    });
+}
 
 const hasKpiCards = computed(
     () =>
@@ -509,6 +527,56 @@ function exportReport(): void {
                 >
                     Lihat Paket Saya
                 </Link>
+            </div>
+
+            <div
+                v-if="can('canUpdateTeam')"
+                class="mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 p-3 dark:border-slate-700"
+            >
+                <span
+                    class="material-symbols-outlined text-[18px] text-slate-500 dark:text-slate-400"
+                    >storefront</span
+                >
+                <label
+                    for="onboarding_industry"
+                    class="text-xs font-semibold text-slate-600 dark:text-slate-300"
+                >
+                    {{ t('Business type') }}
+                </label>
+                <select
+                    id="onboarding_industry"
+                    v-model="industryForm.industry"
+                    data-test="onboarding-industry"
+                    :disabled="industryForm.processing"
+                    class="h-8 rounded-lg border border-slate-200 bg-white px-2 text-xs font-medium text-slate-900 disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                >
+                    <option
+                        v-for="option in industries"
+                        :key="option.value"
+                        :value="option.value"
+                    >
+                        {{ t(option.label) }}
+                    </option>
+                </select>
+                <button
+                    type="button"
+                    data-test="save-onboarding-industry"
+                    :disabled="
+                        industryForm.processing ||
+                        industryForm.industry === (page.props.industry ?? '')
+                    "
+                    class="rounded-lg bg-[#1e40af] px-3 py-1.5 text-xs font-bold text-white transition-all hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+                    @click="saveIndustry"
+                >
+                    {{ t('Save') }}
+                </button>
+                <span class="text-xs text-slate-500 dark:text-slate-400">
+                    {{
+                        t(
+                            'Choose the vocabulary this tenant uses across its menus.',
+                        )
+                    }}
+                </span>
             </div>
 
             <div class="mt-5 grid grid-cols-1 gap-3 lg:grid-cols-3">

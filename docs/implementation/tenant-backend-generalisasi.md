@@ -1,7 +1,7 @@
 # Generalisasi Backend Tenant (TBU) — Spesifikasi & Rencana Bertahap
 
 > **Tanggal spec:** 2027-01-01
-> **Status:** 🚧 **Sedang dikerjakan — Tahap A–B selesai 2027-01-02** (A: fondasi bahasa server; B: kamus frontend + shell tenant dwibahasa + switcher). Tahap C–F belum. Halaman modul belum diterjemahkan (Tahap D), jadi UI masih campur bila bahasa default `en`.
+> **Status:** 🚧 **Sedang dikerjakan — Tahap A–C selesai 2027-01-02** (A: fondasi bahasa server; B: kamus frontend + shell dwibahasa + switcher; C: preset industri & istilah modul di shell). Tahap D–F belum — halaman modul belum diterjemahkan, jadi UI masih campur bila bahasa default `en`.
 > **Kode pekerjaan:** `TBU` (Tenant Backend untuk Umum)
 > **Konteks:** pasca launching 2027-01-01, masuk **gelombang 2** (lihat [implementation-schedule.md](implementation-schedule.md)).
 > **Inventaris teks & temuan audit pendamping:** [tenant-backend-inventaris-teks.md](tenant-backend-inventaris-teks.md)
@@ -161,7 +161,9 @@ Prop Inertia baru di `HandleInertiaRequests`:
 | `locale` | locale aktif (`en`/`id`) | selalu (termasuk halaman publik) |
 | `locales` | `[{value:'en',label:'English'}, {value:'id',label:'Bahasa Indonesia'}]` | selalu — daftar bahasa publik, dipakai switcher guest (§5.12) dan menu pengguna |
 | `prefs` | `{ locale, currency, timezone }` dari tenant | hanya pengguna terautentikasi |
-| `terms` | `{ project: "Work", lead: "Inquiries", … }` hasil preset | pengguna terautentikasi; halaman publik memakai `terms` tenant aktif |
+| `terms` | `{ project: "Work", lead: "Inquiries", … }` — English dictionary keys | setiap request yang punya tenant (dashboard **dan** halaman publik) |
+| `industry` | preset aktif (`general`, `school`, …) atau `null` | request dengan tenant |
+| `industries` | `[{value:'general',label:'General'}, …]` | selalu — daftar publik, dipakai form registrasi (§5.12) dan pemilih di Pengaturan |
 
 ### 5.3 Helper frontend
 
@@ -184,18 +186,21 @@ t('Profile :name published.', { name: team.name });
 
 ```php
 return [
-    'default' => 'general',
+    'slots' => ['project', 'lead', 'content', 'finance', 'invoice', 'portfolio', 'profile', 'task', 'tenant', 'member'],
     'presets' => [
         'general' => [
+            'label' => 'General',
             'terms' => ['project' => 'Work', 'lead' => 'Inquiries', 'content' => 'Content', 'finance' => 'Finance',
-                        'invoice' => 'Invoices', 'portfolio' => 'Showcase', 'profile' => 'Business Profile', 'task' => 'Tasks',
+                        'invoice' => 'Invoices', 'portfolio' => 'Showcase', 'profile' => 'Business profile', 'task' => 'Tasks',
                         'tenant' => 'Organization', 'member' => 'Members'],
         ],
-        'software_house' => [ 'terms' => [/* "Projects", "Leads / CRM", "Social Content", … */] ],
+        'software_house' => [ 'label' => 'Software house', 'terms' => [/* "Projects", "Leads / CRM", "Social content", … */] ],
         // agency, retail_umkm, school
     ],
 ];
 ```
+
+Preset default **tidak** disimpan di berkas ini: satu sumbernya `config('tenancy.defaults.industry')` (`general`), dibaca `IndustryPreset::default()`.
 
 Slot awal & usulan istilah (kata final = keputusan copy produk, lihat OQ-TBU-05):
 
@@ -413,18 +418,24 @@ Urutan wajib: **A → B → C → D → E → F**. Setiap tahap = satu PR fokus;
 - Kamus bertambah 36 entri (label 14 modul + teks shell + 3 pesan controller). Verifikasi: test Locale/Dictionary/regresi terarah hijau, PHPStan 0 error, Pint bersih, `npm run types:check`, `npm run build`, `npm run build:ssr` bersih, `vp check` bersih untuk `resources/js`, `lang`, `tests/Fixtures`.
 - **Full suite** tetap ditunda ke akhir sesi.
 
-### Tahap C — Preset industri & istilah modul (±2 hari)
+### Tahap C — Preset industri & istilah modul (±2 hari) — **Selesai 2027-01-02**
 
-- [ ] C1. `config/industry_presets.php` + `App\Support\IndustryPreset`.
-- [ ] C2. `terms` masuk prop bersama (pengguna terautentikasi & halaman publik).
-- [ ] C3. Route `PUT {current_team}/settings/industry` + kartu "Jenis usaha" di Pengaturan (Owner/Admin) + langkah onboarding dashboard.
-- [ ] C4. Menu, breadcrumb, judul halaman modul, dan metrik dashboard memakai `terms`.
-- [ ] C5. Seeder/demo: tenant `alfatech` → `software_house`; dua tenant lain → `general`/`retail_umkm`.
-- [ ] C6. Test: ganti preset → label berubah, `features`/`permissions`/data **tidak** berubah; tenant tanpa setting → `general`.
-- [ ] C7. Slot `tenant`/`member` (menu "Tim", judul halaman, sapaan undangan). _(Bagian brand hardcoded `Sidebar.vue` sudah dikerjakan di Tahap B.)_ (§5.4).
-- [ ] C8. Field "jenis usaha" di form registrasi (`CreateNewUser`) → mengisi `teams.settings.industry` (§5.12, TBU-PDR-07).
+- [x] C1. `config/industry_presets.php` (`slots` + 5 preset: `general`, `software_house`, `agency`, `retail_umkm`, `school`) + `App\Support\IndustryPreset` (`key()`, `default()`, `terms()`, `slots()`, `keys()`, `options()`, `isValid()`).
+- [x] C2. Prop bersama `terms` (English dictionary keys) + `industry` + `industries` di `HandleInertiaRequests`; `terms` dikirim ke setiap request yang punya tenant — dashboard **dan** halaman publik.
+- [x] C3. Route `PUT {current_team}/settings/industry` (`settings.industry`, `UpdateTenantIndustryRequest`, permission `UpdateTeam`) + kartu **Jenis usaha** di Pengaturan + pemilih ringkas di langkah onboarding Basic pada dashboard (hanya bila `canUpdateTeam`).
+- [x] C4. Menu (sidebar + quick-nav), breadcrumb/judul layout (`AdminLayout`) dan tautan "Tim" di menu akun memakai `terms`. **Judul & metrik di dalam halaman modul tetap dikerjakan di Tahap D (D1–D7)** — file halamannya belum dimigrasi.
+- [x] C5. `AlfatechDemoSeeder`: tenant `alfatech` → `software_house` + `locale: id`. Dua tenant demo lain tidak dibuat (tidak ada seeder tenant lain); preset lain diuji lewat `IndustryPresetSettingsTest`/`RegistrationPresetTest`, dan bisa dipilih dari Pengaturan.
+- [x] C6. Test: `tests/Unit/IndustryPresetTest.php` (fallback preset, semua slot terisi, slot asing diabaikan, **setiap label & istilah ada di kamus**) + `tests/Feature/IndustryPreset/IndustryPresetSettingsTest.php` (owner boleh, member 403, nilai asing ditolak, `features`/`permissions`/data tidak berubah, props `terms` di dashboard & halaman publik) + `RegistrationPresetTest.php`.
+- [x] C7. Slot `tenant` & `member` ada di config dan terisi di semua preset; **`member` sudah dipakai** (menu "Tim" + tautan menu akun). `tenant` & `task` disiapkan untuk dipakai di Tahap D7 (judul halaman tim) dan E3 (sapaan undangan/email). _(Brand hardcoded `Sidebar.vue` sudah selesai di Tahap B.)_
+- [x] C8. Field **Business type** (opsional) di `pages/auth/Register.vue` + `CreateNewUser`: menyimpan `teams.settings.industry` **dan** `teams.settings.locale` = bahasa halaman saat mendaftar (§5.12).
 
-**Acceptance:** tenant `general` tidak melihat kata "Proyek", "Leads", "CRM", "Portofolio", "Konten Medsos" di menu/breadcrumb/judul modul; tenant `software_house` tetap melihat kosakata lamanya.
+**Acceptance:** tenant `general` tidak melihat kata "Proyek", "Leads / CRM", "Portofolio", "Konten Medsos" di menu/breadcrumb; tenant `software_house` tetap melihat kosakata lamanya. Judul di dalam halaman modul menyusul di Tahap D.
+
+**Catatan implementasi:**
+- Kamus bertambah 31 entri (5 label preset + 20 istilah slot + 6 teks UI). `IndustryPresetTest` menjaga agar label/istilah preset tidak pernah lolos dari kamus.
+- `industry_presets.php` tidak menyimpan `default`; satu sumbernya `config('tenancy.defaults.industry')` (§5.4 diperbarui).
+- `industries` di-share ke semua pengunjung (form registrasi butuh), sama seperti `locales`; `industry` dan `terms` hanya terisi bila ada tenant.
+- Verifikasi: `php artisan test --filter='IndustryPreset|Dictionary|Locale|RegistrationTest'` hijau (53 test, 1705 assertion), regresi seeder/shell 55 test hijau, PHPStan 0 error, Pint bersih, `npm run types:check`, `npm run build` bersih, `vp check` bersih untuk `resources/js`, `lang`, `tests/Fixtures`.
 
 ### Tahap D — Migrasi teks 13 halaman modul (±3 hari)
 

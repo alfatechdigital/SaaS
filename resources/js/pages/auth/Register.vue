@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { Form, Head } from '@inertiajs/vue3';
+import { Form, Head, usePage } from '@inertiajs/vue3';
+import { computed } from 'vue';
 import InputError from '@/components/InputError.vue';
 import PasswordInput from '@/components/PasswordInput.vue';
 import TeamInvitationAlert from '@/components/TeamInvitationAlert.vue';
@@ -8,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
+import { useTranslations } from '@/composables/useTranslations';
 import { login } from '@/routes';
 import { store } from '@/routes/register';
 import type { TeamInvitationContext } from '@/types';
@@ -16,6 +18,13 @@ defineProps<{
     passwordRules: string;
     teamInvitation?: TeamInvitationContext | null;
 }>();
+
+const page = usePage();
+const { t } = useTranslations();
+
+// Optional "business type" choice (TBU C8). It only picks the vocabulary the
+// new tenant sees; the tenant can change it later in Settings.
+const industries = computed(() => page.props.industries ?? []);
 
 defineOptions({
     layout: {
@@ -60,6 +69,35 @@ defineOptions({
                     placeholder="Your company or organization"
                 />
                 <InputError :message="errors.team_name" />
+            </div>
+
+            <div v-if="!teamInvitation" class="grid gap-2">
+                <Label for="industry">
+                    {{ t('Business type') }}
+                    <span class="text-muted-foreground font-normal"
+                        >({{ t('Optional') }})</span
+                    >
+                </Label>
+                <select
+                    id="industry"
+                    name="industry"
+                    :tabindex="2"
+                    data-test="register-industry"
+                    class="border-input h-9 w-full rounded-md border bg-transparent px-3 py-1 text-sm shadow-xs"
+                >
+                    <option value="">{{ t('Not sure yet') }}</option>
+                    <option
+                        v-for="option in industries"
+                        :key="option.value"
+                        :value="option.value"
+                    >
+                        {{ t(option.label) }}
+                    </option>
+                </select>
+                <InputError :message="errors.industry" />
+                <p class="text-muted-foreground text-xs">
+                    {{ t('You can change this later.') }}
+                </p>
             </div>
 
             <div class="grid gap-2">

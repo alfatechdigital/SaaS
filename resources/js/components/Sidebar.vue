@@ -57,7 +57,7 @@ const initials = computed(() =>
 const navItems = computed<NavItem[]>(() =>
     MODULES.filter((module) => module.sidebar).map((module) => ({
         ...module,
-        label: moduleLabel(module, t),
+        label: moduleLabel(module, t, page.props.terms),
         href: module.href(teamSlug.value),
     })),
 );

@@ -77,6 +77,11 @@ class AlfatechDemoSeeder extends Seeder
         $this->team = Team::factory()->create([
             'name' => 'PT Alfatech Digital Solutions',
             'slug' => 'alfatech',
+            // Demo tenant keeps the vocabulary it was built for (TBU §13).
+            'settings' => [
+                'locale' => 'id',
+                'industry' => 'software_house',
+            ],
         ]);
 
         $members = [

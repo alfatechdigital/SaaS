@@ -65,7 +65,7 @@ interface QuickModule {
 const modules = computed<QuickModule[]>(() =>
     MODULES.filter((module) => module.quickNav)
         .map((module) => ({
-            label: moduleLabel(module, t),
+            label: moduleLabel(module, t, page.props.terms),
             href: module.href(teamSlug.value),
             feature: module.feature,
             requiresMultiUser: module.requiresMultiUser,

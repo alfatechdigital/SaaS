@@ -113,7 +113,7 @@ const handleLogout = () => {
                 <span class="material-symbols-outlined mr-2 text-[18px]"
                     >group</span
                 >
-                {{ t('Team') }}
+                {{ t(page.props.terms.member ?? 'Team') }}
             </Link>
         </DropdownMenuItem>
     </DropdownMenuGroup>

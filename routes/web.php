@@ -96,6 +96,8 @@ Route::prefix('{current_team}')
         Route::put('settings/google-analytics', [SettingsController::class, 'updateGoogleAnalytics'])->name('settings.google-analytics');
         // Tenant default language; members may still override it for themselves.
         Route::put('settings/locale', [SettingsController::class, 'updateLocale'])->name('settings.locale');
+        // Industry preset: wording only (TBU C3).
+        Route::put('settings/industry', [SettingsController::class, 'updateIndustry'])->name('settings.industry');
 
         // The tenant's own WhatsApp Business number (B-3). Configuration only;
         // sending is still gated by the `whatsapp_bot` entitlement.
