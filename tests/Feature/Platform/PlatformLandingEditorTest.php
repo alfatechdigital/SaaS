@@ -37,7 +37,9 @@ class PlatformLandingEditorTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('platform/landing/Edit')
-                ->where('landing.brand.name', 'Alfatech Office')
+                ->where('landing.en.brand.name', 'Alfatech Office')
+                ->where('landing.id.brand.name', 'Alfatech Office')
+                ->where('locales', PlatformLanding::LOCALES)
                 ->has('icons', count(PlatformLanding::ICONS))
                 ->where('previewUrl', route('home')),
             );
@@ -45,7 +47,7 @@ class PlatformLandingEditorTest extends TestCase
 
     public function test_saving_persists_the_page_and_records_an_audit_entry(): void
     {
-        $payload = PlatformLanding::DEFAULTS;
+        $payload = ['locale' => 'en'] + PlatformLanding::DEFAULTS['en'];
         $payload['hero']['title'] = 'Judul baru dari operator';
 
         $this->actingAs($this->operator())
@@ -55,7 +57,7 @@ class PlatformLandingEditorTest extends TestCase
         $this->assertDatabaseHas('platform_settings', ['key' => PlatformLanding::KEY]);
         $this->assertSame(
             'Judul baru dari operator',
-            PlatformSetting::query()->where('key', PlatformLanding::KEY)->sole()->value['hero']['title'],
+            PlatformSetting::query()->where('key', PlatformLanding::KEY)->sole()->value['en']['hero']['title'],
         );
 
         $entry = PlatformAuditLog::query()->sole();
@@ -66,7 +68,7 @@ class PlatformLandingEditorTest extends TestCase
 
     public function test_validation_rejects_an_unknown_icon_and_missing_hero_title(): void
     {
-        $payload = PlatformLanding::DEFAULTS;
+        $payload = ['locale' => 'en'] + PlatformLanding::DEFAULTS['en'];
         $payload['features'][0]['icon'] = 'tidak-ada';
         unset($payload['hero']['title']);
 

@@ -73,7 +73,22 @@ final class PublicPageSeo
 
         return $text !== ''
             ? Str::limit($text, self::DESCRIPTION_LIMIT)
-            : __('Profil :name: layanan, portofolio, dan formulir kontak.', ['name' => $this->team->name]);
+            : __('Profile of :name: services, showcase and a contact form.', ['name' => $this->team->name]);
+    }
+
+    /**
+     * `og:locale` value of the current render (`en_US` / `id_ID`).
+     *
+     * The public page is one language per render (TBU 5.13): the locale comes
+     * from the tenant, so the Open Graph locale always matches `<html lang>`.
+     */
+    public function ogLocale(): string
+    {
+        return match (app()->getLocale()) {
+            'id' => 'id_ID',
+            'en' => 'en_US',
+            default => str_replace('-', '_', app()->getLocale()),
+        };
     }
 
     /**
@@ -135,6 +150,7 @@ final class PublicPageSeo
                 'url' => $this->canonical(),
                 'siteName' => $this->team->name,
                 'image' => $image,
+                'locale' => $this->ogLocale(),
             ],
             'twitter' => [
                 // A large card without an image renders as a blank banner, so the
@@ -182,6 +198,7 @@ final class PublicPageSeo
         $data = [
             '@context' => 'https://schema.org',
             '@type' => 'LocalBusiness',
+            'inLanguage' => app()->getLocale(),
             'name' => $this->title(),
             'description' => $this->description(),
             'url' => $this->canonical(),

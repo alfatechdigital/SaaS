@@ -34,15 +34,15 @@ class SubscriptionPaymentReminder extends Notification
         $graceDeadline = $this->invoice->due_at->addDays((int) config('billing.grace_days'));
 
         return (new MailMessage)
-            ->subject(__('Pengingat pembayaran langganan :number', ['number' => $this->invoice->number]))
-            ->greeting(__('Langganan :team belum dibayar', ['team' => $this->team->name]))
+            ->subject(__('Subscription payment reminder :number', ['number' => $this->invoice->number]))
+            ->greeting(__('The :team subscription is unpaid', ['team' => $this->team->name]))
             ->line(__('Invoice: :number', ['number' => $this->invoice->number]))
-            ->line(__('Jumlah: Rp:amount', ['amount' => number_format($this->invoice->amount, 0, ',', '.')]))
-            ->line(__('Jatuh tempo: :date', ['date' => $this->invoice->due_at->translatedFormat('j F Y')]))
-            ->line(__('Akses fitur tetap aktif sampai :date.', ['date' => $graceDeadline->translatedFormat('j F Y')]))
-            ->line(__('Setelah tanggal itu langganan berakhir otomatis dan data disimpan sesuai kebijakan retensi.'))
+            ->line(__('Amount: Rp:amount', ['amount' => number_format($this->invoice->amount, 0, ',', '.')]))
+            ->line(__('Due date: :date', ['date' => $this->invoice->due_at->translatedFormat('j F Y')]))
+            ->line(__('Feature access stays active until :date.', ['date' => $graceDeadline->translatedFormat('j F Y')]))
+            ->line(__('After that date the subscription ends automatically and data is kept according to the retention policy.'))
             ->action(
-                __('Lihat tagihan'),
+                __('View invoices'),
                 route('billing.show', ['current_team' => $this->team->slug]),
             );
     }

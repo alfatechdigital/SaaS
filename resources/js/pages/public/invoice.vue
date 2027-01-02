@@ -6,11 +6,9 @@ import type {
     PublicInvoiceTenant,
     PublicInvoiceUrls,
 } from '@/types';
-import {
-    formatDateId,
-    formatRupiah,
-    customerInvoiceStatusClass,
-} from '@/utils/formatters';
+import { customerInvoiceStatusClass } from '@/utils/formatters';
+import { useFormat } from '@/composables/useFormat';
+import { useTranslations } from '@/composables/useTranslations';
 
 /**
  * Public payment page for a tenant's customer invoice (B-5 Lite, tugas 10 Des).
@@ -25,6 +23,8 @@ const props = defineProps<{
     urls: PublicInvoiceUrls;
 }>();
 
+const { t } = useTranslations();
+const { money, date: formatDate } = useFormat();
 const paying = ref(false);
 
 function pay(): void {
@@ -43,7 +43,7 @@ function pay(): void {
 </script>
 
 <template>
-    <Head :title="`Invoice ${invoice.number} - ${tenant.name}`">
+    <Head :title="`${t('Invoice')} ${invoice.number} - ${tenant.name}`">
         <meta name="robots" content="noindex, nofollow" />
     </Head>
 
@@ -61,7 +61,7 @@ function pay(): void {
                         <p
                             class="text-xs font-bold tracking-widest text-slate-400 uppercase"
                         >
-                            Invoice
+                            {{ t('Invoice') }}
                         </p>
                         <h1
                             class="mt-1 text-xl font-bold tracking-tight text-slate-900 sm:text-2xl dark:text-slate-100"
@@ -71,7 +71,7 @@ function pay(): void {
                         <p
                             class="mt-1 text-sm text-slate-500 dark:text-slate-400"
                         >
-                            Dari {{ tenant.name }}
+                            {{ t('From :tenant', { tenant: tenant.name }) }}
                         </p>
                     </div>
                     <span
@@ -91,30 +91,38 @@ function pay(): void {
                         <p
                             class="text-xs font-semibold text-slate-500 dark:text-slate-400"
                         >
-                            Total tagihan
+                            {{ t('Amount due') }}
                         </p>
                         <p
                             class="mt-1 text-3xl font-black text-slate-900 dark:text-slate-100"
                         >
-                            {{ formatRupiah(invoice.amount) }}
+                            {{ money(invoice.amount) }}
                         </p>
                         <p
                             v-if="invoice.isOverdue"
                             class="mt-2 text-xs font-bold text-rose-600 dark:text-rose-400"
                         >
-                            Lewat jatuh tempo
+                            {{ t('Overdue') }}
                         </p>
                         <p
                             v-else-if="invoice.status === 'open'"
                             class="mt-2 text-xs font-medium text-slate-500 dark:text-slate-400"
                         >
-                            Jatuh tempo {{ formatDateId(invoice.dueAt) }}
+                            {{
+                                t('Due on :date', {
+                                    date: formatDate(invoice.dueAt),
+                                })
+                            }}
                         </p>
                         <p
                             v-else-if="invoice.status === 'paid'"
                             class="mt-2 text-xs font-bold text-emerald-700 dark:text-emerald-400"
                         >
-                            Lunas pada {{ formatDateId(invoice.paidAt) }}
+                            {{
+                                t('Paid on :date', {
+                                    date: formatDate(invoice.paidAt),
+                                })
+                            }}
                         </p>
                         <p
                             v-else
@@ -122,8 +130,8 @@ function pay(): void {
                         >
                             {{
                                 invoice.status === 'refunded'
-                                    ? 'Dana invoice ini telah dikembalikan.'
-                                    : 'Invoice ini sudah dibatalkan.'
+                                    ? t('This invoice was refunded.')
+                                    : t('This invoice was cancelled.')
                             }}
                         </p>
                     </div>
@@ -133,7 +141,7 @@ function pay(): void {
                             <dt
                                 class="text-xs font-semibold text-slate-500 dark:text-slate-400"
                             >
-                                Ditagihkan kepada
+                                {{ t('Billed to') }}
                             </dt>
                             <dd
                                 class="mt-0.5 font-bold text-slate-900 dark:text-slate-100"
@@ -145,19 +153,19 @@ function pay(): void {
                             <dt
                                 class="text-xs font-semibold text-slate-500 dark:text-slate-400"
                             >
-                                Tanggal terbit
+                                {{ t('Issue date') }}
                             </dt>
                             <dd
                                 class="mt-0.5 font-medium text-slate-800 dark:text-slate-200"
                             >
-                                {{ formatDateId(invoice.issuedAt) }}
+                                {{ formatDate(invoice.issuedAt) }}
                             </dd>
                         </div>
                         <div>
                             <dt
                                 class="text-xs font-semibold text-slate-500 dark:text-slate-400"
                             >
-                                Jatuh tempo
+                                {{ t('Due date') }}
                             </dt>
                             <dd
                                 :class="[
@@ -167,19 +175,19 @@ function pay(): void {
                                         : 'text-slate-800 dark:text-slate-200',
                                 ]"
                             >
-                                {{ formatDateId(invoice.dueAt) }}
+                                {{ formatDate(invoice.dueAt) }}
                             </dd>
                         </div>
                         <div v-if="invoice.status === 'paid'">
                             <dt
                                 class="text-xs font-semibold text-slate-500 dark:text-slate-400"
                             >
-                                Tanggal bayar
+                                {{ t('Payment date') }}
                             </dt>
                             <dd
                                 class="mt-0.5 font-medium text-emerald-700 dark:text-emerald-400"
                             >
-                                {{ formatDateId(invoice.paidAt) }}
+                                {{ formatDate(invoice.paidAt) }}
                             </dd>
                         </div>
                         <div
@@ -191,12 +199,12 @@ function pay(): void {
                             <dt
                                 class="text-xs font-semibold text-slate-500 dark:text-slate-400"
                             >
-                                Tanggal pengembalian dana
+                                {{ t('Refund date') }}
                             </dt>
                             <dd
                                 class="mt-0.5 font-medium text-slate-800 dark:text-slate-200"
                             >
-                                {{ formatDateId(invoice.refundedAt) }}
+                                {{ formatDate(invoice.refundedAt) }}
                             </dd>
                         </div>
                     </dl>
@@ -205,7 +213,7 @@ function pay(): void {
                         <p
                             class="text-xs font-semibold text-slate-500 dark:text-slate-400"
                         >
-                            Keterangan
+                            {{ t('Description') }}
                         </p>
                         <p
                             class="mt-1 text-sm whitespace-pre-line text-slate-800 dark:text-slate-200"
@@ -227,10 +235,10 @@ function pay(): void {
                             >
                             {{
                                 paying
-                                    ? 'Membuka halaman pembayaran…'
+                                    ? t('Opening the payment page...')
                                     : invoice.hasPaymentLink
-                                      ? 'Lanjutkan Pembayaran'
-                                      : 'Bayar Sekarang'
+                                      ? t('Continue payment')
+                                      : t('Pay now')
                             }}
                         </button>
 
@@ -242,22 +250,29 @@ function pay(): void {
                             <span class="material-symbols-outlined text-[20px]"
                                 >receipt_long</span
                             >
-                            Lihat Tanda Terima
+                            {{ t('View receipt') }}
                         </a>
 
                         <p
                             v-if="invoice.status === 'open' && !invoice.canPay"
                             class="rounded-xl bg-amber-50 px-4 py-3 text-center text-xs font-medium text-amber-800 dark:bg-amber-950/40 dark:text-amber-300"
                         >
-                            Pembayaran online belum tersedia. Hubungi penerbit
-                            invoice untuk instruksi pembayaran.
+                            {{
+                                t(
+                                    'Online payment is not available yet. Contact the issuer for payment instructions.',
+                                )
+                            }}
                         </p>
 
                         <p
                             v-if="invoice.canPay"
                             class="text-center text-[11px] text-slate-400 dark:text-slate-500"
                         >
-                            Pembayaran diproses secara aman oleh Midtrans.
+                            {{
+                                t(
+                                    'Payments are processed securely by Midtrans.',
+                                )
+                            }}
                         </p>
                     </div>
                 </div>
@@ -281,14 +296,14 @@ function pay(): void {
                         :href="tenant.websiteUrl"
                         class="font-semibold text-blue-600 hover:underline dark:text-blue-400"
                     >
-                        Website
+                        {{ t('Website') }}
                     </a>
                 </div>
                 <a
                     :href="urls.status"
                     class="font-semibold text-blue-600 hover:underline dark:text-blue-400"
                 >
-                    Cek status pembayaran
+                    {{ t('Check payment status') }}
                 </a>
             </div>
         </main>

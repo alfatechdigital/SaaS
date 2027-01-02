@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Info } from '@lucide/vue';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import { useTranslations } from '@/composables/useTranslations';
 import type { TeamInvitationContext } from '@/types';
 
 type Props = {
@@ -9,6 +10,8 @@ type Props = {
 };
 
 defineProps<Props>();
+
+const { t } = useTranslations();
 </script>
 
 <template>
@@ -18,7 +21,12 @@ defineProps<Props>();
         >
             <Info class="size-4" />
             <AlertDescription class="text-blue-900 dark:text-blue-100">
-                {{ action }} to join the "{{ invitation.teamName }}" team.
+                {{
+                    t(':action to join the ":team" team.', {
+                        action: t(action),
+                        team: invitation.teamName,
+                    })
+                }}
             </AlertDescription>
         </Alert>
     </div>

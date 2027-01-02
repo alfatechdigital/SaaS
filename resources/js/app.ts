@@ -1,7 +1,7 @@
 import { pageTitle, resolveLayout } from '@/app-config';
 import { initializeTheme } from '@/composables/useAppearance';
 import { initializeFlashToast } from '@/lib/flashToast';
-import { createInertiaApp } from '@inertiajs/vue3';
+import { createInertiaApp, router } from '@inertiajs/vue3';
 
 void createInertiaApp({
     title: pageTitle,
@@ -14,6 +14,18 @@ void createInertiaApp({
     progress: {
         color: '#4B5563',
     },
+});
+
+// The `<html lang>` attribute is rendered by the server, but a language switch
+// swaps the `locale` prop without a full reload (ADR-18, TBU 5.13). Keep the
+// document attribute in step with the prop so screen readers and search engines
+// read the same language the page is rendered in.
+router.on('success', (event) => {
+    const locale = event.detail.page.props.locale;
+
+    if (typeof locale === 'string' && locale !== '') {
+        document.documentElement.lang = locale;
+    }
 });
 
 // This will set light / dark mode on page load...

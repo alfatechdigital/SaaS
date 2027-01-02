@@ -17,6 +17,8 @@ import {
 } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import Heading from '@/components/Heading.vue';
+import { useFormat } from '@/composables/useFormat';
+import { useTranslations } from '@/composables/useTranslations';
 import InputError from '@/components/InputError.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -87,6 +89,9 @@ const props = defineProps<{
     activities: ActivityRow[];
 }>();
 
+const { t } = useTranslations();
+const { money, date: formatDate, dateTime: formatDateTime } = useFormat();
+
 const open = ref(false);
 const formKey = ref(0);
 
@@ -142,37 +147,6 @@ function toggleSuspension(tenant: TenantRow) {
         { suspended: !tenant.suspended },
         { preserveScroll: true },
     );
-}
-
-function formatDate(value: string | null): string {
-    if (!value) {
-        return '—';
-    }
-
-    return new Intl.DateTimeFormat('id-ID', {
-        dateStyle: 'medium',
-        timeZone: 'Asia/Jakarta',
-    }).format(new Date(value));
-}
-
-function formatDateTime(value: string | null): string {
-    if (!value) {
-        return '—';
-    }
-
-    return new Intl.DateTimeFormat('id-ID', {
-        dateStyle: 'medium',
-        timeStyle: 'short',
-        timeZone: 'Asia/Jakarta',
-    }).format(new Date(value));
-}
-
-function formatRupiah(value: number): string {
-    return new Intl.NumberFormat('id-ID', {
-        style: 'currency',
-        currency: 'IDR',
-        maximumFractionDigits: 0,
-    }).format(value);
 }
 
 /**
@@ -246,44 +220,48 @@ function resetFilters() {
 
 const stats = computed(() => [
     {
-        label: 'Total tenant',
+        label: t('Total tenants'),
         value: String(props.summary.totalTenants),
-        hint: `${props.summary.totalMembers} anggota`,
+        hint: t(':count members|:count members', {
+            count: props.summary.totalMembers,
+        }),
         icon: Building2,
         tone: 'bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300',
     },
     {
-        label: 'Tenant aktif',
+        label: t('Active tenants'),
         value: String(props.summary.activeTenants),
-        hint: 'Tidak disuspend',
+        hint: t('Not suspended'),
         icon: CheckCircle2,
         tone: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300',
     },
     {
-        label: 'Disuspend',
+        label: t('Suspended'),
         value: String(props.summary.suspendedTenants),
-        hint: 'Akses tenant ditutup',
+        hint: t('Tenant access is closed'),
         icon: PauseCircle,
         tone: 'bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300',
     },
     {
-        label: 'Halaman publik aktif',
+        label: t('Active public pages'),
         value: String(props.summary.publicPagesActive),
-        hint: 'Bisa diakses publik',
+        hint: t('Publicly accessible'),
         icon: Globe,
         tone: 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300',
     },
     {
-        label: 'Langganan aktif',
+        label: t('Active subscriptions'),
         value: String(props.summary.activeSubscriptions),
-        hint: `${props.summary.trialingSubscriptions} masa uji coba`,
+        hint: t(':count trials|:count trials', {
+            count: props.summary.trialingSubscriptions,
+        }),
         icon: CreditCard,
         tone: 'bg-violet-50 text-violet-700 dark:bg-violet-950/60 dark:text-violet-300',
     },
     {
-        label: 'Estimasi MRR',
-        value: formatRupiah(props.summary.mrr),
-        hint: 'Dari langganan aktif',
+        label: t('Estimated MRR'),
+        value: money(props.summary.mrr),
+        hint: t('From active subscriptions'),
         icon: Wallet,
         tone: 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300',
     },
@@ -305,20 +283,24 @@ function activityDetail(activity: ActivityRow): string {
 }
 </script>
 <template>
-    <Head title="Tenant" />
+    <Head :title="t('Tenants')" />
 
     <div class="flex flex-col space-y-6">
         <div class="flex flex-wrap items-start justify-between gap-4">
             <Heading
                 variant="small"
-                title="Tenant"
-                description="Ringkasan operasional SaaS, daftar tenant, paket aktif, dan jejak aksi operator."
+                :title="t('Tenants')"
+                :description="
+                    t(
+                        'SaaS operations summary, tenant list, active plans and operator action trail.',
+                    )
+                "
             />
 
             <Dialog :open="open" @update:open="handleOpenChange">
                 <DialogTrigger as-child>
                     <Button data-test="platform-new-tenant-button">
-                        <Plus /> Tenant Baru
+                        <Plus /> {{ t('New tenant') }}
                     </Button>
                 </DialogTrigger>
                 <DialogContent>
@@ -330,22 +312,25 @@ function activityDetail(activity: ActivityRow): string {
                         @success="open = false"
                     >
                         <DialogHeader>
-                            <DialogTitle>Buat tenant baru</DialogTitle>
+                            <DialogTitle>{{
+                                t('Create a new tenant')
+                            }}</DialogTitle>
                             <DialogDescription>
-                                Tenant baru otomatis mendapat halaman publik di
-                                <code>/p/{slug}</code>. Operator platform tidak
-                                menjadi anggota tenant; isi email pemilik agar
-                                undangan Owner dikirim ke akun tenant terpisah.
+                                {{
+                                    t(
+                                        'A new tenant automatically gets a public page at /p/{slug}. Platform operators are not members of the tenant; fill in the owner email so the Owner invitation goes to a separate tenant account.',
+                                    )
+                                }}
                             </DialogDescription>
                         </DialogHeader>
 
                         <div class="grid gap-2">
-                            <Label for="name">Nama perusahaan</Label>
+                            <Label for="name">{{ t('Company name') }}</Label>
                             <Input
                                 id="name"
                                 name="name"
                                 data-test="platform-tenant-name"
-                                placeholder="PT Contoh Sejahtera"
+                                :placeholder="t('e.g. Sejahtera Cooperative')"
                                 required
                             />
                             <InputError :message="errors.name" />
@@ -353,26 +338,31 @@ function activityDetail(activity: ActivityRow): string {
 
                         <div class="grid gap-2">
                             <Label for="owner_email">
-                                Email pemilik (opsional)
+                                {{ t('Owner email (optional)') }}
                             </Label>
                             <Input
                                 id="owner_email"
                                 name="owner_email"
                                 type="email"
-                                placeholder="owner@perusahaan.com"
+                                :placeholder="t('owner@example.com')"
                             />
                             <p
                                 class="text-xs text-slate-500 dark:text-slate-400"
                             >
-                                Pemilik menerima undangan untuk masuk sebagai
-                                Owner tenant ini.
+                                {{
+                                    t(
+                                        'The owner receives an invitation to join as the Owner of this tenant.',
+                                    )
+                                }}
                             </p>
                             <InputError :message="errors.owner_email" />
                         </div>
 
                         <DialogFooter class="gap-2">
                             <DialogClose as-child>
-                                <Button variant="secondary">Batal</Button>
+                                <Button variant="secondary">{{
+                                    t('Cancel')
+                                }}</Button>
                             </DialogClose>
 
                             <Button
@@ -380,7 +370,7 @@ function activityDetail(activity: ActivityRow): string {
                                 data-test="platform-tenant-submit"
                                 :disabled="processing"
                             >
-                                Buat tenant
+                                {{ t('Create tenant') }}
                             </Button>
                         </DialogFooter>
                     </Form>
@@ -431,7 +421,7 @@ function activityDetail(activity: ActivityRow): string {
                 <input
                     v-model="search"
                     type="search"
-                    placeholder="Cari nama tenant, slug, atau paket..."
+                    :placeholder="t('Search tenant name, slug or plan...')"
                     class="h-9 w-full rounded-xl border border-slate-200 bg-white pr-3 pl-9 text-sm text-slate-900 placeholder:text-slate-400 focus:ring-2 focus:ring-blue-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                 />
             </div>
@@ -440,16 +430,16 @@ function activityDetail(activity: ActivityRow): string {
                 v-model="statusFilter"
                 class="h-9 rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-700 focus:ring-2 focus:ring-blue-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
             >
-                <option value="all">Semua status</option>
-                <option value="active">Aktif</option>
-                <option value="suspended">Disuspend</option>
+                <option value="all">{{ t('All statuses') }}</option>
+                <option value="active">{{ t('Active') }}</option>
+                <option value="suspended">{{ t('Suspended') }}</option>
             </select>
 
             <select
                 v-model="planFilter"
                 class="h-9 rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-700 focus:ring-2 focus:ring-blue-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
             >
-                <option value="all">Semua paket</option>
+                <option value="all">{{ t('All plans') }}</option>
                 <option
                     v-for="plan in planOptions"
                     :key="plan.code"
@@ -465,11 +455,16 @@ function activityDetail(activity: ActivityRow): string {
                 class="inline-flex h-9 items-center gap-1.5 rounded-xl px-3 text-xs font-bold text-slate-500 hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200"
                 @click="resetFilters"
             >
-                <X class="h-3.5 w-3.5" /> Reset
+                <X class="h-3.5 w-3.5" /> {{ t('Reset') }}
             </button>
 
             <span class="ml-auto text-xs text-slate-500 dark:text-slate-400">
-                {{ filteredTenants.length }} dari {{ tenants.length }} tenant
+                {{
+                    t(':shown of :total tenants|:shown of :total tenants', {
+                        shown: filteredTenants.length,
+                        total: tenants.length,
+                    })
+                }}
             </span>
         </div>
         <div
@@ -480,14 +475,26 @@ function activityDetail(activity: ActivityRow): string {
                     class="bg-slate-50 text-xs tracking-wider text-slate-500 uppercase dark:bg-slate-950/40 dark:text-slate-400"
                 >
                     <tr>
-                        <th class="px-4 py-3 font-semibold">Tenant</th>
-                        <th class="px-4 py-3 font-semibold">Paket</th>
-                        <th class="px-4 py-3 font-semibold">Anggota</th>
-                        <th class="px-4 py-3 font-semibold">Halaman Publik</th>
-                        <th class="px-4 py-3 font-semibold">Status</th>
-                        <th class="px-4 py-3 font-semibold">Dibuat</th>
                         <th class="px-4 py-3 font-semibold">
-                            <span class="sr-only">Aksi</span>
+                            {{ t('Tenant') }}
+                        </th>
+                        <th class="px-4 py-3 font-semibold">
+                            {{ t('Plan') }}
+                        </th>
+                        <th class="px-4 py-3 font-semibold">
+                            {{ t('Members') }}
+                        </th>
+                        <th class="px-4 py-3 font-semibold">
+                            {{ t('Public page') }}
+                        </th>
+                        <th class="px-4 py-3 font-semibold">
+                            {{ t('Status') }}
+                        </th>
+                        <th class="px-4 py-3 font-semibold">
+                            {{ t('Created') }}
+                        </th>
+                        <th class="px-4 py-3 font-semibold">
+                            <span class="sr-only">{{ t('Actions') }}</span>
                         </th>
                     </tr>
                 </thead>
@@ -540,11 +547,9 @@ function activityDetail(activity: ActivityRow): string {
                                         v-if="tenant.planPriceMonthly !== null"
                                         class="text-xs text-slate-500 dark:text-slate-400"
                                     >
-                                        {{
-                                            formatRupiah(
-                                                tenant.planPriceMonthly,
-                                            )
-                                        }}/bln
+                                        {{ money(tenant.planPriceMonthly) }}/{{
+                                            t('mo')
+                                        }}
                                     </span>
                                 </div>
                                 <span
@@ -557,7 +562,7 @@ function activityDetail(activity: ActivityRow): string {
                                 >
                                     {{
                                         tenant.subscriptionStatusLabel ??
-                                        'Tanpa langganan (paket default)'
+                                        t('No subscription (default plan)')
                                     }}
                                     <template
                                         v-if="
@@ -566,11 +571,13 @@ function activityDetail(activity: ActivityRow): string {
                                             tenant.subscriptionPeriodEnd
                                         "
                                     >
-                                        · trial s.d.
+                                        ·
                                         {{
-                                            formatDate(
-                                                tenant.subscriptionPeriodEnd,
-                                            )
+                                            t('trial until :date', {
+                                                date: formatDate(
+                                                    tenant.subscriptionPeriodEnd,
+                                                ),
+                                            })
                                         }}
                                     </template>
                                 </span>
@@ -595,8 +602,8 @@ function activityDetail(activity: ActivityRow): string {
                                 >
                                     {{
                                         tenant.publicPageEnabled
-                                            ? 'Aktif'
-                                            : 'Nonaktif'
+                                            ? t('Active')
+                                            : t('Inactive')
                                     }}
                                 </Badge>
                                 <Button
@@ -605,8 +612,8 @@ function activityDetail(activity: ActivityRow): string {
                                     size="sm"
                                     :title="
                                         tenant.publicPageEnabled
-                                            ? 'Nonaktifkan halaman publik'
-                                            : 'Aktifkan halaman publik'
+                                            ? t('Disable public page')
+                                            : t('Enable public page')
                                     "
                                     @click="togglePublicPage(tenant)"
                                 >
@@ -629,12 +636,20 @@ function activityDetail(activity: ActivityRow): string {
                                 "
                                 :title="
                                     tenant.suspendedAt
-                                        ? `Disuspend ${formatDate(tenant.suspendedAt)}`
+                                        ? t('Suspended :date', {
+                                              date: formatDate(
+                                                  tenant.suspendedAt,
+                                              ),
+                                          })
                                         : undefined
                                 "
                                 data-test="platform-tenant-suspension-badge"
                             >
-                                {{ tenant.suspended ? 'Disuspend' : 'Aktif' }}
+                                {{
+                                    tenant.suspended
+                                        ? t('Suspended')
+                                        : t('Active')
+                                }}
                             </Badge>
                         </td>
                         <td
@@ -648,7 +663,7 @@ function activityDetail(activity: ActivityRow): string {
                                     as="a"
                                     variant="ghost"
                                     size="sm"
-                                    title="Paket & add-on tenant"
+                                    :title="t('Tenant plan & add-ons')"
                                     data-test="platform-tenant-billing-link"
                                     :href="billingUrl(tenant)"
                                 >
@@ -664,8 +679,8 @@ function activityDetail(activity: ActivityRow): string {
                                     size="sm"
                                     :title="
                                         tenant.suspended
-                                            ? 'Aktifkan kembali tenant'
-                                            : 'Suspend tenant'
+                                            ? t('Reactivate tenant')
+                                            : t('Suspend tenant')
                                     "
                                     @click="toggleSuspension(tenant)"
                                 >
@@ -683,7 +698,7 @@ function activityDetail(activity: ActivityRow): string {
                                     data-test="platform-tenant-delete-button"
                                     variant="ghost"
                                     size="sm"
-                                    title="Hapus tenant"
+                                    :title="t('Delete tenant')"
                                     @click="confirmDelete(tenant)"
                                 >
                                     <span
@@ -704,8 +719,8 @@ function activityDetail(activity: ActivityRow): string {
                             <p class="font-medium">
                                 {{
                                     tenants.length === 0
-                                        ? 'Belum ada tenant.'
-                                        : 'Tidak ada tenant yang cocok dengan filter.'
+                                        ? t('No tenants yet.')
+                                        : t('No tenants match the filter.')
                                 }}
                             </p>
                             <button
@@ -714,7 +729,7 @@ function activityDetail(activity: ActivityRow): string {
                                 class="mt-2 text-xs font-bold text-blue-700 hover:underline dark:text-blue-400"
                                 @click="resetFilters"
                             >
-                                Reset filter
+                                {{ t('Reset filter') }}
                             </button>
                         </td>
                     </tr>
@@ -737,18 +752,25 @@ function activityDetail(activity: ActivityRow): string {
                         <h2
                             class="text-sm font-bold text-slate-900 dark:text-slate-100"
                         >
-                            Aktivitas operator terbaru
+                            {{ t('Latest operator activity') }}
                         </h2>
                         <p class="text-xs text-slate-500 dark:text-slate-400">
-                            Jejak aksi platform: tenant, paket, halaman publik,
-                            dan landing page.
+                            {{
+                                t(
+                                    'Platform action trail: tenants, plans, public pages and landing page.',
+                                )
+                            }}
                         </p>
                     </div>
                 </div>
                 <span
                     class="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300"
                 >
-                    {{ activities.length }} entri
+                    {{
+                        t(':count entries|:count entries', {
+                            count: activities.length,
+                        })
+                    }}
                 </span>
             </div>
 
@@ -756,7 +778,7 @@ function activityDetail(activity: ActivityRow): string {
                 v-if="activities.length === 0"
                 class="px-5 py-8 text-center text-sm text-slate-500 dark:text-slate-400"
             >
-                Belum ada aktivitas operator.
+                {{ t('No operator activity yet.') }}
             </p>
 
             <ul v-else class="divide-y divide-slate-100 dark:divide-slate-800">
@@ -788,7 +810,7 @@ function activityDetail(activity: ActivityRow): string {
                             class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-slate-400 dark:text-slate-500"
                         >
                             <span>
-                                {{ activity.actorName ?? 'Sistem' }}
+                                {{ activity.actorName ?? t('System') }}
                                 <template v-if="activity.actorEmail">
                                     ({{ activity.actorEmail }})
                                 </template>
@@ -810,12 +832,14 @@ function activityDetail(activity: ActivityRow): string {
         >
             <DialogContent>
                 <DialogHeader>
-                    <DialogTitle>Hapus tenant</DialogTitle>
+                    <DialogTitle>{{ t('Delete tenant') }}</DialogTitle>
                     <DialogDescription>
-                        Tenant
-                        <strong>{{ tenantToDelete?.name }}</strong> beserta
-                        halaman publiknya akan dihapus permanen. Anggota yang
-                        kehilangan tim aktifnya harus diundang ulang.
+                        {{
+                            t(
+                                'Tenant :name and its public page will be permanently deleted. Members who lose their active team must be invited again.',
+                                { name: tenantToDelete?.name ?? '' },
+                            )
+                        }}
                     </DialogDescription>
                 </DialogHeader>
 
@@ -825,7 +849,7 @@ function activityDetail(activity: ActivityRow): string {
                             variant="secondary"
                             @click="deleteDialogOpen = false"
                         >
-                            Batal
+                            {{ t('Cancel') }}
                         </Button>
                     </DialogClose>
 
@@ -835,7 +859,7 @@ function activityDetail(activity: ActivityRow): string {
                         :disabled="deleting"
                         @click="deleteTenant"
                     >
-                        Hapus tenant
+                        {{ t('Delete tenant') }}
                     </Button>
                 </DialogFooter>
             </DialogContent>

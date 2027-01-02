@@ -24,6 +24,8 @@ class UpdateLandingRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'locale' => ['required', Rule::in(PlatformLanding::LOCALES)],
+
             'brand.name' => ['required', 'string', 'max:60'],
             'brand.tagline' => ['required', 'string', 'max:120'],
 

@@ -10,6 +10,7 @@ use App\Exceptions\WhatsAppRateLimited;
 use App\Models\CustomerInvoice;
 use App\Models\Team;
 use App\Notifications\Payment\CustomerInvoiceReminder as CustomerInvoiceReminderNotification;
+use App\Support\Locale;
 use App\Support\WhatsApp\WhatsAppSender;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Log;
@@ -74,7 +75,8 @@ final class CustomerInvoiceReminder
 
         if ($hasEmail) {
             Notification::route('mail', $email)->notify(
-                new CustomerInvoiceReminderNotification($invoice, $invoice->team),
+                (new CustomerInvoiceReminderNotification($invoice, $invoice->team))
+                    ->locale(Locale::forTenant($invoice->team)),
             );
 
             $emailSent = true;

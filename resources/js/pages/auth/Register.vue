@@ -35,7 +35,7 @@ defineOptions({
 </script>
 
 <template>
-    <Head title="Register" />
+    <Head :title="t('Register')" />
 
     <TeamInvitationAlert
         v-if="teamInvitation"
@@ -58,7 +58,7 @@ defineOptions({
             />
 
             <div v-if="!teamInvitation" class="grid gap-2">
-                <Label for="team_name">Team name</Label>
+                <Label for="team_name">{{ t('Team name') }}</Label>
                 <Input
                     id="team_name"
                     type="text"
@@ -66,7 +66,7 @@ defineOptions({
                     :tabindex="1"
                     autocomplete="organization"
                     name="team_name"
-                    placeholder="Your company or organization"
+                    :placeholder="t('Your company or organization')"
                 />
                 <InputError :message="errors.team_name" />
             </div>
@@ -101,7 +101,7 @@ defineOptions({
             </div>
 
             <div class="grid gap-2">
-                <Label for="name">Name</Label>
+                <Label for="name">{{ t('Name') }}</Label>
                 <Input
                     id="name"
                     type="text"
@@ -110,13 +110,13 @@ defineOptions({
                     :tabindex="2"
                     autocomplete="name"
                     name="name"
-                    placeholder="Full name"
+                    :placeholder="t('Full name')"
                 />
                 <InputError :message="errors.name" />
             </div>
 
             <div class="grid gap-2">
-                <Label for="email">Email address</Label>
+                <Label for="email">{{ t('Email address') }}</Label>
                 <Input
                     id="email"
                     type="email"
@@ -130,28 +130,30 @@ defineOptions({
             </div>
 
             <div class="grid gap-2">
-                <Label for="password">Password</Label>
+                <Label for="password">{{ t('Password') }}</Label>
                 <PasswordInput
                     id="password"
                     required
                     :tabindex="4"
                     autocomplete="new-password"
                     name="password"
-                    placeholder="Password"
+                    :placeholder="t('Password')"
                     :passwordrules="passwordRules"
                 />
                 <InputError :message="errors.password" />
             </div>
 
             <div class="grid gap-2">
-                <Label for="password_confirmation">Confirm password</Label>
+                <Label for="password_confirmation">{{
+                    t('Confirm password')
+                }}</Label>
                 <PasswordInput
                     id="password_confirmation"
                     required
                     :tabindex="5"
                     autocomplete="new-password"
                     name="password_confirmation"
-                    placeholder="Confirm password"
+                    :placeholder="t('Confirm password')"
                     :passwordrules="passwordRules"
                 />
                 <InputError :message="errors.password_confirmation" />
@@ -165,12 +167,12 @@ defineOptions({
                 data-test="register-user-button"
             >
                 <Spinner v-if="processing" />
-                Create account
+                {{ t('Create account') }}
             </Button>
         </div>
 
         <div class="text-muted-foreground text-center text-sm">
-            Already have an account?
+            {{ t('Already have an account?') }}
             <TextLink
                 :href="
                     teamInvitation
@@ -185,7 +187,7 @@ defineOptions({
                 :tabindex="7"
                 data-test="team-invitation-login-link"
             >
-                Log in
+                {{ t('Log in') }}
             </TextLink>
         </div>
     </Form>

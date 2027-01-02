@@ -76,7 +76,7 @@ class PlanController extends Controller
 
         Inertia::flash('toast', [
             'type' => 'success',
-            'message' => __('Paket ":name" diperbarui.', ['name' => $plan->name]),
+            'message' => __('Plan ":name" updated.', ['name' => $plan->name]),
         ]);
 
         return to_route('platform.plans.index');

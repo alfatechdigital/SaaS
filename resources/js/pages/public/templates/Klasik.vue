@@ -25,6 +25,7 @@ import type { Component } from 'vue';
 import { useAppearance } from '@/composables/useAppearance';
 import { trackEvent } from '@/lib/analytics';
 import { store as contactStore } from '@/routes/public/contact';
+import { useTranslations } from '@/composables/useTranslations';
 import type { CompanyProfile, PortfolioItem } from '@/types';
 
 /**
@@ -42,6 +43,7 @@ const props = defineProps<{
 }>();
 
 const { updateAppearance } = useAppearance();
+const { t } = useTranslations();
 
 const form = useForm({
     name: '',
@@ -61,7 +63,9 @@ const companyName = computed(
 const tagline = computed(
     () =>
         props.profile?.description ||
-        `Profil resmi ${companyName.value}: layanan, karya, dan informasi kontak.`,
+        t('Official profile of :name: services, work and contact details.', {
+            name: companyName.value,
+        }),
 );
 const aboutText = computed(() => props.profile?.about ?? '');
 const services = computed(() => props.profile?.services ?? []);
@@ -75,7 +79,7 @@ const contactPerson = computed(() => props.profile?.contact ?? '');
 
 const socialLinks = computed(() =>
     [
-        { label: 'Website', href: props.profile?.socialLinks?.website },
+        { label: t('Website'), href: props.profile?.socialLinks?.website },
         { label: 'Instagram', href: props.profile?.socialLinks?.instagram },
         { label: 'LinkedIn', href: props.profile?.socialLinks?.linkedin },
         { label: 'GitHub', href: props.profile?.socialLinks?.github },
@@ -90,16 +94,24 @@ const whatsappLink = computed(() => {
 
 const navLinks = computed(() =>
     [
-        { href: '#tentang', label: 'Tentang', show: aboutText.value !== '' },
-        { href: '#layanan', label: 'Layanan', show: services.value.length > 0 },
-        { href: '#produk', label: 'Produk', show: products.value.length > 0 },
+        { href: '#tentang', label: t('About'), show: aboutText.value !== '' },
+        {
+            href: '#layanan',
+            label: t('Services'),
+            show: services.value.length > 0,
+        },
+        {
+            href: '#produk',
+            label: t('Product'),
+            show: products.value.length > 0,
+        },
         {
             href: '#portofolio',
-            label: 'Portofolio',
+            label: t('Portfolio'),
             show: props.portfolio.length > 0,
         },
-        { href: '#faq', label: 'FAQ', show: faqList.value.length > 0 },
-        { href: '#kontak', label: 'Kontak', show: true },
+        { href: '#faq', label: t('FAQ'), show: faqList.value.length > 0 },
+        { href: '#kontak', label: t('Contact'), show: true },
     ].filter((link) => link.show),
 );
 
@@ -124,7 +136,7 @@ const highlights = computed(() => {
 
     return items.length > 0
         ? items.slice(0, 4)
-        : ['Profil resmi', 'Layanan terpercaya', 'Kontak langsung'];
+        : [t('Official profile'), t('Trusted service'), t('Direct contact')];
 });
 
 const categories = computed(() => [
@@ -261,7 +273,7 @@ function toggleTheme(): void {
                 <div class="flex items-center gap-2 sm:gap-3">
                     <button
                         type="button"
-                        aria-label="Ganti tema tampilan"
+                        :aria-label="t('Toggle appearance')"
                         class="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 p-2 text-xs font-semibold text-slate-700 transition-all hover:border-slate-300 hover:text-blue-600 sm:px-3 sm:py-2 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-slate-700 dark:hover:text-blue-400"
                         @click="toggleTheme"
                     >
@@ -271,15 +283,19 @@ function toggleTheme(): void {
                         <span class="hidden dark:inline">
                             <Sun class="h-4 w-4 text-amber-400" />
                         </span>
-                        <span class="hidden sm:inline dark:hidden">Gelap</span>
-                        <span class="hidden dark:sm:inline">Terang</span>
+                        <span class="hidden sm:inline dark:hidden">{{
+                            t('Dark')
+                        }}</span>
+                        <span class="hidden dark:sm:inline">{{
+                            t('Light')
+                        }}</span>
                     </button>
 
                     <a
                         href="#kontak"
                         class="hidden items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-bold text-white shadow-xs transition-all hover:bg-blue-700 hover:shadow-md sm:inline-flex"
                     >
-                        <span>Hubungi Kami</span>
+                        <span>{{ t('Contact us') }}</span>
                         <ArrowRight class="h-3.5 w-3.5" />
                     </a>
 
@@ -287,12 +303,12 @@ function toggleTheme(): void {
                         href="/login"
                         class="hidden rounded-xl bg-slate-900 px-3 py-2 text-xs font-bold text-white shadow-xs transition-all hover:bg-slate-800 sm:inline-flex dark:bg-slate-800 dark:hover:bg-slate-700"
                     >
-                        Masuk
+                        {{ t('Log in') }}
                     </a>
 
                     <button
                         type="button"
-                        aria-label="Buka menu"
+                        :aria-label="t('Open menu')"
                         class="rounded-lg p-2 text-slate-700 hover:bg-slate-100 md:hidden dark:text-slate-200 dark:hover:bg-slate-800"
                         @click="mobileNavOpen = !mobileNavOpen"
                     >
@@ -319,7 +335,7 @@ function toggleTheme(): void {
                     href="/login"
                     class="mt-2 block rounded-xl bg-slate-900 px-4 py-2.5 text-center text-sm font-bold text-white dark:bg-slate-800"
                 >
-                    Masuk
+                    {{ t('Log in') }}
                 </a>
             </div>
         </header>
@@ -347,7 +363,7 @@ function toggleTheme(): void {
                             <Sparkles
                                 class="h-3.5 w-3.5 text-blue-600 dark:text-blue-400"
                             />
-                            <span>PROFIL RESMI</span>
+                            <span>{{ t('Official profile') }}</span>
                         </div>
 
                         <h1
@@ -391,7 +407,7 @@ function toggleTheme(): void {
                                 href="#kontak"
                                 class="flex items-center gap-2 rounded-xl bg-blue-600 px-6 py-3.5 text-xs font-bold text-white shadow-md shadow-blue-600/20 transition-all hover:bg-blue-700 hover:shadow-lg sm:text-sm"
                             >
-                                <span>Kirim Pesan</span>
+                                <span>{{ t('Send message') }}</span>
                                 <ArrowRight class="h-4 w-4" />
                             </a>
                             <a
@@ -399,14 +415,14 @@ function toggleTheme(): void {
                                 href="#portofolio"
                                 class="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-6 py-3.5 text-xs font-bold text-slate-700 shadow-xs transition-all hover:bg-slate-50 sm:text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
                             >
-                                <span>Lihat Portofolio</span>
+                                <span>{{ t('View portfolio') }}</span>
                             </a>
                             <a
                                 v-else-if="services.length > 0"
                                 href="#layanan"
                                 class="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-6 py-3.5 text-xs font-bold text-slate-700 shadow-xs transition-all hover:bg-slate-50 sm:text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
                             >
-                                <span>Lihat Layanan</span>
+                                <span>{{ t('View services') }}</span>
                             </a>
                         </div>
 
@@ -445,7 +461,7 @@ function toggleTheme(): void {
                         <p
                             class="text-xs font-bold tracking-[0.2em] text-blue-600 uppercase dark:text-blue-400"
                         >
-                            Tentang
+                            {{ t('About') }}
                         </p>
                         <h2
                             class="text-2xl font-black tracking-tight text-slate-900 sm:text-3xl dark:text-slate-100"
@@ -477,7 +493,7 @@ function toggleTheme(): void {
                             <p
                                 class="text-xs text-slate-500 dark:text-slate-400"
                             >
-                                Layanan
+                                {{ t('Services') }}
                             </p>
                         </div>
                         <div
@@ -497,7 +513,7 @@ function toggleTheme(): void {
                             <p
                                 class="text-xs text-slate-500 dark:text-slate-400"
                             >
-                                Produk
+                                {{ t('Product') }}
                             </p>
                         </div>
                         <div
@@ -517,7 +533,7 @@ function toggleTheme(): void {
                             <p
                                 class="text-xs text-slate-500 dark:text-slate-400"
                             >
-                                Karya
+                                {{ t('Work showcase') }}
                             </p>
                         </div>
                         <div
@@ -537,7 +553,7 @@ function toggleTheme(): void {
                             <p
                                 class="text-xs text-slate-500 dark:text-slate-400"
                             >
-                                FAQ
+                                {{ t('FAQ') }}
                             </p>
                         </div>
                     </div>
@@ -555,18 +571,17 @@ function toggleTheme(): void {
                         <p
                             class="text-xs font-bold tracking-[0.2em] text-blue-600 uppercase dark:text-blue-400"
                         >
-                            Layanan
+                            {{ t('Services') }}
                         </p>
                         <h2
                             class="mt-2 text-2xl font-black tracking-tight text-slate-900 sm:text-3xl dark:text-slate-100"
                         >
-                            Apa yang Kami Tawarkan
+                            {{ t('What we offer') }}
                         </h2>
                         <p
                             class="mt-3 text-sm leading-relaxed text-slate-600 dark:text-slate-400"
                         >
-                            Pilihan layanan yang dapat disesuaikan dengan
-                            kebutuhan Anda.
+                            {{ t('Services you can tailor to your needs.') }}
                         </p>
                     </div>
 
@@ -612,12 +627,12 @@ function toggleTheme(): void {
                         <p
                             class="text-xs font-bold tracking-[0.2em] text-blue-600 uppercase dark:text-blue-400"
                         >
-                            Produk
+                            {{ t('Product') }}
                         </p>
                         <h2
                             class="mt-2 text-2xl font-black tracking-tight text-slate-900 sm:text-3xl dark:text-slate-100"
                         >
-                            Produk &amp; Penawaran
+                            {{ t('Products & offers') }}
                         </h2>
                     </div>
 
@@ -663,12 +678,12 @@ function toggleTheme(): void {
                             <p
                                 class="text-xs font-bold tracking-[0.2em] text-blue-600 uppercase dark:text-blue-400"
                             >
-                                Portofolio
+                                {{ t('Portfolio') }}
                             </p>
                             <h2
                                 class="mt-2 text-2xl font-black tracking-tight text-slate-900 sm:text-3xl dark:text-slate-100"
                             >
-                                Karya &amp; Proyek
+                                {{ t('Work & projects') }}
                             </h2>
                         </div>
 
@@ -762,7 +777,7 @@ function toggleTheme(): void {
                                         class="inline-flex items-center gap-1.5 text-xs font-bold text-blue-700 hover:underline dark:text-blue-400"
                                         @click="selectedPortfolio = item"
                                     >
-                                        Lihat detail
+                                        {{ t('View detail') }}
                                         <ArrowRight class="h-3.5 w-3.5" />
                                     </button>
                                     <a
@@ -772,7 +787,7 @@ function toggleTheme(): void {
                                         rel="noreferrer"
                                         class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200"
                                     >
-                                        Kunjungi
+                                        {{ t('Visit') }}
                                         <ExternalLink class="h-3.5 w-3.5" />
                                     </a>
                                 </div>
@@ -784,7 +799,7 @@ function toggleTheme(): void {
                         v-if="filteredPortfolio.length === 0"
                         class="mt-10 rounded-2xl border border-dashed border-slate-200 p-8 text-center text-sm text-slate-500 dark:border-slate-700 dark:text-slate-400"
                     >
-                        Belum ada karya pada kategori ini.
+                        {{ t('No work in this category yet.') }}
                     </p>
                 </div>
             </section>
@@ -800,12 +815,12 @@ function toggleTheme(): void {
                         <p
                             class="text-xs font-bold tracking-[0.2em] text-blue-600 uppercase dark:text-blue-400"
                         >
-                            FAQ
+                            {{ t('FAQ') }}
                         </p>
                         <h2
                             class="mt-2 text-2xl font-black tracking-tight text-slate-900 sm:text-3xl dark:text-slate-100"
                         >
-                            Pertanyaan yang Sering Diajukan
+                            {{ t('Frequently asked questions') }}
                         </h2>
                     </div>
 
@@ -858,18 +873,21 @@ function toggleTheme(): void {
                             <p
                                 class="text-xs font-bold tracking-[0.2em] text-blue-600 uppercase dark:text-blue-400"
                             >
-                                Kontak
+                                {{ t('Contact') }}
                             </p>
                             <h2
                                 class="mt-2 text-2xl font-black tracking-tight text-slate-900 sm:text-3xl dark:text-slate-100"
                             >
-                                Hubungi Kami
+                                {{ t('Contact us') }}
                             </h2>
                             <p
                                 class="mt-3 text-sm leading-relaxed text-slate-600 dark:text-slate-400"
                             >
-                                Sampaikan pertanyaan atau kebutuhan Anda. Kami
-                                akan membalas melalui kontak yang Anda berikan.
+                                {{
+                                    t(
+                                        'Ask us anything. We will reply to the contact you leave.',
+                                    )
+                                }}
                             </p>
                         </div>
 
@@ -886,7 +904,7 @@ function toggleTheme(): void {
                                 <span>
                                     <span
                                         class="block text-[11px] font-bold tracking-wide text-slate-400 uppercase"
-                                        >Narahubung</span
+                                        >{{ t('Point of contact') }}</span
                                     >
                                     {{ contactPerson }}
                                 </span>
@@ -944,7 +962,8 @@ function toggleTheme(): void {
                                 rel="noreferrer"
                                 class="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-bold text-white transition-colors hover:bg-emerald-700"
                             >
-                                <MessageCircle class="h-4 w-4" /> Chat WhatsApp
+                                <MessageCircle class="h-4 w-4" />
+                                {{ t('Chat on WhatsApp') }}
                             </a>
                             <a
                                 v-for="social in socialLinks"
@@ -973,20 +992,23 @@ function toggleTheme(): void {
                                 <h3
                                     class="mt-3 text-base font-bold text-emerald-900 dark:text-emerald-200"
                                 >
-                                    Pesan terkirim
+                                    {{ t('Message sent') }}
                                 </h3>
                                 <p
                                     class="mt-1 text-sm text-emerald-800/80 dark:text-emerald-300/80"
                                 >
-                                    Terima kasih, kami akan menghubungi Anda
-                                    melalui kontak yang diberikan.
+                                    {{
+                                        t(
+                                            'Thanks, we will contact you at the details you gave.',
+                                        )
+                                    }}
                                 </p>
                                 <button
                                     type="button"
                                     class="mt-4 rounded-xl border border-emerald-300 px-4 py-2 text-xs font-bold text-emerald-800 hover:bg-emerald-100 dark:border-emerald-800 dark:text-emerald-200 dark:hover:bg-emerald-950"
                                     @click="resetContactForm"
                                 >
-                                    Kirim pesan lain
+                                    {{ t('Send another message') }}
                                 </button>
                             </div>
 
@@ -1003,7 +1025,7 @@ function toggleTheme(): void {
                                             for="contact-name"
                                             class="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300"
                                         >
-                                            Nama
+                                            {{ t('Name') }}
                                         </label>
                                         <input
                                             id="contact-name"
@@ -1011,7 +1033,7 @@ function toggleTheme(): void {
                                             type="text"
                                             required
                                             class="h-11 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-sm text-slate-900 focus:ring-2 focus:ring-blue-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-                                            placeholder="Nama Anda"
+                                            :placeholder="t('Your name')"
                                         />
                                         <p
                                             v-if="form.errors.name"
@@ -1025,7 +1047,7 @@ function toggleTheme(): void {
                                             for="contact-info"
                                             class="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300"
                                         >
-                                            Email atau telepon
+                                            {{ t('Email or phone') }}
                                         </label>
                                         <input
                                             id="contact-info"
@@ -1033,7 +1055,9 @@ function toggleTheme(): void {
                                             type="text"
                                             required
                                             class="h-11 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-sm text-slate-900 focus:ring-2 focus:ring-blue-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-                                            placeholder="email@contoh.com / 0812..."
+                                            :placeholder="
+                                                t('email@example.com / 0812...')
+                                            "
                                         />
                                         <p
                                             v-if="form.errors.contact"
@@ -1049,7 +1073,7 @@ function toggleTheme(): void {
                                         for="contact-message"
                                         class="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300"
                                     >
-                                        Pesan
+                                        {{ t('Message') }}
                                     </label>
                                     <textarea
                                         id="contact-message"
@@ -1057,7 +1081,11 @@ function toggleTheme(): void {
                                         required
                                         rows="5"
                                         class="w-full rounded-xl border border-slate-200 bg-white p-3.5 text-sm leading-relaxed text-slate-900 focus:ring-2 focus:ring-blue-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-                                        placeholder="Tuliskan pertanyaan atau kebutuhan Anda..."
+                                        :placeholder="
+                                            t(
+                                                'Write your question or requirement...',
+                                            )
+                                        "
                                     ></textarea>
                                     <p
                                         v-if="form.errors.message"
@@ -1076,7 +1104,7 @@ function toggleTheme(): void {
                                     {{
                                         form.processing
                                             ? 'Mengirim...'
-                                            : 'Kirim Pesan'
+                                            : t('Send message')
                                     }}
                                 </button>
                             </form>
@@ -1119,7 +1147,7 @@ function toggleTheme(): void {
                         href="/login"
                         class="hover:text-blue-600 dark:hover:text-blue-400"
                     >
-                        Masuk Admin
+                        {{ t('Admin login') }}
                     </a>
                 </div>
             </div>
@@ -1162,7 +1190,7 @@ function toggleTheme(): void {
                     </div>
                     <button
                         type="button"
-                        aria-label="Tutup"
+                        :aria-label="t('Close')"
                         class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
                         @click="selectedPortfolio = null"
                     >
@@ -1205,7 +1233,7 @@ function toggleTheme(): void {
                         rel="noreferrer"
                         class="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-blue-700"
                     >
-                        Kunjungi Proyek
+                        {{ t('Visit project') }}
                         <ExternalLink class="h-3.5 w-3.5" />
                     </a>
                     <button
@@ -1213,7 +1241,7 @@ function toggleTheme(): void {
                         class="rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
                         @click="selectedPortfolio = null"
                     >
-                        Tutup
+                        {{ t('Close') }}
                     </button>
                 </div>
             </div>

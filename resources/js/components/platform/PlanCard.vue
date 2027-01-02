@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { useForm } from '@inertiajs/vue3';
+import { computed } from 'vue';
 import InputError from '@/components/InputError.vue';
 import { update } from '@/routes/platform/plans';
+import { useTranslations } from '@/composables/useTranslations';
 import type { PlatformPlanRow } from '@/types/billing';
 
 /**
@@ -16,6 +18,8 @@ const props = defineProps<{
     plan: PlatformPlanRow;
 }>();
 
+const { t } = useTranslations();
+
 const form = useForm({
     description: props.plan.description ?? '',
     price_monthly: props.plan.priceMonthly,
@@ -23,11 +27,11 @@ const form = useForm({
     is_active: props.plan.isActive,
 });
 
-const limitLabels: Record<string, string> = {
-    users: 'Pengguna',
-    ai_generations_per_month: 'AI generate / bulan',
-    whatsapp_messages_per_month: 'Pesan WhatsApp / bulan',
-};
+const limitLabels = computed<Record<string, string>>(() => ({
+    users: t('Users'),
+    ai_generations_per_month: t('AI generate / month'),
+    whatsapp_messages_per_month: t('WhatsApp messages / month'),
+}));
 
 function submit(): void {
     form.patch(update.url(props.plan.id), { preserveScroll: true });
@@ -55,12 +59,15 @@ function submit(): void {
                         v-if="plan.isDefault"
                         class="rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-bold text-blue-700 dark:bg-blue-950/60 dark:text-blue-300"
                     >
-                        Default
+                        {{ t('Default') }}
                     </span>
                 </div>
                 <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                    Fitur &amp; kuota dibaca dari
-                    <code>config/plans.php</code> — hanya-baca.
+                    {{
+                        t(
+                            'Features and quotas are read from config/plans.php — read-only.',
+                        )
+                    }}
                 </p>
             </div>
 
@@ -72,7 +79,7 @@ function submit(): void {
                         : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400'
                 "
             >
-                {{ plan.isActive ? 'Dijual' : 'Tidak dijual' }}
+                {{ plan.isActive ? t('On sale') : t('Not on sale') }}
             </span>
         </div>
 
@@ -85,7 +92,7 @@ function submit(): void {
                     :for="`description-${plan.id}`"
                     class="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300"
                 >
-                    Deskripsi
+                    {{ t('Description') }}
                 </label>
                 <input
                     :id="`description-${plan.id}`"
@@ -102,7 +109,7 @@ function submit(): void {
                     :for="`monthly-${plan.id}`"
                     class="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300"
                 >
-                    Harga bulanan (Rp)
+                    {{ t('Monthly price (Rp)') }}
                 </label>
                 <input
                     :id="`monthly-${plan.id}`"
@@ -120,7 +127,7 @@ function submit(): void {
                     :for="`yearly-${plan.id}`"
                     class="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300"
                 >
-                    Harga tahunan (Rp)
+                    {{ t('Yearly price (Rp)') }}
                 </label>
                 <input
                     :id="`yearly-${plan.id}`"
@@ -142,14 +149,14 @@ function submit(): void {
                         type="checkbox"
                         class="h-4 w-4 rounded border-slate-300 text-blue-600"
                     />
-                    Dijual
+                    {{ t('On sale') }}
                 </label>
                 <button
                     type="submit"
                     class="rounded-xl bg-blue-600 px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-blue-700 disabled:opacity-60"
                     :disabled="form.processing"
                 >
-                    {{ form.processing ? 'Menyimpan…' : 'Simpan' }}
+                    {{ form.processing ? t('Saving...') : t('Save') }}
                 </button>
             </div>
         </form>
@@ -162,7 +169,7 @@ function submit(): void {
                 <h3
                     class="text-[11px] font-bold tracking-wide text-slate-500 uppercase dark:text-slate-400"
                 >
-                    Fitur ({{ plan.features.length }})
+                    {{ t('Features') }} ({{ plan.features.length }})
                 </h3>
                 <ul class="mt-2 flex flex-wrap gap-1.5">
                     <li
@@ -179,7 +186,7 @@ function submit(): void {
                 <h3
                     class="text-[11px] font-bold tracking-wide text-slate-500 uppercase dark:text-slate-400"
                 >
-                    Kuota
+                    {{ t('Quota') }}
                 </h3>
                 <ul
                     class="mt-2 space-y-1 text-sm text-slate-700 dark:text-slate-300"

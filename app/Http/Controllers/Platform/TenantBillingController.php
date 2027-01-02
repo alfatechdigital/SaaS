@@ -149,7 +149,7 @@ class TenantBillingController extends Controller
         if ($addons->coveredByPlan($team, $feature)) {
             Inertia::flash('toast', [
                 'type' => 'error',
-                'message' => __('Fitur :feature sudah termasuk paket tenant ini.', ['feature' => $feature->label()]),
+                'message' => __('The :feature feature is already included in this tenant plan.', ['feature' => $feature->label()]),
             ]);
 
             return back();
@@ -164,7 +164,7 @@ class TenantBillingController extends Controller
 
         Inertia::flash('toast', [
             'type' => 'success',
-            'message' => __('Add-on :feature diberikan.', ['feature' => $feature->label()]),
+            'message' => __('Add-on :feature granted.', ['feature' => $feature->label()]),
         ]);
 
         return back();
@@ -188,7 +188,7 @@ class TenantBillingController extends Controller
 
         Inertia::flash('toast', [
             'type' => 'success',
-            'message' => __('Add-on :feature dicabut.', ['feature' => $resolved->label()]),
+            'message' => __('Add-on :feature revoked.', ['feature' => $resolved->label()]),
         ]);
 
         return back();

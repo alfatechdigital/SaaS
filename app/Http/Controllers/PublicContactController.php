@@ -56,7 +56,7 @@ class PublicContactController extends Controller
 
         Inertia::flash('toast', [
             'type' => 'success',
-            'message' => __('Pesan Anda terkirim. Tim kami akan menghubungi Anda melalui kontak yang diberikan.'),
+            'message' => __('Your message was sent. We will contact you at the details you provided.'),
         ]);
 
         return back();

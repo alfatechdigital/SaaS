@@ -206,6 +206,7 @@ export type PublicPageMeta = {
         url: string;
         siteName: string;
         image: string | null;
+        locale: string;
     };
     twitter: {
         card: 'summary' | 'summary_large_image';

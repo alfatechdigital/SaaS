@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
+import { computed } from 'vue';
 import InputError from '@/components/InputError.vue';
+import { useFormat } from '@/composables/useFormat';
+import { useTranslations } from '@/composables/useTranslations';
 import { destroy, store } from '@/routes/platform/tenants/addons';
 import { index as tenantsIndex } from '@/routes/platform/tenants';
 import { index as plansIndex } from '@/routes/platform/plans';
@@ -48,16 +51,19 @@ const props = defineProps<{
     invoices: Array<Omit<InvoiceRow, 'id' | 'hasPaymentLink'>>;
 }>();
 
+const { t } = useTranslations();
+const { money, date: formatDate } = useFormat();
+
 const grantForm = useForm({ feature: '' });
 
 const cardClass =
     'rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900';
 
-const limitLabels: Record<string, string> = {
-    users: 'Pengguna',
-    ai_generations_per_month: 'AI generate / bulan',
-    whatsapp_messages_per_month: 'Pesan WhatsApp / bulan',
-};
+const limitLabels = computed<Record<string, string>>(() => ({
+    users: t('Users'),
+    ai_generations_per_month: t('AI generate / month'),
+    whatsapp_messages_per_month: t('WhatsApp messages / month'),
+}));
 
 function grant(): void {
     grantForm.post(store.url({ team: props.tenant.slug }), {
@@ -68,7 +74,10 @@ function grant(): void {
 
 function revoke(addon: AddonRow): void {
     const confirmed = window.confirm(
-        `Cabut add-on ${addon.label}? Fitur ini langsung tidak tersedia untuk tenant.`,
+        t(
+            'Revoke add-on :feature? The feature is no longer available to the tenant immediately.',
+            { feature: addon.label },
+        ),
     );
 
     if (!confirmed) {
@@ -81,32 +90,13 @@ function revoke(addon: AddonRow): void {
     );
 }
 
-function formatRupiah(value: number | null): string {
-    if (value === null) {
-        return '—';
-    }
-
-    return new Intl.NumberFormat('id-ID', {
-        style: 'currency',
-        currency: 'IDR',
-        maximumFractionDigits: 0,
-    }).format(value);
-}
-
-function formatDate(value: string | null): string {
-    if (!value) {
-        return '—';
-    }
-
-    return new Intl.DateTimeFormat('id-ID', {
-        dateStyle: 'medium',
-        timeZone: 'Asia/Jakarta',
-    }).format(new Date(value));
+function price(value: number | null): string {
+    return value === null ? '—' : money(value);
 }
 </script>
 
 <template>
-    <Head :title="`Billing ${tenant.name}`" />
+    <Head :title="`${t('Billing')} ${tenant.name}`" />
 
     <div class="space-y-6">
         <div class="flex flex-wrap items-start justify-between gap-3">
@@ -114,20 +104,23 @@ function formatDate(value: string | null): string {
                 <div
                     class="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400"
                 >
-                    <Link :href="tenantsIndex()" class="hover:underline"
-                        >Tenant</Link
-                    >
+                    <Link :href="tenantsIndex()" class="hover:underline">{{
+                        t('Tenants')
+                    }}</Link>
                     <span>/</span>
                     <span>{{ tenant.name }}</span>
                 </div>
                 <h1
                     class="mt-1 text-2xl font-bold text-slate-900 dark:text-slate-100"
                 >
-                    Paket tenant: {{ tenant.name }}
+                    {{ t('Tenant plan: :name', { name: tenant.name }) }}
                 </h1>
                 <p class="mt-1 text-sm text-slate-600 dark:text-slate-400">
-                    Langganan berjalan, fitur efektif, add-on, dan kuota yang
-                    ditegakkan server.
+                    {{
+                        t(
+                            'Running subscription, effective features, add-ons and the quotas the server enforces.',
+                        )
+                    }}
                 </p>
             </div>
 
@@ -136,13 +129,13 @@ function formatDate(value: string | null): string {
                     v-if="tenant.suspended"
                     class="rounded-full bg-rose-50 px-3 py-1 text-[11px] font-bold text-rose-700 dark:bg-rose-950/50 dark:text-rose-300"
                 >
-                    Tenant disuspend
+                    {{ t('Tenant suspended') }}
                 </span>
                 <Link
                     :href="plansIndex()"
                     class="rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 hover:border-blue-200 hover:text-blue-700 dark:border-slate-700 dark:text-slate-200"
                 >
-                    Kelola paket
+                    {{ t('Manage plans') }}
                 </Link>
             </div>
         </div>
@@ -165,9 +158,9 @@ function formatDate(value: string | null): string {
                         <p
                             class="mt-1 text-xs text-slate-500 dark:text-slate-400"
                         >
-                            Harga berjalan:
-                            {{ formatRupiah(plan.priceMonthly) }} / bulan ·
-                            {{ formatRupiah(plan.priceYearly) }} / tahun
+                            {{ t('Current price:') }}
+                            {{ price(plan.priceMonthly) }} / {{ t('month') }} ·
+                            {{ price(plan.priceYearly) }} / {{ t('year') }}
                         </p>
                     </div>
 
@@ -181,7 +174,7 @@ function formatDate(value: string | null): string {
                         v-else
                         class="rounded-full bg-slate-100 px-3 py-1 text-[11px] font-bold text-slate-500 dark:bg-slate-800 dark:text-slate-400"
                     >
-                        Tanpa langganan (paket default)
+                        {{ t('No subscription (default plan)') }}
                     </span>
                 </div>
 
@@ -192,7 +185,7 @@ function formatDate(value: string | null): string {
                         <dt
                             class="text-[11px] text-slate-500 dark:text-slate-400"
                         >
-                            Mulai periode
+                            {{ t('Period start') }}
                         </dt>
                         <dd
                             class="mt-1 font-semibold text-slate-800 dark:text-slate-200"
@@ -206,7 +199,7 @@ function formatDate(value: string | null): string {
                         <dt
                             class="text-[11px] text-slate-500 dark:text-slate-400"
                         >
-                            Akhir periode
+                            {{ t('Period end') }}
                         </dt>
                         <dd
                             class="mt-1 font-semibold text-slate-800 dark:text-slate-200"
@@ -220,7 +213,7 @@ function formatDate(value: string | null): string {
                         <dt
                             class="text-[11px] text-slate-500 dark:text-slate-400"
                         >
-                            Berakhir trial
+                            {{ t('Trial ends') }}
                         </dt>
                         <dd
                             class="mt-1 font-semibold text-slate-800 dark:text-slate-200"
@@ -234,7 +227,9 @@ function formatDate(value: string | null): string {
                     <h3
                         class="text-[11px] font-bold tracking-wide text-slate-500 uppercase dark:text-slate-400"
                     >
-                        Fitur efektif ({{ entitlement.features.length }})
+                        {{ t('Effective features') }} ({{
+                            entitlement.features.length
+                        }})
                     </h3>
                     <ul class="mt-2 flex flex-wrap gap-1.5">
                         <li
@@ -255,8 +250,11 @@ function formatDate(value: string | null): string {
                     <p
                         class="mt-2 text-[11px] text-slate-500 dark:text-slate-400"
                     >
-                        Biru = berasal dari add-on. Fitur paket tetap mengikuti
-                        <code>config/plans.php</code>.
+                        {{
+                            t(
+                                'Blue means the feature comes from an add-on. Plan features still follow config/plans.php.',
+                            )
+                        }}
                     </p>
                 </div>
 
@@ -264,7 +262,7 @@ function formatDate(value: string | null): string {
                     <h3
                         class="text-[11px] font-bold tracking-wide text-slate-500 uppercase dark:text-slate-400"
                     >
-                        Kuota paket
+                        {{ t('Plan quota') }}
                     </h3>
                     <ul
                         class="mt-2 grid grid-cols-1 gap-1 text-sm text-slate-700 sm:grid-cols-2 dark:text-slate-300"
@@ -286,13 +284,13 @@ function formatDate(value: string | null): string {
                 <h2
                     class="text-base font-bold text-slate-900 dark:text-slate-100"
                 >
-                    Pemakaian saat ini
+                    {{ t('Current usage') }}
                 </h2>
                 <div class="mt-4 space-y-4 text-sm">
                     <div class="flex items-baseline justify-between">
-                        <span class="text-slate-600 dark:text-slate-300"
-                            >Pengguna</span
-                        >
+                        <span class="text-slate-600 dark:text-slate-300">{{
+                            t('Users')
+                        }}</span>
                         <span
                             class="font-bold text-slate-800 dark:text-slate-200"
                         >
@@ -301,7 +299,7 @@ function formatDate(value: string | null): string {
                     </div>
                     <div class="flex items-baseline justify-between">
                         <span class="text-slate-600 dark:text-slate-300">
-                            AI generate ({{ usage.ai.period }})
+                            {{ t('AI generate') }} ({{ usage.ai.period }})
                         </span>
                         <span
                             class="font-bold text-slate-800 dark:text-slate-200"
@@ -316,11 +314,14 @@ function formatDate(value: string | null): string {
         <!-- Add-ons -->
         <div :class="cardClass">
             <h2 class="text-base font-bold text-slate-900 dark:text-slate-100">
-                Add-on fitur
+                {{ t('Feature add-ons') }}
             </h2>
             <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                Add-on membeli satu fitur di luar paket (PDR-06); label paket
-                tenant tidak berubah.
+                {{
+                    t(
+                        'An add-on buys one feature outside the plan (PDR-06); the tenant plan label does not change.',
+                    )
+                }}
             </p>
 
             <form
@@ -332,14 +333,16 @@ function formatDate(value: string | null): string {
                         for="grant-feature"
                         class="mb-1 block text-xs font-bold text-slate-700 dark:text-slate-300"
                     >
-                        Fitur yang bisa ditambahkan
+                        {{ t('Feature that can be added') }}
                     </label>
                     <select
                         id="grant-feature"
                         v-model="grantForm.feature"
                         class="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-900 focus:ring-2 focus:ring-blue-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                     >
-                        <option value="" disabled>Pilih fitur…</option>
+                        <option value="" disabled>
+                            {{ t('Choose a feature...') }}
+                        </option>
                         <option
                             v-for="feature in grantableFeatures"
                             :key="feature.value"
@@ -360,7 +363,11 @@ function formatDate(value: string | null): string {
                         grantForm.processing || grantableFeatures.length === 0
                     "
                 >
-                    {{ grantForm.processing ? 'Menyimpan…' : 'Beri add-on' }}
+                    {{
+                        grantForm.processing
+                            ? t('Saving...')
+                            : t('Grant add-on')
+                    }}
                 </button>
             </form>
 
@@ -368,14 +375,18 @@ function formatDate(value: string | null): string {
                 v-if="grantableFeatures.length === 0"
                 class="mt-2 text-xs text-slate-500 dark:text-slate-400"
             >
-                Semua fitur sudah tersedia lewat paket atau add-on aktif.
+                {{
+                    t(
+                        'Every feature is already available through the plan or an active add-on.',
+                    )
+                }}
             </p>
 
             <p
                 v-if="addons.length === 0"
                 class="mt-4 rounded-xl border border-dashed border-slate-200 p-3 text-sm text-slate-500 dark:border-slate-700 dark:text-slate-400"
             >
-                Tenant ini belum pernah membeli add-on.
+                {{ t('This tenant has never bought an add-on.') }}
             </p>
 
             <ul
@@ -400,7 +411,7 @@ function formatDate(value: string | null): string {
                             {{
                                 addon.endsAt
                                     ? formatDate(addon.endsAt)
-                                    : 'tanpa batas'
+                                    : t('no end date')
                             }}
                         </p>
                     </div>
@@ -414,7 +425,7 @@ function formatDate(value: string | null): string {
                                     : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400'
                             "
                         >
-                            {{ addon.active ? 'Aktif' : 'Berakhir' }}
+                            {{ addon.active ? t('Active') : t('Ended') }}
                         </span>
                         <button
                             v-if="addon.active"
@@ -422,7 +433,7 @@ function formatDate(value: string | null): string {
                             class="rounded-xl border border-rose-200 px-3 py-1.5 text-xs font-bold text-rose-700 hover:bg-rose-50 dark:border-rose-900 dark:text-rose-300 dark:hover:bg-rose-950/40"
                             @click="revoke(addon)"
                         >
-                            Cabut
+                            {{ t('Revoke') }}
                         </button>
                     </div>
                 </li>
@@ -432,18 +443,17 @@ function formatDate(value: string | null): string {
         <!-- Invoices (read-only: paying is the tenant's action) -->
         <div :class="cardClass">
             <h2 class="text-base font-bold text-slate-900 dark:text-slate-100">
-                Tagihan terakhir
+                {{ t('Latest invoices') }}
             </h2>
             <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                Hanya-baca: pembayaran dilakukan tenant dari halaman "Paket
-                saya".
+                {{ t('Read-only: the tenant pays from their "My plan" page.') }}
             </p>
 
             <p
                 v-if="invoices.length === 0"
                 class="mt-3 text-sm text-slate-500 dark:text-slate-400"
             >
-                Belum ada tagihan.
+                {{ t('No invoices yet.') }}
             </p>
 
             <div v-else class="mt-3 overflow-x-auto">
@@ -452,10 +462,10 @@ function formatDate(value: string | null): string {
                         <tr
                             class="border-b border-slate-100 text-left text-[11px] font-bold tracking-wide text-slate-500 uppercase dark:border-slate-800 dark:text-slate-400"
                         >
-                            <th class="py-2 pr-3">Nomor</th>
-                            <th class="py-2 pr-3">Jatuh tempo</th>
-                            <th class="py-2 pr-3">Nominal</th>
-                            <th class="py-2">Status</th>
+                            <th class="py-2 pr-3">{{ t('Number') }}</th>
+                            <th class="py-2 pr-3">{{ t('Due date') }}</th>
+                            <th class="py-2 pr-3">{{ t('Amount') }}</th>
+                            <th class="py-2">{{ t('Status') }}</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -477,7 +487,7 @@ function formatDate(value: string | null): string {
                             <td
                                 class="py-2 pr-3 font-semibold text-slate-800 dark:text-slate-200"
                             >
-                                {{ formatRupiah(invoice.amount) }}
+                                {{ price(invoice.amount) }}
                             </td>
                             <td class="py-2 text-slate-600 dark:text-slate-300">
                                 {{ invoice.statusLabel }}

@@ -32,16 +32,16 @@ enum PlatformAuditAction: string
     public function label(): string
     {
         return match ($this) {
-            self::TenantCreated => 'Tenant dibuat',
-            self::TenantDeleted => 'Tenant dihapus',
-            self::TenantSuspended => 'Tenant disuspend',
-            self::TenantActivated => 'Tenant diaktifkan kembali',
-            self::PublicPageEnabled => 'Halaman publik diaktifkan',
-            self::PublicPageDisabled => 'Halaman publik dinonaktifkan',
-            self::PlanUpdated => 'Paket diperbarui',
-            self::AddonGranted => 'Add-on diberikan',
-            self::AddonRevoked => 'Add-on dicabut',
-            self::LandingUpdated => 'Landing page diperbarui',
+            self::TenantCreated => __('Tenant created'),
+            self::TenantDeleted => __('Tenant deleted'),
+            self::TenantSuspended => __('Tenant suspended'),
+            self::TenantActivated => __('Tenant reactivated'),
+            self::PublicPageEnabled => __('Public page enabled'),
+            self::PublicPageDisabled => __('Public page disabled'),
+            self::PlanUpdated => __('Plan updated'),
+            self::AddonGranted => __('Add-on granted'),
+            self::AddonRevoked => __('Add-on revoked'),
+            self::LandingUpdated => __('Landing page updated'),
         };
     }
 }

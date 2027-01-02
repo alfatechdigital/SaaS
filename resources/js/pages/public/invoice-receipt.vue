@@ -5,7 +5,8 @@ import type {
     PublicInvoiceTenant,
     PublicInvoiceUrls,
 } from '@/types';
-import { formatDateId, formatRupiah } from '@/utils/formatters';
+import { useFormat } from '@/composables/useFormat';
+import { useTranslations } from '@/composables/useTranslations';
 
 /**
  * Public payment receipt (B-5 Lite, tugas 10 Des).
@@ -19,13 +20,16 @@ defineProps<{
     urls: PublicInvoiceUrls;
 }>();
 
+const { t } = useTranslations();
+const { money, date: formatDate } = useFormat();
+
 function printReceipt(): void {
     window.print();
 }
 </script>
 
 <template>
-    <Head :title="`Tanda Terima ${invoice.number} - ${tenant.name}`">
+    <Head :title="`${t('Receipt')} ${invoice.number} - ${tenant.name}`">
         <meta name="robots" content="noindex, nofollow" />
     </Head>
 
@@ -43,7 +47,7 @@ function printReceipt(): void {
                         <p
                             class="text-xs font-bold tracking-widest text-emerald-600 uppercase dark:text-emerald-400"
                         >
-                            Tanda Terima Pembayaran
+                            {{ t('Payment receipt') }}
                         </p>
                         <h1
                             class="mt-1 text-xl font-bold tracking-tight text-slate-900 sm:text-2xl dark:text-slate-100"
@@ -53,7 +57,7 @@ function printReceipt(): void {
                         <p
                             class="mt-1 text-sm text-slate-500 dark:text-slate-400"
                         >
-                            Dari {{ tenant.name }}
+                            {{ t('From :tenant', { tenant: tenant.name }) }}
                         </p>
                     </div>
                     <span
@@ -62,7 +66,7 @@ function printReceipt(): void {
                         <span class="material-symbols-outlined text-[16px]"
                             >task_alt</span
                         >
-                        Lunas
+                        {{ t('Paid') }}
                     </span>
                 </div>
 
@@ -73,17 +77,21 @@ function printReceipt(): void {
                         <p
                             class="text-xs font-semibold text-emerald-700 dark:text-emerald-300"
                         >
-                            Jumlah dibayar
+                            {{ t('Amount paid') }}
                         </p>
                         <p
                             class="mt-1 text-3xl font-black text-emerald-800 dark:text-emerald-200"
                         >
-                            {{ formatRupiah(invoice.amount) }}
+                            {{ money(invoice.amount) }}
                         </p>
                         <p
                             class="mt-1 text-xs font-medium text-emerald-700 dark:text-emerald-300"
                         >
-                            Dibayar pada {{ formatDateId(invoice.paidAt) }}
+                            {{
+                                t('Paid on :date', {
+                                    date: formatDate(invoice.paidAt),
+                                })
+                            }}
                         </p>
                     </div>
 
@@ -92,7 +100,7 @@ function printReceipt(): void {
                             <dt
                                 class="text-xs font-semibold text-slate-500 dark:text-slate-400"
                             >
-                                Dibayar oleh
+                                {{ t('Paid by') }}
                             </dt>
                             <dd
                                 class="mt-0.5 font-bold text-slate-900 dark:text-slate-100"
@@ -104,19 +112,19 @@ function printReceipt(): void {
                             <dt
                                 class="text-xs font-semibold text-slate-500 dark:text-slate-400"
                             >
-                                Tanggal terbit
+                                {{ t('Issue date') }}
                             </dt>
                             <dd
                                 class="mt-0.5 font-medium text-slate-800 dark:text-slate-200"
                             >
-                                {{ formatDateId(invoice.issuedAt) }}
+                                {{ formatDate(invoice.issuedAt) }}
                             </dd>
                         </div>
                         <div class="sm:col-span-2">
                             <dt
                                 class="text-xs font-semibold text-slate-500 dark:text-slate-400"
                             >
-                                Keterangan
+                                {{ t('Description') }}
                             </dt>
                             <dd
                                 class="mt-0.5 font-medium whitespace-pre-line text-slate-800 dark:text-slate-200"
@@ -131,7 +139,7 @@ function printReceipt(): void {
                             <dt
                                 class="text-xs font-semibold text-slate-500 dark:text-slate-400"
                             >
-                                Referensi transaksi
+                                {{ t('Transaction reference') }}
                             </dt>
                             <dd
                                 class="mt-0.5 font-mono text-xs break-all text-slate-700 dark:text-slate-300"
@@ -144,8 +152,11 @@ function printReceipt(): void {
                     <p
                         class="rounded-xl bg-slate-50 p-3 text-xs text-slate-600 dark:bg-slate-800/60 dark:text-slate-300"
                     >
-                        Invoice ini telah dilunasi. Simpan halaman ini sebagai
-                        bukti pembayaran.
+                        {{
+                            t(
+                                'This invoice has been paid. Keep this page as proof of payment.',
+                            )
+                        }}
                     </p>
 
                     <div class="flex flex-wrap gap-2 print:hidden">
@@ -157,13 +168,13 @@ function printReceipt(): void {
                             <span class="material-symbols-outlined text-[18px]"
                                 >print</span
                             >
-                            Cetak / Simpan PDF
+                            {{ t('Print / save PDF') }}
                         </button>
                         <a
                             :href="urls.status"
                             class="flex flex-1 items-center justify-center rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
                         >
-                            Lihat Status
+                            {{ t('View status') }}
                         </a>
                     </div>
                 </div>
@@ -176,7 +187,7 @@ function printReceipt(): void {
                     :href="urls.show"
                     class="font-semibold text-blue-600 hover:underline dark:text-blue-400"
                 >
-                    ← Kembali ke invoice
+                    ← {{ t('Back to invoice') }}
                 </a>
             </div>
         </main>

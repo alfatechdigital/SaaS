@@ -33,7 +33,7 @@ class LandingPageTest extends TestCase
 
     public function test_saved_copy_replaces_the_defaults(): void
     {
-        app(PlatformLanding::class)->save([
+        app(PlatformLanding::class)->save('en', [
             'brand' => ['name' => 'Nama Baru', 'tagline' => 'Tagline baru'],
         ]);
 

@@ -17,6 +17,7 @@ import {
 } from 'lucide-vue-next';
 import { trackEvent } from '@/lib/analytics';
 import { store as contactStore } from '@/routes/public/contact';
+import { useTranslations } from '@/composables/useTranslations';
 import type { CompanyProfile, PortfolioItem } from '@/types';
 
 /**
@@ -33,6 +34,8 @@ const props = defineProps<{
     portfolio: PortfolioItem[];
 }>();
 
+const { t } = useTranslations();
+
 const form = useForm({
     name: '',
     contact: '',
@@ -48,7 +51,9 @@ const companyName = computed(
 const tagline = computed(
     () =>
         props.profile?.description ||
-        `Profil resmi ${companyName.value}: layanan, karya, dan kontak.`,
+        t('Official profile of :name: services, work and contact.', {
+            name: companyName.value,
+        }),
 );
 const aboutText = computed(() => props.profile?.about ?? '');
 const services = computed(() => props.profile?.services ?? []);
@@ -68,7 +73,7 @@ const whatsappLink = computed(() => {
 
 const socialLinks = computed(() =>
     [
-        { label: 'Website', href: props.profile?.socialLinks?.website },
+        { label: t('Website'), href: props.profile?.socialLinks?.website },
         { label: 'Instagram', href: props.profile?.socialLinks?.instagram },
         { label: 'LinkedIn', href: props.profile?.socialLinks?.linkedin },
         { label: 'GitHub', href: props.profile?.socialLinks?.github },
@@ -77,16 +82,24 @@ const socialLinks = computed(() =>
 
 const navLinks = computed(() =>
     [
-        { href: '#tentang', label: 'Tentang', show: aboutText.value !== '' },
-        { href: '#layanan', label: 'Layanan', show: services.value.length > 0 },
-        { href: '#produk', label: 'Produk', show: products.value.length > 0 },
+        { href: '#tentang', label: t('About'), show: aboutText.value !== '' },
+        {
+            href: '#layanan',
+            label: t('Services'),
+            show: services.value.length > 0,
+        },
+        {
+            href: '#produk',
+            label: t('Product'),
+            show: products.value.length > 0,
+        },
         {
             href: '#karya',
-            label: 'Karya',
+            label: t('Work showcase'),
             show: props.portfolio.length > 0,
         },
-        { href: '#faq', label: 'FAQ', show: faqList.value.length > 0 },
-        { href: '#kontak', label: 'Kontak', show: true },
+        { href: '#faq', label: t('FAQ'), show: faqList.value.length > 0 },
+        { href: '#kontak', label: t('Contact'), show: true },
     ].filter((link) => link.show),
 );
 
@@ -136,7 +149,7 @@ function submitContact(): void {
 
                 <nav
                     class="hidden items-center gap-1 text-sm md:flex"
-                    aria-label="Navigasi utama"
+                    :aria-label="t('Main navigation')"
                 >
                     <a
                         v-for="link in navLinks"
@@ -152,7 +165,7 @@ function submitContact(): void {
                     href="#kontak"
                     class="inline-flex items-center gap-2 rounded-xl bg-teal-700 px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-teal-800"
                 >
-                    Hubungi
+                    {{ t('Reach out') }}
                     <ArrowRight class="h-4 w-4" />
                 </a>
             </div>
@@ -187,7 +200,7 @@ function submitContact(): void {
                                 href="#kontak"
                                 class="inline-flex items-center gap-2 rounded-xl bg-teal-700 px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-teal-800"
                             >
-                                Kirim Pesan
+                                {{ t('Send message') }}
                                 <ArrowRight class="h-4 w-4" />
                             </a>
                             <a
@@ -195,7 +208,7 @@ function submitContact(): void {
                                 href="#karya"
                                 class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-5 py-3 text-sm font-bold text-slate-700 transition-colors hover:border-teal-200 hover:text-teal-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-teal-900 dark:hover:text-teal-300"
                             >
-                                Lihat Karya
+                                {{ t('View work') }}
                             </a>
                         </div>
                     </div>
@@ -206,7 +219,7 @@ function submitContact(): void {
                         <h2
                             class="text-sm font-bold tracking-wide text-slate-500 uppercase dark:text-slate-400"
                         >
-                            Informasi Singkat
+                            {{ t('Brief information') }}
                         </h2>
                         <ul class="mt-4 space-y-3 text-sm">
                             <li
@@ -219,7 +232,7 @@ function submitContact(): void {
                                 <span>
                                     <span
                                         class="block text-[11px] font-bold text-slate-400 uppercase"
-                                        >Narahubung</span
+                                        >{{ t('Point of contact') }}</span
                                     >
                                     {{ contactPerson }}
                                 </span>
@@ -261,8 +274,9 @@ function submitContact(): void {
                                 "
                                 class="text-slate-500 dark:text-slate-400"
                             >
-                                Gunakan formulir kontak di bawah untuk
-                                menghubungi kami.
+                                {{
+                                    t('Use the contact form below to reach us.')
+                                }}
                             </li>
                         </ul>
                     </div>
@@ -279,7 +293,7 @@ function submitContact(): void {
                         <p
                             class="text-xs font-bold tracking-[0.2em] text-teal-700 uppercase dark:text-teal-400"
                         >
-                            Tentang
+                            {{ t('About') }}
                         </p>
                         <h2
                             class="mt-2 text-2xl font-bold tracking-tight sm:text-3xl"
@@ -305,12 +319,12 @@ function submitContact(): void {
                         <p
                             class="text-xs font-bold tracking-[0.2em] text-teal-700 uppercase dark:text-teal-400"
                         >
-                            Layanan
+                            {{ t('Services') }}
                         </p>
                         <h2
                             class="mt-2 text-2xl font-bold tracking-tight sm:text-3xl"
                         >
-                            Layanan yang Tersedia
+                            {{ t('Services available') }}
                         </h2>
                     </div>
                     <div class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -344,12 +358,12 @@ function submitContact(): void {
                     <p
                         class="text-xs font-bold tracking-[0.2em] text-teal-700 uppercase dark:text-teal-400"
                     >
-                        Produk
+                        {{ t('Product') }}
                     </p>
                     <h2
                         class="mt-2 text-2xl font-bold tracking-tight sm:text-3xl"
                     >
-                        Produk &amp; Penawaran
+                        {{ t('Products & offers') }}
                     </h2>
                 </div>
                 <div class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -381,12 +395,12 @@ function submitContact(): void {
                         <p
                             class="text-xs font-bold tracking-[0.2em] text-teal-700 uppercase dark:text-teal-400"
                         >
-                            Karya
+                            {{ t('Work showcase') }}
                         </p>
                         <h2
                             class="mt-2 text-2xl font-bold tracking-tight sm:text-3xl"
                         >
-                            Portofolio
+                            {{ t('Portfolio') }}
                         </h2>
                     </div>
                     <div class="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -436,7 +450,7 @@ function submitContact(): void {
                                     rel="noreferrer"
                                     class="mt-3 inline-flex items-center gap-1.5 text-xs font-bold text-teal-700 hover:underline dark:text-teal-400"
                                 >
-                                    Kunjungi
+                                    {{ t('Visit') }}
                                     <ExternalLink class="h-3.5 w-3.5" />
                                 </a>
                             </div>
@@ -454,12 +468,12 @@ function submitContact(): void {
                     <p
                         class="text-xs font-bold tracking-[0.2em] text-teal-700 uppercase dark:text-teal-400"
                     >
-                        FAQ
+                        {{ t('FAQ') }}
                     </p>
                     <h2
                         class="mt-2 text-2xl font-bold tracking-tight sm:text-3xl"
                     >
-                        Pertanyaan Umum
+                        {{ t('Common questions') }}
                     </h2>
                 </div>
                 <div class="mt-8 space-y-3">
@@ -502,18 +516,21 @@ function submitContact(): void {
                         <p
                             class="text-xs font-bold tracking-[0.2em] text-teal-700 uppercase dark:text-teal-400"
                         >
-                            Kontak
+                            {{ t('Contact') }}
                         </p>
                         <h2
                             class="mt-2 text-2xl font-bold tracking-tight sm:text-3xl"
                         >
-                            Hubungi Kami
+                            {{ t('Contact us') }}
                         </h2>
                         <p
                             class="mt-3 text-sm leading-relaxed text-slate-600 dark:text-slate-400"
                         >
-                            Ada pertanyaan atau ingin bekerja sama? Kirimkan
-                            pesan melalui formulir di samping.
+                            {{
+                                t(
+                                    'Any questions or want to work together? Send a message using the form.',
+                                )
+                            }}
                         </p>
                         <div class="mt-5 flex flex-wrap gap-2">
                             <a
@@ -523,7 +540,8 @@ function submitContact(): void {
                                 rel="noreferrer"
                                 class="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-emerald-700"
                             >
-                                <MessageCircle class="h-4 w-4" /> WhatsApp
+                                <MessageCircle class="h-4 w-4" />
+                                {{ t('WhatsApp') }}
                             </a>
                             <a
                                 v-for="social in socialLinks"
@@ -551,13 +569,16 @@ function submitContact(): void {
                             <p
                                 class="mt-2 font-bold text-emerald-900 dark:text-emerald-200"
                             >
-                                Pesan terkirim
+                                {{ t('Message sent') }}
                             </p>
                             <p
                                 class="mt-1 text-xs text-emerald-800/80 dark:text-emerald-300/80"
                             >
-                                Kami akan menghubungi Anda melalui kontak yang
-                                diberikan.
+                                {{
+                                    t(
+                                        'We will contact you at the details you gave.',
+                                    )
+                                }}
                             </p>
                             <button
                                 type="button"
@@ -567,7 +588,7 @@ function submitContact(): void {
                                     form.clearErrors();
                                 "
                             >
-                                Kirim pesan lain
+                                {{ t('Send another message') }}
                             </button>
                         </div>
 
@@ -580,7 +601,7 @@ function submitContact(): void {
                                 <label
                                     for="netral-name"
                                     class="mb-1 block text-xs font-bold"
-                                    >Nama</label
+                                    >{{ t('Name') }}</label
                                 >
                                 <input
                                     id="netral-name"
@@ -600,7 +621,7 @@ function submitContact(): void {
                                 <label
                                     for="netral-contact"
                                     class="mb-1 block text-xs font-bold"
-                                    >Email atau telepon</label
+                                    >{{ t('Email or phone') }}</label
                                 >
                                 <input
                                     id="netral-contact"
@@ -620,7 +641,7 @@ function submitContact(): void {
                                 <label
                                     for="netral-message"
                                     class="mb-1 block text-xs font-bold"
-                                    >Pesan</label
+                                    >{{ t('Message') }}</label
                                 >
                                 <textarea
                                     id="netral-message"
@@ -645,7 +666,7 @@ function submitContact(): void {
                                 {{
                                     form.processing
                                         ? 'Mengirim...'
-                                        : 'Kirim Pesan'
+                                        : t('Send message')
                                 }}
                             </button>
                         </form>
@@ -674,7 +695,7 @@ function submitContact(): void {
                         href="/login"
                         class="hover:text-teal-700 dark:hover:text-teal-400"
                     >
-                        Masuk Admin
+                        {{ t('Admin login') }}
                     </a>
                 </div>
             </div>

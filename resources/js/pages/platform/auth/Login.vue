@@ -8,15 +8,18 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
+import { useTranslations } from '@/composables/useTranslations';
 import { store } from '@/routes/login';
 
 defineProps<{
     status?: string;
 }>();
+
+const { t } = useTranslations();
 </script>
 
 <template>
-    <Head title="Login operator" />
+    <Head :title="t('Operator login')" />
 
     <div
         class="relative flex min-h-screen items-center justify-center bg-slate-100 px-4 py-12 text-slate-900"
@@ -32,10 +35,15 @@ defineProps<{
                 >
                     <Building2 class="h-6 w-6" />
                 </span>
-                <h1 class="mt-4 text-xl font-bold">Dashboard SaaS</h1>
+                <h1 class="mt-4 text-xl font-bold">
+                    {{ t('SaaS dashboard') }}
+                </h1>
                 <p class="mt-1 text-sm text-slate-500">
-                    Halaman ini khusus operator platform. Akun tenant masuk
-                    lewat halaman utama.
+                    {{
+                        t(
+                            'This page is for platform operators only. Tenant accounts sign in on the main page.',
+                        )
+                    }}
                 </p>
             </div>
 
@@ -56,7 +64,7 @@ defineProps<{
                     class="grid gap-4"
                 >
                     <div class="grid gap-2">
-                        <Label for="email">Email operator</Label>
+                        <Label for="email">{{ t('Operator email') }}</Label>
                         <Input
                             id="email"
                             type="email"
@@ -70,13 +78,13 @@ defineProps<{
                     </div>
 
                     <div class="grid gap-2">
-                        <Label for="password">Password</Label>
+                        <Label for="password">{{ t('Password') }}</Label>
                         <PasswordInput
                             id="password"
                             name="password"
                             required
                             autocomplete="current-password"
-                            placeholder="Password"
+                            :placeholder="t('Password')"
                         />
                         <InputError :message="errors.password" />
                     </div>
@@ -87,7 +95,7 @@ defineProps<{
                         :disabled="processing"
                     >
                         <Spinner v-if="processing" />
-                        Masuk ke Dashboard SaaS
+                        {{ t('Sign in to the SaaS dashboard') }}
                     </Button>
                 </Form>
 
@@ -95,15 +103,18 @@ defineProps<{
                     class="mt-5 flex items-start gap-2 rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-500"
                 >
                     <ShieldCheck class="mt-0.5 h-4 w-4 flex-shrink-0" />
-                    Hanya akun dengan hak akses platform yang bisa masuk di
-                    sini. Akun tenant akan ditolak dan diarahkan kembali.
+                    {{
+                        t(
+                            'Only accounts with platform access can sign in here. Tenant accounts are rejected and redirected.',
+                        )
+                    }}
                 </p>
             </div>
 
             <p class="mt-4 text-center text-sm text-slate-500">
-                <a href="/" class="underline underline-offset-4"
-                    >Kembali ke situs</a
-                >
+                <a href="/" class="underline underline-offset-4">{{
+                    t('Back to the site')
+                }}</a>
             </p>
         </div>
     </div>

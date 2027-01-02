@@ -22,13 +22,14 @@ class PlatformLandingSeederTest extends TestCase
 
         $row = PlatformSetting::query()->where('key', PlatformLanding::KEY)->sole();
 
-        $this->assertSame('Alfatech Office', $row->value['brand']['name']);
-        $this->assertCount(6, $row->value['features']);
+        $this->assertSame('Alfatech Office', $row->value['id']['brand']['name']);
+        $this->assertSame('Alfatech Office', $row->value['en']['brand']['name']);
+        $this->assertCount(6, $row->value['id']['features']);
     }
 
     public function test_it_does_not_overwrite_operator_edits(): void
     {
-        app(PlatformLanding::class)->save([
+        app(PlatformLanding::class)->save('id', [
             'brand' => ['name' => 'Nama Operator', 'tagline' => 'Tagline operator'],
         ]);
 
@@ -36,6 +37,6 @@ class PlatformLandingSeederTest extends TestCase
 
         $row = PlatformSetting::query()->where('key', PlatformLanding::KEY)->sole();
 
-        $this->assertSame('Nama Operator', $row->value['brand']['name']);
+        $this->assertSame('Nama Operator', $row->value['id']['brand']['name']);
     }
 }

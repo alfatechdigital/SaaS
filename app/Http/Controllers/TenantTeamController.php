@@ -14,6 +14,7 @@ use App\Notifications\Teams\TeamInvitation as TeamInvitationNotification;
 use App\Support\Billing\SeatQuota;
 use App\Support\CurrentTeam;
 use App\Support\Entitlements;
+use App\Support\Locale;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
@@ -186,7 +187,7 @@ class TenantTeamController extends Controller
         ]);
 
         Notification::route('mail', $invitation->email)
-            ->notify(new TeamInvitationNotification($invitation));
+            ->notify((new TeamInvitationNotification($invitation))->locale(Locale::forTenant($team)));
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Invitation sent.')]);
 

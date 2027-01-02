@@ -14,6 +14,7 @@ use App\Models\Team;
 use App\Models\TeamInvitation;
 use App\Models\User;
 use App\Notifications\Teams\TeamInvitation as TeamInvitationNotification;
+use App\Support\Locale;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -143,13 +144,13 @@ class PlatformTenantController extends Controller
 
             if ($owner?->isPlatformAdmin()) {
                 return back()->withErrors([
-                    'owner_email' => __('Email operator platform tidak dapat dijadikan owner tenant.'),
+                    'owner_email' => __('A platform operator email cannot be the tenant owner.'),
                 ]);
             }
 
             if ($owner?->teams()->exists()) {
                 return back()->withErrors([
-                    'owner_email' => __('Pengguna ini sudah terdaftar di tenant lain.'),
+                    'owner_email' => __('This user is already registered in another tenant.'),
                 ]);
             }
         }
@@ -176,7 +177,7 @@ class PlatformTenantController extends Controller
                 'type' => 'success',
                 'message' => $invitation === null
                     ? __('Tenant ":name" created.', ['name' => $team->name])
-                    : __('Tenant ":name" created dan undangan owner dikirim ke :email.', [
+                    : __('Tenant ":name" created and the owner invitation was sent to :email.', [
                         'name' => $team->name,
                         'email' => $invitation->email,
                     ]),
@@ -187,7 +188,7 @@ class PlatformTenantController extends Controller
 
         if ($invitation instanceof TeamInvitation) {
             Notification::route('mail', $invitation->email)
-                ->notify(new TeamInvitationNotification($invitation));
+                ->notify((new TeamInvitationNotification($invitation))->locale(Locale::forTenant($invitation->team)));
         }
 
         return to_route('platform.tenants.index');
@@ -219,8 +220,8 @@ class PlatformTenantController extends Controller
         Inertia::flash('toast', [
             'type' => 'success',
             'message' => $enabled
-                ? __('Halaman publik ":name" aktif kembali.', ['name' => $team->name])
-                : __('Halaman publik ":name" dinonaktifkan.', ['name' => $team->name]),
+                ? __('The public page of ":name" is active again.', ['name' => $team->name])
+                : __('The public page of ":name" is disabled.', ['name' => $team->name]),
         ]);
 
         return to_route('platform.tenants.index');
@@ -257,8 +258,8 @@ class PlatformTenantController extends Controller
         Inertia::flash('toast', [
             'type' => 'success',
             'message' => $suspended
-                ? __('Tenant ":name" disuspend.', ['name' => $team->name])
-                : __('Tenant ":name" diaktifkan kembali.', ['name' => $team->name]),
+                ? __('Tenant ":name" suspended.', ['name' => $team->name])
+                : __('Tenant ":name" reactivated.', ['name' => $team->name]),
         ]);
 
         return to_route('platform.tenants.index');

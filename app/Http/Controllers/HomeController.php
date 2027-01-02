@@ -50,7 +50,7 @@ class HomeController extends Controller
             ];
         }
 
-        $page = $landing->current();
+        $page = $landing->present(app()->getLocale());
 
         return Inertia::render('Welcome', [
             'landing' => $page,

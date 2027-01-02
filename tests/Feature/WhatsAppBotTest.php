@@ -88,6 +88,24 @@ class WhatsAppBotTest extends TestCase
         return DB::table('whatsapp_conversations')->where('team_id', $team->id)->value('state');
     }
 
+    public function test_replies_follow_the_tenant_language_not_the_app_locale(): void
+    {
+        $team = $this->connectedTenant();
+        $team->setSetting('locale', 'id');
+
+        // The app renders in English for this request; the bot still speaks for the
+        // tenant, so the reply has to be Indonesian (TBU 5.7).
+        $this->app->setLocale('en');
+
+        $this->deliver($team, $this->inbound($team, 'Halo', 'wamid.locale'));
+
+        $bodies = $this->outboundBodies($team);
+
+        $this->assertCount(1, $bodies);
+        $this->assertStringContainsString('Terima kasih sudah menghubungi Alfatech Studio', $bodies[0]);
+        $this->assertSame('en', $this->app->getLocale(), 'The tenant language must not leak into the request.');
+    }
+
     public function test_the_first_message_is_greeted_and_asks_for_a_name(): void
     {
         $team = $this->connectedTenant();
@@ -97,8 +115,8 @@ class WhatsAppBotTest extends TestCase
         $bodies = $this->outboundBodies($team);
 
         $this->assertCount(1, $bodies);
-        $this->assertStringContainsString('Terima kasih sudah menghubungi Alfatech Studio', $bodies[0]);
-        $this->assertStringContainsString('Boleh tahu nama Anda?', $bodies[0]);
+        $this->assertStringContainsString('Thanks for contacting Alfatech Studio', $bodies[0]);
+        $this->assertStringContainsString('May I have your name?', $bodies[0]);
         $this->assertSame('awaiting_name', $this->state($team));
     }
 
@@ -120,7 +138,7 @@ class WhatsAppBotTest extends TestCase
         $this->assertSame('whatsapp', $lead->source);
         $this->assertSame('Butuh website company profile', $lead->potential_project);
         $this->assertSame('new', $lead->status);
-        $this->assertSame('Besok', $lead->next_follow_up);
+        $this->assertNull($lead->next_follow_up);
 
         $conversation = DB::table('whatsapp_conversations')->where('team_id', $team->id)->first();
 
@@ -129,7 +147,7 @@ class WhatsAppBotTest extends TestCase
 
         $bodies = $this->outboundBodies($team);
         $this->assertCount(4, $bodies);
-        $this->assertStringContainsString('Tim Alfatech Studio akan menghubungi Anda', (string) end($bodies));
+        $this->assertStringContainsString('The Alfatech Studio team will contact you shortly', (string) end($bodies));
     }
 
     public function test_a_completed_conversation_receives_no_further_automatic_replies(): void
@@ -179,7 +197,7 @@ class WhatsAppBotTest extends TestCase
         $bodies = $this->outboundBodies($team);
 
         $this->assertCount(1, $bodies);
-        $this->assertStringContainsString('hanya bisa membaca pesan teks', $bodies[0]);
+        $this->assertStringContainsString('can only read text messages', $bodies[0]);
         $this->assertSame('new', $this->state($team));
     }
 

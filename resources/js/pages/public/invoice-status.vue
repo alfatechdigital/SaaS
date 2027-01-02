@@ -6,11 +6,9 @@ import type {
     PublicInvoiceTenant,
     PublicInvoiceUrls,
 } from '@/types';
-import {
-    formatDateId,
-    formatRupiah,
-    customerInvoiceStatusClass,
-} from '@/utils/formatters';
+import { customerInvoiceStatusClass } from '@/utils/formatters';
+import { useFormat } from '@/composables/useFormat';
+import { useTranslations } from '@/composables/useTranslations';
 
 /**
  * Public payment status page (B-5 Lite, tugas 10 Des).
@@ -26,6 +24,8 @@ const props = defineProps<{
     urls: PublicInvoiceUrls;
 }>();
 
+const { t } = useTranslations();
+const { money, date: formatDate } = useFormat();
 const paying = ref(false);
 const refreshing = ref(false);
 let poll: ReturnType<typeof setInterval> | null = null;
@@ -69,7 +69,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-    <Head :title="`Status Pembayaran ${invoice.number} - ${tenant.name}`">
+    <Head :title="`${t('Payment status')} ${invoice.number} - ${tenant.name}`">
         <meta name="robots" content="noindex, nofollow" />
     </Head>
 
@@ -87,7 +87,7 @@ onUnmounted(() => {
                         <p
                             class="text-xs font-bold tracking-widest text-slate-400 uppercase"
                         >
-                            Status Pembayaran
+                            {{ t('Payment status') }}
                         </p>
                         <h1
                             class="mt-1 text-xl font-bold tracking-tight text-slate-900 sm:text-2xl dark:text-slate-100"
@@ -97,7 +97,7 @@ onUnmounted(() => {
                         <p
                             class="mt-1 text-sm text-slate-500 dark:text-slate-400"
                         >
-                            {{ formatRupiah(invoice.amount) }} ·
+                            {{ money(invoice.amount) }} ·
                             {{ tenant.name }}
                         </p>
                     </div>
@@ -126,18 +126,22 @@ onUnmounted(() => {
                                 <p
                                     class="text-sm font-bold text-slate-900 dark:text-slate-100"
                                 >
-                                    Invoice diterbitkan
+                                    {{ t('Invoice issued') }}
                                 </p>
                                 <p
                                     class="text-xs text-slate-500 dark:text-slate-400"
                                 >
                                     {{
                                         invoice.issuedAt
-                                            ? formatDateId(invoice.issuedAt)
-                                            : 'Belum diterbitkan'
+                                            ? formatDate(invoice.issuedAt)
+                                            : t('Not issued yet')
                                     }}
-                                    · jatuh tempo
-                                    {{ formatDateId(invoice.dueAt) }}
+                                    ·
+                                    {{
+                                        t('due on :date', {
+                                            date: formatDate(invoice.dueAt),
+                                        })
+                                    }}
                                 </p>
                             </div>
                         </li>
@@ -174,12 +178,12 @@ onUnmounted(() => {
                                 >
                                     {{
                                         invoice.status === 'paid'
-                                            ? 'Pembayaran diterima'
+                                            ? t('Payment received')
                                             : invoice.status === 'refunded'
-                                              ? 'Dana dikembalikan'
+                                              ? t('Refunded')
                                               : invoice.status === 'void'
-                                                ? 'Invoice dibatalkan'
-                                                : 'Menunggu pembayaran'
+                                                ? t('Invoice cancelled')
+                                                : t('Awaiting payment')
                                     }}
                                 </p>
                                 <p
@@ -187,16 +191,28 @@ onUnmounted(() => {
                                 >
                                     {{
                                         invoice.status === 'paid'
-                                            ? formatDateId(invoice.paidAt)
+                                            ? formatDate(invoice.paidAt)
                                             : invoice.status === 'refunded'
                                               ? invoice.refundedAt
-                                                  ? `Dikembalikan pada ${formatDateId(invoice.refundedAt)}`
-                                                  : 'Dana invoice ini telah dikembalikan.'
+                                                  ? t('Refunded on :date', {
+                                                        date: formatDate(
+                                                            invoice.refundedAt,
+                                                        ),
+                                                    })
+                                                  : t(
+                                                        'This invoice was refunded.',
+                                                    )
                                               : invoice.status === 'void'
-                                                ? 'Transaksi kedaluwarsa atau dibatalkan.'
+                                                ? t(
+                                                      'The transaction expired or was cancelled.',
+                                                  )
                                                 : invoice.isOverdue
-                                                  ? 'Jatuh tempo sudah lewat.'
-                                                  : 'Status diperbarui otomatis setelah pembayaran terkonfirmasi.'
+                                                  ? t(
+                                                        'The due date has passed.',
+                                                    )
+                                                  : t(
+                                                        'The status updates automatically once the payment is confirmed.',
+                                                    )
                                     }}
                                 </p>
                             </div>
@@ -216,10 +232,10 @@ onUnmounted(() => {
                             >
                             {{
                                 paying
-                                    ? 'Membuka halaman pembayaran…'
+                                    ? t('Opening the payment page...')
                                     : invoice.hasPaymentLink
-                                      ? 'Lanjutkan Pembayaran'
-                                      : 'Bayar Sekarang'
+                                      ? t('Continue payment')
+                                      : t('Pay now')
                             }}
                         </button>
 
@@ -231,7 +247,7 @@ onUnmounted(() => {
                             <span class="material-symbols-outlined text-[20px]"
                                 >receipt_long</span
                             >
-                            Lihat Tanda Terima
+                            {{ t('View receipt') }}
                         </a>
 
                         <button
@@ -244,7 +260,9 @@ onUnmounted(() => {
                                 >refresh</span
                             >
                             {{
-                                refreshing ? 'Memperbarui…' : 'Perbarui Status'
+                                refreshing
+                                    ? t('Refreshing...')
+                                    : t('Refresh status')
                             }}
                         </button>
                     </div>
@@ -258,7 +276,7 @@ onUnmounted(() => {
                     :href="urls.show"
                     class="font-semibold text-blue-600 hover:underline dark:text-blue-400"
                 >
-                    ← Kembali ke invoice
+                    ← {{ t('Back to invoice') }}
                 </a>
                 <span>{{ tenant.name }}</span>
             </div>

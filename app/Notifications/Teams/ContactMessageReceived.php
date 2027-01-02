@@ -34,14 +34,14 @@ class ContactMessageReceived extends Notification
     public function toMail(object $notifiable): MailMessage
     {
         return (new MailMessage)
-            ->subject(__('Pesan kontak baru dari :name', ['name' => $this->name]))
-            ->greeting(__('Pesan baru di halaman publik :team', ['team' => $this->team->name]))
-            ->line(__('Nama: :name', ['name' => $this->name]))
-            ->line(__('Kontak: :contact', ['contact' => $this->contact]))
-            ->line(__('Pesan:'))
+            ->subject(__('New contact message from :name', ['name' => $this->name]))
+            ->greeting(__('New message on the :team public page', ['team' => $this->team->name]))
+            ->line(__('Name: :name', ['name' => $this->name]))
+            ->line(__('Contact: :contact', ['contact' => $this->contact]))
+            ->line(__('Message:'))
             ->line($this->message)
             ->action(
-                __('Lihat halaman publik'),
+                __('View public page'),
                 route('public.company-profile', ['team' => $this->team->slug]),
             );
     }

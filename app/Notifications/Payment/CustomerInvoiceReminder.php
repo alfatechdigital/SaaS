@@ -17,6 +17,11 @@ use Illuminate\Notifications\Notification;
  */
 class CustomerInvoiceReminder extends Notification
 {
+    /**
+     * The recipient is the tenant's customer, not a user of this application, so
+     * `HasLocalePreference` cannot apply: the sender sets the tenant language
+     * explicitly (TBU 5.12).
+     */
     public function __construct(
         public readonly CustomerInvoice $invoice,
         public readonly Team $team,
@@ -35,16 +40,16 @@ class CustomerInvoiceReminder extends Notification
         $overdue = $this->invoice->due_at->isPast();
 
         return (new MailMessage)
-            ->subject(__('Pengingat tagihan :number', ['number' => $this->invoice->number]))
-            ->greeting(__('Tagihan dari :issuer', ['issuer' => $this->team->name]))
+            ->subject(__('Invoice reminder :number', ['number' => $this->invoice->number]))
+            ->greeting(__('Invoice from :issuer', ['issuer' => $this->team->name]))
             ->line(__('Invoice: :number', ['number' => $this->invoice->number]))
-            ->line(__('Keterangan: :description', ['description' => $this->invoice->description]))
-            ->line(__('Jumlah: Rp:amount', ['amount' => number_format($this->invoice->amount, 0, ',', '.')]))
+            ->line(__('Description: :description', ['description' => $this->invoice->description]))
+            ->line(__('Amount: Rp:amount', ['amount' => number_format($this->invoice->amount, 0, ',', '.')]))
             ->line($overdue
-                ? __('Jatuh tempo sudah lewat sejak :date.', ['date' => $this->invoice->due_at->translatedFormat('j F Y')])
-                : __('Jatuh tempo: :date.', ['date' => $this->invoice->due_at->translatedFormat('j F Y')]))
+                ? __('The due date passed on :date.', ['date' => $this->invoice->due_at->translatedFormat('j F Y')])
+                : __('Due date: :date.', ['date' => $this->invoice->due_at->translatedFormat('j F Y')]))
             ->action(
-                __('Lihat invoice'),
+                __('View invoice'),
                 route('public.invoice.show', ['invoiceToken' => $this->invoice->public_token]),
             );
     }

@@ -26,7 +26,8 @@ class LandingController extends Controller
     public function edit(PlatformLanding $landing): Response
     {
         return Inertia::render('platform/landing/Edit', [
-            'landing' => $landing->current(),
+            'landing' => $landing->all(),
+            'locales' => PlatformLanding::LOCALES,
             'icons' => PlatformLanding::ICONS,
             'previewUrl' => route('home'),
         ]);
@@ -40,15 +41,19 @@ class LandingController extends Controller
         PlatformLanding $landing,
         RecordPlatformAudit $audit,
     ): RedirectResponse {
-        $setting = $landing->save($request->validated());
+        /** @var string $locale */
+        $locale = $request->validated('locale');
+
+        $setting = $landing->save($locale, $request->safe()->except('locale'));
 
         $audit->handle(PlatformAuditAction::LandingUpdated, $setting, [
             'key' => PlatformLanding::KEY,
+            'locale' => $locale,
         ]);
 
         Inertia::flash('toast', [
             'type' => 'success',
-            'message' => __('Landing page diperbarui.'),
+            'message' => __('Landing page updated.'),
         ]);
 
         return to_route('platform.landing.edit');

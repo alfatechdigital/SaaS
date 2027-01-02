@@ -10,6 +10,7 @@ use App\Enums\WhatsAppMessageDirection;
 use App\Models\Team;
 use App\Models\WhatsAppConversation;
 use App\Models\WhatsAppMessage;
+use App\Support\Locale;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
@@ -86,7 +87,12 @@ final class WhatsAppBot
         // this row, so leaving it unsaved would make the bot refuse its own reply.
         $conversation->save();
 
-        $reply = $this->replyFor($team, $conversation, $inbound);
+        // Replies are written in the tenant's language, not the contact's: the
+        // number speaks for the business (TBU 5.7).
+        $reply = Locale::using(
+            Locale::forTenant($team),
+            fn (): ?string => $this->replyFor($team, $conversation, $inbound),
+        );
 
         if ($reply === null) {
             $conversation->save();
@@ -121,7 +127,7 @@ final class WhatsAppBot
         if ($inbound->type !== 'text' || $inbound->body === null) {
             // Anything else (image, audio, document) is not something this bot can
             // read yet; say so instead of pretending the step was completed.
-            return 'Maaf, saya hanya bisa membaca pesan teks. Boleh dikirim ulang dalam bentuk teks?';
+            return __('Sorry, I can only read text messages. Could you send that again as text?');
         }
 
         $text = trim($inbound->body);
@@ -144,10 +150,9 @@ final class WhatsAppBot
     {
         $conversation->state = WhatsAppConversationState::AwaitingName;
 
-        return sprintf(
-            'Halo! Terima kasih sudah menghubungi %s. Saya asisten otomatis. Boleh tahu nama Anda?',
-            $team->name,
-        );
+        return __('Hello! Thanks for contacting :name. I am an automated assistant. May I have your name?', [
+            'name' => $team->name,
+        ]);
     }
 
     private function captureName(WhatsAppConversation $conversation, string $text): string
@@ -155,7 +160,9 @@ final class WhatsAppBot
         $conversation->contact_name = Str::limit($text, self::MAX_NAME_LENGTH, '');
         $conversation->state = WhatsAppConversationState::AwaitingCompany;
 
-        return sprintf('Terima kasih, %s. Nama perusahaan Anda?', $conversation->contact_name);
+        return __('Thank you, :name. What is your company name?', [
+            'name' => $conversation->contact_name,
+        ]);
     }
 
     private function captureCompany(WhatsAppConversation $conversation, string $text): string
@@ -163,7 +170,9 @@ final class WhatsAppBot
         $conversation->company_name = Str::limit($text, self::MAX_COMPANY_LENGTH, '');
         $conversation->state = WhatsAppConversationState::AwaitingMessage;
 
-        return sprintf('Baik, %s. Apa yang bisa kami bantu?', $conversation->company_name);
+        return __('Great, :name. How can we help?', [
+            'name' => $conversation->company_name,
+        ]);
     }
 
     private function complete(Team $team, WhatsAppConversation $conversation, WhatsAppMessage $inbound, string $text): string
@@ -178,7 +187,7 @@ final class WhatsAppBot
                 'status' => LeadStatus::New,
                 // Free text by design (leads.next_follow_up), and the value the lead
                 // form itself suggests.
-                'next_follow_up' => 'Besok',
+                'next_follow_up' => null,
             ]);
 
             $conversation->lead_id = $lead->getKey();
@@ -186,11 +195,10 @@ final class WhatsAppBot
 
         $conversation->state = WhatsAppConversationState::Completed;
 
-        return sprintf(
-            'Terima kasih, %s. Tim %s akan menghubungi Anda segera.',
-            $conversation->contact_name ?? 'Bapak/Ibu',
-            $team->name,
-        );
+        return __('Thank you, :name. The :team team will contact you shortly.', [
+            'name' => $conversation->contact_name ?? __('Sir/Madam'),
+            'team' => $team->name,
+        ]);
     }
 
     /**

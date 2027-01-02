@@ -125,6 +125,42 @@ final class Locale
     }
 
     /**
+     * The locale a tenant's own surfaces render in, ignoring the visitor.
+     *
+     * Used where there is no request to resolve from: the WhatsApp bot replies
+     * and mail addressed to a non-user (TBU 5.7, 5.12).
+     */
+    public static function forTenant(?Team $team): string
+    {
+        $configured = $team?->setting('locale');
+
+        return self::isAllowed($configured)
+            ? strtolower(trim((string) $configured))
+            : self::default();
+    }
+
+    /**
+     * Run a callback with the application rendering in a given locale.
+     *
+     * @template T
+     *
+     * @param  callable(): T  $callback
+     * @return T
+     */
+    public static function using(?string $locale, callable $callback): mixed
+    {
+        $previous = app()->getLocale();
+
+        app()->setLocale(self::isAllowed($locale) ? strtolower(trim((string) $locale)) : self::default());
+
+        try {
+            return $callback();
+        } finally {
+            app()->setLocale($previous);
+        }
+    }
+
+    /**
      * The tenant this request belongs to, if any.
      *
      * The tenant is not activated yet when the locale middleware runs, so this

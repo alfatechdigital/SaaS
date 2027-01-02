@@ -131,6 +131,11 @@ onBeforeUnmount(() =>
         />
         <meta head-key="og:url" property="og:url" :content="meta.og.url" />
         <meta
+            head-key="og:locale"
+            property="og:locale"
+            :content="meta.og.locale"
+        />
+        <meta
             v-if="meta.og.image"
             head-key="og:image"
             property="og:image"

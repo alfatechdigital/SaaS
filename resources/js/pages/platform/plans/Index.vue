@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Head } from '@inertiajs/vue3';
 import PlanCard from '@/components/platform/PlanCard.vue';
+import { useTranslations } from '@/composables/useTranslations';
 import type { PlatformPlanRow } from '@/types/billing';
 
 /**
@@ -15,29 +16,35 @@ import type { PlatformPlanRow } from '@/types/billing';
 defineProps<{
     plans: PlatformPlanRow[];
 }>();
+
+const { t } = useTranslations();
 </script>
 
 <template>
-    <Head title="Paket" />
+    <Head :title="t('Plans')" />
 
     <div class="space-y-6">
         <div>
             <h1 class="text-2xl font-bold text-slate-900 dark:text-slate-100">
-                Paket langganan
+                {{ t('Subscription plans') }}
             </h1>
             <p
                 class="mt-1 max-w-3xl text-sm text-slate-600 dark:text-slate-400"
             >
-                Harga dan status penjualan bisa diubah di sini. Fitur dan kuota
-                tetap berasal dari <code>config/plans.php</code> (ADR-14, D-06),
-                jadi perubahan kontrak paket masih lewat deploy.
+                {{
+                    t(
+                        'Prices and availability can be edited here. Features and quotas still come from config/plans.php (ADR-14, D-06), so changes to the plan contract still need a deploy.',
+                    )
+                }}
             </p>
             <p
                 class="mt-3 rounded-xl bg-amber-50 p-3 text-xs text-amber-800 dark:bg-amber-950/40 dark:text-amber-200"
             >
-                <code>php artisan db:seed --class=PlanSeeder</code> menyalin
-                ulang harga dari config dan akan menimpa perubahan manual di
-                halaman ini.
+                {{
+                    t(
+                        'php artisan db:seed --class=PlanSeeder copies the prices from config again and overwrites manual changes made on this page.',
+                    )
+                }}
             </p>
         </div>
 

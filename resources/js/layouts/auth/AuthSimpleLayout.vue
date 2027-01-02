@@ -2,12 +2,15 @@
 import { Link } from '@inertiajs/vue3';
 import AppLogoIcon from '@/components/AppLogoIcon.vue';
 import LanguageSwitcher from '@/components/LanguageSwitcher.vue';
+import { useTranslations } from '@/composables/useTranslations';
 import { home } from '@/routes';
 
 defineProps<{
     title?: string;
     description?: string;
 }>();
+
+const { t } = useTranslations();
 </script>
 
 <template>
@@ -32,12 +35,14 @@ defineProps<{
                                 class="size-9 fill-current text-[var(--foreground)] dark:text-white"
                             />
                         </div>
-                        <span class="sr-only">{{ title }}</span>
+                        <span class="sr-only">{{ t(title ?? '') }}</span>
                     </Link>
                     <div class="space-y-2 text-center">
-                        <h1 class="text-xl font-medium">{{ title }}</h1>
+                        <h1 class="text-xl font-medium">
+                            {{ t(title ?? '') }}
+                        </h1>
                         <p class="text-muted-foreground text-center text-sm">
-                            {{ description }}
+                            {{ t(description ?? '') }}
                         </p>
                     </div>
                 </div>

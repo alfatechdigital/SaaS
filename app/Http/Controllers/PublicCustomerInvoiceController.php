@@ -96,7 +96,7 @@ final class PublicCustomerInvoiceController extends Controller
 
             Inertia::flash('toast', [
                 'type' => 'error',
-                'message' => __('Link pembayaran belum dapat dibuat. Silakan coba beberapa saat lagi.'),
+                'message' => __('The payment link could not be created yet. Please try again shortly.'),
             ]);
 
             return back();

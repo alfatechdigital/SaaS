@@ -3,6 +3,7 @@ import { Link, usePage } from '@inertiajs/vue3';
 import { Building2, LogOut } from '@lucide/vue';
 import { computed } from 'vue';
 import { Toaster } from '@/components/ui/sonner';
+import { useTranslations } from '@/composables/useTranslations';
 import { logout } from '@/routes';
 import { edit as landingEdit } from '@/routes/platform/landing';
 import { index as plansIndex } from '@/routes/platform/plans';
@@ -10,21 +11,22 @@ import { index as tenantsIndex } from '@/routes/platform/tenants';
 
 const page = usePage();
 
+const { t } = useTranslations();
 const user = computed(() => page.props.auth.user);
 
 const navItems = computed(() => [
     {
-        label: 'Tenant',
+        label: t('Tenants'),
         href: tenantsIndex(),
         active: page.url.startsWith('/platform/tenants'),
     },
     {
-        label: 'Paket',
+        label: t('Plans'),
         href: plansIndex(),
         active: page.url.startsWith('/platform/plans'),
     },
     {
-        label: 'Landing',
+        label: t('Landing'),
         href: landingEdit(),
         active: page.url.startsWith('/platform/landing'),
     },
@@ -49,12 +51,12 @@ const navItems = computed(() => [
                     </div>
                     <div class="flex min-w-0 flex-col">
                         <span class="text-sm leading-tight font-bold">
-                            Dashboard SaaS
+                            {{ t('SaaS dashboard') }}
                         </span>
                         <span
                             class="truncate text-xs text-slate-500 dark:text-slate-400"
                         >
-                            Operator platform — terpisah dari tenant
+                            {{ t('Platform operator — separate from tenants') }}
                         </span>
                     </div>
                 </div>
@@ -97,7 +99,7 @@ const navItems = computed(() => [
                         class="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
                     >
                         <LogOut class="h-4 w-4" />
-                        Keluar
+                        {{ t('Sign out') }}
                     </Link>
                 </div>
             </div>

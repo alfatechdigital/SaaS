@@ -303,7 +303,7 @@ class PublicCompanyProfileTest extends DomainTestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->where('meta.title', $this->team->name)
-                ->where('meta.description', 'Profil '.$this->team->name.': layanan, portofolio, dan formulir kontak.'));
+                ->where('meta.description', 'Profile of '.$this->team->name.': services, showcase and a contact form.'));
     }
 
     public function test_meta_description_is_plain_text_and_bounded(): void

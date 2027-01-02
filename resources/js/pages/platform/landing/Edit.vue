@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { Head, useForm } from '@inertiajs/vue3';
+import { ref } from 'vue';
 import { ExternalLink, Plus, Trash2 } from 'lucide-vue-next';
 import Heading from '@/components/Heading.vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useTranslations } from '@/composables/useTranslations';
 import { edit, update } from '@/routes/platform/landing';
 
 type LandingFeature = { icon: string; title: string; description: string };
@@ -32,30 +34,53 @@ type Landing = {
 };
 
 const props = defineProps<{
-    landing: Landing;
+    landing: Record<string, Landing>;
+    locales: string[];
     icons: string[];
     previewUrl: string;
 }>();
 
-const form = useForm({
-    brand: { ...props.landing.brand },
-    hero: {
-        badge: props.landing.hero.badge ?? '',
-        title: props.landing.hero.title,
-        subtitle: props.landing.hero.subtitle,
-        primary_cta: props.landing.hero.primary_cta,
-        secondary_cta: props.landing.hero.secondary_cta ?? '',
-    },
-    about: { ...props.landing.about },
-    features: props.landing.features.map((feature) => ({ ...feature })),
-    faq: props.landing.faq.map((item) => ({ ...item })),
-    contact: {
-        email: props.landing.contact.email ?? '',
-        whatsapp: props.landing.contact.whatsapp ?? '',
-        address: props.landing.contact.address ?? '',
-    },
-    seo: { ...props.landing.seo },
-});
+const { t } = useTranslations();
+
+const activeLocale = ref(props.locales[0]);
+
+function payloadFor(locale: string) {
+    const page = props.landing[locale];
+
+    return {
+        locale,
+        brand: { ...page.brand },
+        hero: {
+            badge: page.hero.badge ?? '',
+            title: page.hero.title,
+            subtitle: page.hero.subtitle,
+            primary_cta: page.hero.primary_cta,
+            secondary_cta: page.hero.secondary_cta ?? '',
+        },
+        about: { ...page.about },
+        features: page.features.map((feature) => ({ ...feature })),
+        faq: page.faq.map((item) => ({ ...item })),
+        contact: {
+            email: page.contact.email ?? '',
+            whatsapp: page.contact.whatsapp ?? '',
+            address: page.contact.address ?? '',
+        },
+        seo: { ...page.seo },
+    };
+}
+
+const form = useForm(payloadFor(activeLocale.value));
+
+/**
+ * Each language has its own copy (TBU 5.9). Switching tabs reloads the fields from
+ * that language only, so saving never carries one language's text into the other.
+ */
+function switchLocale(locale: string): void {
+    activeLocale.value = locale;
+    form.clearErrors();
+    form.defaults(payloadFor(locale));
+    form.reset();
+}
 
 const addFeature = (): void => {
     if (form.features.length < 6) {
@@ -88,8 +113,12 @@ const save = (): void => {
     <div class="flex flex-col gap-6">
         <div class="flex flex-wrap items-start justify-between gap-3">
             <Heading
-                title="Landing page"
-                description="Isi halaman publik yang dilihat calon pelanggan. Harga mengikuti katalog paket, bukan diisi di sini."
+                :title="t('Landing page')"
+                :description="
+                    t(
+                        'The public page prospects see. Prices follow the plan catalogue and are not filled in here.',
+                    )
+                "
             />
 
             <a
@@ -99,23 +128,46 @@ const save = (): void => {
                 class="inline-flex items-center gap-2 rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium hover:bg-slate-50"
             >
                 <ExternalLink class="h-4 w-4" />
-                Lihat landing
+                {{ t('View landing') }}
             </a>
+        </div>
+
+        <div
+            class="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-white p-1.5 text-xs font-semibold dark:border-slate-800 dark:bg-slate-900"
+        >
+            <span class="px-2 text-slate-500 dark:text-slate-400">
+                {{ t('Content language') }}
+            </span>
+            <button
+                v-for="locale in props.locales"
+                :key="locale"
+                type="button"
+                :data-test="`landing-locale-${locale}`"
+                :class="[
+                    'rounded-lg px-3 py-1.5 uppercase transition-colors',
+                    activeLocale === locale
+                        ? 'bg-[#1e40af] text-white'
+                        : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800',
+                ]"
+                @click="switchLocale(locale)"
+            >
+                {{ locale }}
+            </button>
         </div>
 
         <form class="grid gap-5" @submit.prevent="save">
             <section
                 class="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900"
             >
-                <h2 class="font-semibold">Identitas</h2>
+                <h2 class="font-semibold">{{ t('Identity') }}</h2>
                 <div class="mt-4 grid gap-4 sm:grid-cols-2">
                     <div class="grid gap-2">
-                        <Label for="brand-name">Nama produk</Label>
+                        <Label for="brand-name">{{ t('Product name') }}</Label>
                         <Input id="brand-name" v-model="form.brand.name" />
                         <InputError :message="form.errors['brand.name']" />
                     </div>
                     <div class="grid gap-2">
-                        <Label for="brand-tagline">Tagline</Label>
+                        <Label for="brand-tagline">{{ t('Tagline') }}</Label>
                         <Input
                             id="brand-tagline"
                             v-model="form.brand.tagline"
@@ -131,21 +183,21 @@ const save = (): void => {
                 <h2 class="font-semibold">Hero</h2>
                 <div class="mt-4 grid gap-4">
                     <div class="grid gap-2">
-                        <Label for="hero-badge">Badge kecil</Label>
+                        <Label for="hero-badge">{{ t('Small badge') }}</Label>
                         <Input
                             id="hero-badge"
                             v-model="form.hero.badge"
-                            placeholder="Trial Basic 30 hari"
+                            :placeholder="t('30-day Basic trial')"
                         />
                         <InputError :message="form.errors['hero.badge']" />
                     </div>
                     <div class="grid gap-2">
-                        <Label for="hero-title">Judul utama</Label>
+                        <Label for="hero-title">{{ t('Main headline') }}</Label>
                         <Input id="hero-title" v-model="form.hero.title" />
                         <InputError :message="form.errors['hero.title']" />
                     </div>
                     <div class="grid gap-2">
-                        <Label for="hero-subtitle">Subjudul</Label>
+                        <Label for="hero-subtitle">{{ t('Subtitle') }}</Label>
                         <textarea
                             id="hero-subtitle"
                             v-model="form.hero.subtitle"
@@ -156,7 +208,9 @@ const save = (): void => {
                     </div>
                     <div class="grid gap-4 sm:grid-cols-2">
                         <div class="grid gap-2">
-                            <Label for="hero-primary">Tombol utama</Label>
+                            <Label for="hero-primary">{{
+                                t('Primary button')
+                            }}</Label>
                             <Input
                                 id="hero-primary"
                                 v-model="form.hero.primary_cta"
@@ -166,7 +220,9 @@ const save = (): void => {
                             />
                         </div>
                         <div class="grid gap-2">
-                            <Label for="hero-secondary">Tombol kedua</Label>
+                            <Label for="hero-secondary">{{
+                                t('Secondary button')
+                            }}</Label>
                             <Input
                                 id="hero-secondary"
                                 v-model="form.hero.secondary_cta"
@@ -183,7 +239,7 @@ const save = (): void => {
                 class="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900"
             >
                 <div class="flex items-center justify-between gap-3">
-                    <h2 class="font-semibold">Fitur</h2>
+                    <h2 class="font-semibold">{{ t('Features') }}</h2>
                     <Button
                         type="button"
                         variant="outline"
@@ -192,11 +248,11 @@ const save = (): void => {
                         @click="addFeature"
                     >
                         <Plus class="mr-1 h-4 w-4" />
-                        Tambah
+                        {{ t('Add') }}
                     </Button>
                 </div>
                 <p class="mt-1 text-sm text-slate-500">
-                    Maksimal 6 kartu fitur.
+                    {{ t('Up to 6 feature cards.') }}
                 </p>
 
                 <InputError :message="form.errors.features" class="mt-2" />
@@ -208,7 +264,9 @@ const save = (): void => {
                         class="grid gap-3 rounded-xl border border-slate-200 p-4 sm:grid-cols-12 dark:border-slate-800"
                     >
                         <div class="grid gap-2 sm:col-span-3">
-                            <Label :for="`feature-icon-${index}`">Ikon</Label>
+                            <Label :for="`feature-icon-${index}`">{{
+                                t('Icon')
+                            }}</Label>
                             <select
                                 :id="`feature-icon-${index}`"
                                 v-model="feature.icon"
@@ -224,16 +282,18 @@ const save = (): void => {
                             </select>
                         </div>
                         <div class="grid gap-2 sm:col-span-4">
-                            <Label :for="`feature-title-${index}`">Judul</Label>
+                            <Label :for="`feature-title-${index}`">{{
+                                t('Title')
+                            }}</Label>
                             <Input
                                 :id="`feature-title-${index}`"
                                 v-model="feature.title"
                             />
                         </div>
                         <div class="grid gap-2 sm:col-span-4">
-                            <Label :for="`feature-desc-${index}`"
-                                >Deskripsi</Label
-                            >
+                            <Label :for="`feature-desc-${index}`">{{
+                                t('Description')
+                            }}</Label>
                             <Input
                                 :id="`feature-desc-${index}`"
                                 v-model="feature.description"
@@ -245,7 +305,7 @@ const save = (): void => {
                                 variant="ghost"
                                 size="icon"
                                 :disabled="form.features.length <= 1"
-                                aria-label="Hapus fitur"
+                                :aria-label="t('Remove feature')"
                                 @click="removeFeature(index)"
                             >
                                 <Trash2 class="h-4 w-4 text-red-600" />
@@ -273,15 +333,15 @@ const save = (): void => {
             <section
                 class="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900"
             >
-                <h2 class="font-semibold">Tentang</h2>
+                <h2 class="font-semibold">{{ t('About') }}</h2>
                 <div class="mt-4 grid gap-4">
                     <div class="grid gap-2">
-                        <Label for="about-title">Judul</Label>
+                        <Label for="about-title">{{ t('Title') }}</Label>
                         <Input id="about-title" v-model="form.about.title" />
                         <InputError :message="form.errors['about.title']" />
                     </div>
                     <div class="grid gap-2">
-                        <Label for="about-body">Isi</Label>
+                        <Label for="about-body">{{ t('Body') }}</Label>
                         <textarea
                             id="about-body"
                             v-model="form.about.body"
@@ -297,7 +357,7 @@ const save = (): void => {
                 class="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900"
             >
                 <div class="flex items-center justify-between gap-3">
-                    <h2 class="font-semibold">FAQ</h2>
+                    <h2 class="font-semibold">{{ t('FAQ') }}</h2>
                     <Button
                         type="button"
                         variant="outline"
@@ -306,11 +366,11 @@ const save = (): void => {
                         @click="addFaq"
                     >
                         <Plus class="mr-1 h-4 w-4" />
-                        Tambah
+                        {{ t('Add') }}
                     </Button>
                 </div>
                 <p class="mt-1 text-sm text-slate-500">
-                    Maksimal 8 pertanyaan.
+                    {{ t('Up to 8 questions.') }}
                 </p>
 
                 <div class="mt-4 grid gap-4">
@@ -320,9 +380,9 @@ const save = (): void => {
                         class="grid gap-3 rounded-xl border border-slate-200 p-4 dark:border-slate-800"
                     >
                         <div class="grid gap-2">
-                            <Label :for="`faq-question-${index}`"
-                                >Pertanyaan</Label
-                            >
+                            <Label :for="`faq-question-${index}`">{{
+                                t('Question')
+                            }}</Label>
                             <Input
                                 :id="`faq-question-${index}`"
                                 v-model="item.question"
@@ -332,7 +392,9 @@ const save = (): void => {
                             />
                         </div>
                         <div class="grid gap-2">
-                            <Label :for="`faq-answer-${index}`">Jawaban</Label>
+                            <Label :for="`faq-answer-${index}`">{{
+                                t('Answer')
+                            }}</Label>
                             <textarea
                                 :id="`faq-answer-${index}`"
                                 v-model="item.answer"
@@ -351,7 +413,7 @@ const save = (): void => {
                                 @click="removeFaq(index)"
                             >
                                 <Trash2 class="mr-1 h-4 w-4 text-red-600" />
-                                Hapus pertanyaan
+                                {{ t('Remove question') }}
                             </Button>
                         </div>
                     </div>
@@ -361,10 +423,10 @@ const save = (): void => {
             <section
                 class="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900"
             >
-                <h2 class="font-semibold">Kontak</h2>
+                <h2 class="font-semibold">{{ t('Contact') }}</h2>
                 <div class="mt-4 grid gap-4 sm:grid-cols-3">
                     <div class="grid gap-2">
-                        <Label for="contact-email">Email</Label>
+                        <Label for="contact-email">{{ t('Email') }}</Label>
                         <Input
                             id="contact-email"
                             v-model="form.contact.email"
@@ -384,7 +446,7 @@ const save = (): void => {
                         />
                     </div>
                     <div class="grid gap-2">
-                        <Label for="contact-address">Alamat</Label>
+                        <Label for="contact-address">{{ t('Address') }}</Label>
                         <Input
                             id="contact-address"
                             v-model="form.contact.address"
@@ -400,12 +462,14 @@ const save = (): void => {
                 <h2 class="font-semibold">SEO</h2>
                 <div class="mt-4 grid gap-4">
                     <div class="grid gap-2">
-                        <Label for="seo-title">Judul halaman</Label>
+                        <Label for="seo-title">{{ t('Page title') }}</Label>
                         <Input id="seo-title" v-model="form.seo.title" />
                         <InputError :message="form.errors['seo.title']" />
                     </div>
                     <div class="grid gap-2">
-                        <Label for="seo-description">Deskripsi</Label>
+                        <Label for="seo-description">{{
+                            t('Description')
+                        }}</Label>
                         <textarea
                             id="seo-description"
                             v-model="form.seo.description"
@@ -422,10 +486,10 @@ const save = (): void => {
                     :href="edit().url"
                     class="rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
                 >
-                    Muat ulang
+                    {{ t('Reload') }}
                 </a>
                 <Button type="submit" :disabled="form.processing">
-                    Simpan landing
+                    {{ t('Save landing') }}
                 </Button>
             </div>
         </form>
