@@ -33,9 +33,9 @@ class ActivityLogTest extends DomainTestCase
             ->get($this->teamRoute('activity-logs.index'))
             ->assertInertia(fn (Assert $page) => $page
                 ->where('logs.0.actionType', 'created')
-                ->where('logs.0.action', 'Menambahkan proyek')
+                ->where('logs.0.action', 'Added project')
                 ->where('logs.0.entityType', 'project')
-                ->where('logs.0.details', 'Proyek ditambahkan: Proyek Audit'));
+                ->where('logs.0.details', 'Project created: Proyek Audit'));
     }
 
     public function test_an_updated_record_is_classified_as_updated(): void
@@ -48,7 +48,7 @@ class ActivityLogTest extends DomainTestCase
             ->get($this->teamRoute('activity-logs.index'))
             ->assertInertia(fn (Assert $page) => $page
                 ->where('logs.0.actionType', 'updated')
-                ->where('logs.0.action', 'Memperbarui proyek'));
+                ->where('logs.0.action', 'Updated project'));
     }
 
     public function test_a_deleted_record_is_classified_as_deleted(): void
@@ -61,7 +61,7 @@ class ActivityLogTest extends DomainTestCase
             ->get($this->teamRoute('activity-logs.index'))
             ->assertInertia(fn (Assert $page) => $page
                 ->where('logs.0.actionType', 'deleted')
-                ->where('logs.0.action', 'Menghapus proyek'));
+                ->where('logs.0.action', 'Deleted project'));
     }
 
     public function test_activity_from_another_team_is_not_exposed(): void

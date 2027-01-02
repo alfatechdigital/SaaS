@@ -122,9 +122,10 @@ class LeadTest extends DomainTestCase
             ->post($this->teamRoute('leads.convert', ['lead' => $lead->id]))
             ->assertRedirect();
 
+        // The generated name follows the tenant vocabulary (default preset: "Work").
         $this->assertDatabaseHas('projects', [
             'team_id' => $this->team->id,
-            'name' => 'Proyek PT Tanpa Kebutuhan',
+            'name' => 'Work PT Tanpa Kebutuhan',
         ]);
     }
 

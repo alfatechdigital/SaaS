@@ -22,10 +22,10 @@ enum PublicTemplate: string
     public function label(): string
     {
         return match ($this) {
-            self::Klasik => 'Klasik',
-            self::Modern => 'Modern',
-            self::Editorial => 'Editorial',
-            self::Netral => 'Netral',
+            self::Klasik => __('Classic'),
+            self::Modern => __('Modern'),
+            self::Editorial => __('Editorial'),
+            self::Netral => __('Neutral'),
         };
     }
 
@@ -35,10 +35,10 @@ enum PublicTemplate: string
     public function description(): string
     {
         return match ($this) {
-            self::Klasik => 'Header gelap, bagian lengkap, cocok untuk profil perusahaan.',
-            self::Modern => 'Bersih dan lapang dengan aksen tegas, fokus pada isi.',
-            self::Editorial => 'Banyak teks dan gambar, seperti majalah profil.',
-            self::Netral => 'Tata letak netral dan serbaguna untuk berbagai jenis usaha atau organisasi.',
+            self::Klasik => __('Dark header, complete sections, fits a company profile.'),
+            self::Modern => __('Clean and airy with bold accents, focused on the content.'),
+            self::Editorial => __('Lots of text and images, like a profile magazine.'),
+            self::Netral => __('A neutral, versatile layout for any kind of business or organisation.'),
         };
     }
 

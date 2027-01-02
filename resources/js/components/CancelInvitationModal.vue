@@ -14,11 +14,15 @@ import {
 import { destroy as destroyInvitation } from '@/routes/team/invitations';
 import type { Team, TeamInvitation } from '@/types';
 
+import { useTranslations } from '@/composables/useTranslations';
+
 type Props = {
     team: Team;
     invitation: TeamInvitation | null;
     open: boolean;
 };
+
+const { t } = useTranslations();
 
 const props = defineProps<Props>();
 const emit = defineEmits<{
@@ -44,17 +48,21 @@ const cancelInvitation = () => {
     <Dialog :open="props.open" @update:open="emit('update:open', $event)">
         <DialogContent>
             <DialogHeader>
-                <DialogTitle>Cancel invitation</DialogTitle>
+                <DialogTitle>{{ t('Cancel invitation') }}</DialogTitle>
                 <DialogDescription>
-                    Are you sure you want to cancel the invitation for
-                    <strong>{{ props.invitation?.email }}</strong
-                    >?
+                    {{
+                        t('Cancel the invitation for :email?', {
+                            email: props.invitation?.email ?? '',
+                        })
+                    }}
                 </DialogDescription>
             </DialogHeader>
 
             <DialogFooter class="gap-2">
                 <DialogClose as-child>
-                    <Button variant="secondary"> Keep invitation </Button>
+                    <Button variant="secondary">{{
+                        t('Keep invitation')
+                    }}</Button>
                 </DialogClose>
 
                 <Button
@@ -63,7 +71,7 @@ const cancelInvitation = () => {
                     :disabled="processing"
                     @click="cancelInvitation"
                 >
-                    Cancel invitation
+                    {{ t('Cancel invitation') }}
                 </Button>
             </DialogFooter>
         </DialogContent>

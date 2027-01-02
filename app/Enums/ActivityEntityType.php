@@ -23,15 +23,15 @@ enum ActivityEntityType: string
     public function label(): string
     {
         return match ($this) {
-            self::Project => 'Proyek',
-            self::Lead => 'Lead',
-            self::Content => 'Konten',
-            self::Transaction => 'Transaksi',
-            self::Task => 'Tugas',
-            self::Portfolio => 'Portfolio',
-            self::CompanyProfile => 'Profil Perusahaan',
-            self::Team => 'Tim',
-            self::CustomerInvoice => 'Invoice',
+            self::Project => __('Project'),
+            self::Lead => __('Lead'),
+            self::Content => __('Content'),
+            self::Transaction => __('Transaction'),
+            self::Task => __('Task'),
+            self::Portfolio => __('Portfolio'),
+            self::CompanyProfile => __('Company profile'),
+            self::Team => __('Team'),
+            self::CustomerInvoice => __('Invoice'),
         };
     }
 

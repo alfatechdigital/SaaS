@@ -2,11 +2,9 @@
 import { computed, onMounted, ref } from 'vue';
 import { Head } from '@inertiajs/vue3';
 import type { ActivityEntityType, ActivityLog } from '@/types';
-import {
-    formatDateTimeId,
-    formatTimeAgo,
-    activityActionClass,
-} from '@/utils/formatters';
+import { activityActionClass } from '@/utils/formatters';
+import { useFormat } from '@/composables/useFormat';
+import { useTranslations } from '@/composables/useTranslations';
 
 /**
  * Audit trail of every tracked data change.
@@ -18,13 +16,16 @@ import {
  *   "mediasos" were never real entity values).
  * - The timeline badge colour comes from `actionType` (a server-classified
  *   `created`/`updated`/`deleted`), not from matching the Indonesian sentence.
- * - Relative time ("3 jam lalu") depends on the clock, so it is only rendered
+ * - Relative time ("3 hours ago") depends on the clock, so it is only rendered
  *   after mount; the server render shows the absolute timestamp instead. That
  *   keeps the SSR output and the first client render identical (ADR-19).
  */
 const props = defineProps<{
     logs: ActivityLog[];
 }>();
+
+const { t } = useTranslations();
+const { dateTime, timeAgo } = useFormat();
 
 const entityFilter = ref<'all' | ActivityEntityType>('all');
 const searchQuery = ref('');
@@ -70,7 +71,7 @@ const filteredLogs = computed(() => {
 </script>
 
 <template>
-    <Head title="Log Aktivitas" />
+    <Head :title="t('Activity log')" />
 
     <div class="space-y-6 pb-12">
         <!-- Header -->
@@ -81,14 +82,21 @@ const filteredLogs = computed(() => {
                 <h1
                     class="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl dark:text-slate-100"
                 >
-                    Log Aktivitas &amp; Audit Perubahan
+                    {{ t('Activity log & audit trail') }}
                 </h1>
                 <p
                     class="mt-1 text-xs text-slate-500 sm:text-sm dark:text-slate-400"
                 >
-                    Rekam jejak setiap perubahan data untuk transparansi
-                    manajemen. Menampilkan
-                    {{ logs.length }} aktivitas terbaru.
+                    {{
+                        t(
+                            'Every data change is recorded for management transparency.',
+                        )
+                    }}
+                    {{
+                        t(':count latest activity|:count latest activity', {
+                            count: logs.length,
+                        })
+                    }}
                 </p>
             </div>
         </div>
@@ -109,7 +117,7 @@ const filteredLogs = computed(() => {
                     ]"
                     @click="entityFilter = 'all'"
                 >
-                    Semua Aktivitas
+                    {{ t('All activity') }}
                 </button>
                 <button
                     v-for="filter in entityFilters"
@@ -133,7 +141,7 @@ const filteredLogs = computed(() => {
                 >
                 <input
                     v-model="searchQuery"
-                    placeholder="Cari pelaku atau aktivitas..."
+                    :placeholder="t('Search who or what...')"
                     class="h-9 w-full rounded-xl border border-slate-200 bg-white pr-3 pl-9 text-xs text-slate-900 focus:ring-2 focus:ring-blue-600 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
                 />
             </div>
@@ -147,7 +155,7 @@ const filteredLogs = computed(() => {
                 v-if="filteredLogs.length === 0"
                 class="py-10 text-center text-sm text-slate-400"
             >
-                Belum ada aktivitas yang cocok.
+                {{ t('No activity match.') }}
             </div>
 
             <div
@@ -173,7 +181,7 @@ const filteredLogs = computed(() => {
                                 <span
                                     class="text-xs font-bold text-slate-900 sm:text-sm dark:text-slate-100"
                                 >
-                                    {{ log.performedByName ?? 'Sistem' }}
+                                    {{ log.performedByName ?? t('System') }}
                                 </span>
                                 <span
                                     :class="[
@@ -191,12 +199,12 @@ const filteredLogs = computed(() => {
                             </div>
                             <span
                                 class="text-[11px] font-medium text-slate-400"
-                                :title="formatDateTimeId(log.createdAt)"
+                                :title="dateTime(log.createdAt)"
                             >
                                 {{
                                     mounted
-                                        ? formatTimeAgo(log.createdAt)
-                                        : formatDateTimeId(log.createdAt)
+                                        ? timeAgo(log.createdAt)
+                                        : dateTime(log.createdAt)
                                 }}
                             </span>
                         </div>

@@ -26,17 +26,17 @@ class ActivityObserver
     /**
      * Metadata for every observed model.
      *
-     * @var array<class-string<Model>, array{type: ActivityEntityType, label: string, attribute: string}>
+     * @var array<class-string<Model>, array{type: ActivityEntityType, attribute: string}>
      */
     private const ENTITIES = [
-        CompanyProfile::class => ['type' => ActivityEntityType::CompanyProfile, 'label' => 'Profil perusahaan', 'attribute' => 'company_name'],
-        Project::class => ['type' => ActivityEntityType::Project, 'label' => 'Proyek', 'attribute' => 'name'],
-        Task::class => ['type' => ActivityEntityType::Task, 'label' => 'Tugas', 'attribute' => 'title'],
-        Lead::class => ['type' => ActivityEntityType::Lead, 'label' => 'Lead', 'attribute' => 'company_name'],
-        ContentItem::class => ['type' => ActivityEntityType::Content, 'label' => 'Konten', 'attribute' => 'title'],
-        Transaction::class => ['type' => ActivityEntityType::Transaction, 'label' => 'Transaksi', 'attribute' => 'description'],
-        PortfolioItem::class => ['type' => ActivityEntityType::Portfolio, 'label' => 'Portfolio', 'attribute' => 'title'],
-        CustomerInvoice::class => ['type' => ActivityEntityType::CustomerInvoice, 'label' => 'Invoice', 'attribute' => 'number'],
+        CompanyProfile::class => ['type' => ActivityEntityType::CompanyProfile, 'attribute' => 'company_name'],
+        Project::class => ['type' => ActivityEntityType::Project, 'attribute' => 'name'],
+        Task::class => ['type' => ActivityEntityType::Task, 'attribute' => 'title'],
+        Lead::class => ['type' => ActivityEntityType::Lead, 'attribute' => 'company_name'],
+        ContentItem::class => ['type' => ActivityEntityType::Content, 'attribute' => 'title'],
+        Transaction::class => ['type' => ActivityEntityType::Transaction, 'attribute' => 'description'],
+        PortfolioItem::class => ['type' => ActivityEntityType::Portfolio, 'attribute' => 'title'],
+        CustomerInvoice::class => ['type' => ActivityEntityType::CustomerInvoice, 'attribute' => 'number'],
     ];
 
     /**
@@ -81,10 +81,10 @@ class ActivityObserver
 
         ActivityLog::create([
             'team_id' => $teamId,
-            'action' => sprintf('%s %s', $action->verb(), mb_strtolower($meta['label'])),
+            'action' => sprintf('%s :entity', $action->verb()),
             'entity_type' => $meta['type'],
             'entity_id' => (string) $model->getKey(),
-            'details' => sprintf('%s %s: %s', $meta['label'], $action->state(), $name),
+            'details' => sprintf(':entity %s: %s', $action->state(), $name),
             'performed_by_id' => $userId === null ? null : (int) $userId,
         ]);
     }

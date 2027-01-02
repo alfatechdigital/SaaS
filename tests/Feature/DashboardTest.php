@@ -61,7 +61,7 @@ class DashboardTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->where('onboarding.profileReady', false)
-                ->where('onboarding.templateLabel', 'Klasik'),
+                ->where('onboarding.templateLabel', 'Classic'),
             );
 
         CompanyProfile::factory()->create([
@@ -77,7 +77,7 @@ class DashboardTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->where('onboarding.profileReady', true)
-                ->where('onboarding.templateLabel', 'Netral'),
+                ->where('onboarding.templateLabel', 'Neutral'),
             );
     }
 

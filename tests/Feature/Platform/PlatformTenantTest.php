@@ -89,7 +89,7 @@ class PlatformTenantTest extends TestCase
                 ->where('summary.mrr', 799000)
                 ->where('tenants.0.planCode', 'pro')
                 ->where('tenants.0.planName', 'Pro')
-                ->where('tenants.0.subscriptionStatusLabel', 'Aktif')
+                ->where('tenants.0.subscriptionStatusLabel', 'Active')
                 ->has('activities', 1)
                 ->where('activities.0.actionLabel', 'Tenant dibuat')
                 ->where('activities.0.actorEmail', $admin->email),

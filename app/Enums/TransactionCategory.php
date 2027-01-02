@@ -19,11 +19,11 @@ enum TransactionCategory: string
     public function label(): string
     {
         return match ($this) {
-            self::ProjectIncome => 'Pendapatan Proyek',
-            self::ProjectExpense => 'Pengeluaran Proyek',
-            self::CompanyExpense => 'Pengeluaran Perusahaan',
-            self::Capital => 'Modal',
-            self::Other => 'Lainnya',
+            self::ProjectIncome => __('Project income'),
+            self::ProjectExpense => __('Direct project cost'),
+            self::CompanyExpense => __('Operating expense'),
+            self::Capital => __('Capital'),
+            self::Other => __('Other'),
         };
     }
 

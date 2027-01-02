@@ -12,7 +12,8 @@ import type {
     TransactionCategory,
     TransactionType,
 } from '@/types';
-import { formatRupiah, formatRupiahShort } from '@/utils/formatters';
+import { useFormat } from '@/composables/useFormat';
+import { useTranslations } from '@/composables/useTranslations';
 
 /**
  * Cashflow ledger with per-project profitability.
@@ -35,6 +36,9 @@ const props = defineProps<{
 }>();
 
 const page = usePage();
+const { t } = useTranslations();
+const terms = computed(() => page.props.terms);
+const { money, moneyShort } = useFormat();
 const teamSlug = computed(() => page.props.currentTeam?.slug ?? '');
 
 const filterType = ref<'all' | TransactionType>('all');
@@ -52,13 +56,13 @@ const expenseCategories: TransactionCategory[] = [
     'other',
 ];
 
-const categoryLabels: Record<TransactionCategory, string> = {
-    project_income: 'Pembayaran Proyek Klien',
-    project_expense: 'Biaya Langsung Proyek (Hardware/API)',
-    company_expense: 'Biaya Operasional Kantor / Gaji',
-    capital: 'Modal Tambahan / Setoran',
-    other: 'Lain-lain',
-};
+const categoryLabels = computed<Record<TransactionCategory, string>>(() => ({
+    project_income: t('Project income'),
+    project_expense: t('Direct project cost'),
+    company_expense: t('Operating expense'),
+    capital: t('Capital'),
+    other: t('Other'),
+}));
 
 const inputClass =
     'w-full h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-blue-600 focus:outline-none';
@@ -125,7 +129,7 @@ const form = useForm({
     category: 'project_income' as TransactionCategory,
     project_id: null as number | null,
     description: '',
-    amount: 15_000_000,
+    amount: 0,
     date: new Date().toISOString().split('T')[0],
 });
 
@@ -140,7 +144,7 @@ function openCreateModal(type: TransactionType): void {
     form.category = type === 'income' ? 'project_income' : 'company_expense';
     form.project_id = null;
     form.description = '';
-    form.amount = type === 'income' ? 15_000_000 : 10_000_000;
+    form.amount = 0;
     form.date = new Date().toISOString().split('T')[0];
 
     isModalOpen.value = true;
@@ -162,7 +166,11 @@ function saveTransaction(): void {
 
 function removeTransaction(transaction: Transaction): void {
     if (
-        !window.confirm(`Hapus catatan transaksi "${transaction.description}"?`)
+        !window.confirm(
+            t('Delete this transaction ":name"?', {
+                name: transaction.description,
+            }),
+        )
     ) {
         return;
     }
@@ -178,7 +186,7 @@ function removeTransaction(transaction: Transaction): void {
 </script>
 
 <template>
-    <Head title="Keuangan" />
+    <Head :title="t(terms.finance ?? 'Finance')" />
 
     <div class="space-y-6 pb-12">
         <!-- Header -->
@@ -189,13 +197,25 @@ function removeTransaction(transaction: Transaction): void {
                 <h1
                     class="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl dark:text-slate-100"
                 >
-                    Keuangan &amp; Arus Kas Operasional
+                    {{
+                        t(':finance & cash flow', {
+                            finance: t(terms.finance ?? 'Finance'),
+                        })
+                    }}
                 </h1>
                 <p
                     class="mt-1 text-xs text-slate-500 sm:text-sm dark:text-slate-400"
                 >
-                    Monitoring cashflow, profitabilitas per proyek, dan
-                    pengeluaran beban operasional.
+                    {{
+                        t(
+                            'Track cash flow, profitability per :project and operating expenses.',
+                            {
+                                project: t(
+                                    terms.project ?? 'Projects',
+                                ).toLowerCase(),
+                            },
+                        )
+                    }}
                 </p>
             </div>
             <div class="flex items-center gap-2">
@@ -206,7 +226,7 @@ function removeTransaction(transaction: Transaction): void {
                     <span class="material-symbols-outlined text-[18px]"
                         >remove_circle</span
                     >
-                    <span>+ Catat Pengeluaran</span>
+                    <span>{{ t('Record expense') }}</span>
                 </button>
                 <button
                     class="flex items-center gap-1 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white shadow-sm transition-all hover:bg-emerald-700 sm:text-sm"
@@ -215,7 +235,7 @@ function removeTransaction(transaction: Transaction): void {
                     <span class="material-symbols-outlined text-[18px]"
                         >add_circle</span
                     >
-                    <span>+ Catat Pemasukan</span>
+                    <span>{{ t('Record income') }}</span>
                 </button>
             </div>
         </div>
@@ -228,7 +248,7 @@ function removeTransaction(transaction: Transaction): void {
                 <div
                     class="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400"
                 >
-                    <span>Total Pemasukan (Revenue)</span>
+                    <span>{{ t('Total income') }}</span>
                     <span
                         class="material-symbols-outlined text-[20px] text-emerald-600"
                         >arrow_downward</span
@@ -237,12 +257,18 @@ function removeTransaction(transaction: Transaction): void {
                 <div
                     class="mt-2 text-2xl font-black text-slate-900 dark:text-slate-100"
                 >
-                    {{ formatRupiah(totals.income) }}
+                    {{ money(totals.income) }}
                 </div>
                 <div
                     class="mt-1 text-[11px] font-bold text-emerald-700 dark:text-emerald-400"
                 >
-                    Termin proyek &amp; pembayaran klien
+                    {{
+                        t(':project payments & client invoices', {
+                            project: t(
+                                terms.project ?? 'Projects',
+                            ).toLowerCase(),
+                        })
+                    }}
                 </div>
             </div>
 
@@ -252,7 +278,7 @@ function removeTransaction(transaction: Transaction): void {
                 <div
                     class="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400"
                 >
-                    <span>Total Beban Pengeluaran</span>
+                    <span>{{ t('Total expenses') }}</span>
                     <span
                         class="material-symbols-outlined text-[20px] text-rose-600"
                         >arrow_upward</span
@@ -261,12 +287,12 @@ function removeTransaction(transaction: Transaction): void {
                 <div
                     class="mt-2 text-2xl font-black text-slate-900 dark:text-slate-100"
                 >
-                    {{ formatRupiah(totals.expense) }}
+                    {{ money(totals.expense) }}
                 </div>
                 <div
                     class="mt-1 text-[11px] font-bold text-rose-600 dark:text-rose-400"
                 >
-                    Gaji tim, cloud server &amp; operasional
+                    {{ t('Salaries, tools & operations') }}
                 </div>
             </div>
 
@@ -276,7 +302,7 @@ function removeTransaction(transaction: Transaction): void {
                 <div
                     class="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400"
                 >
-                    <span>Estimasi Laba Bersih (Net Profit)</span>
+                    <span>{{ t('Estimated net profit') }}</span>
                     <span
                         class="material-symbols-outlined text-[20px] text-blue-600"
                         >account_balance</span
@@ -290,12 +316,12 @@ function removeTransaction(transaction: Transaction): void {
                             : 'text-emerald-700 dark:text-emerald-400',
                     ]"
                 >
-                    {{ formatRupiah(totals.netProfit) }}
+                    {{ money(totals.netProfit) }}
                 </div>
                 <div
                     class="mt-1 text-[11px] font-medium text-slate-500 dark:text-slate-400"
                 >
-                    Margin Operasional:
+                    {{ t('Operating margin:') }}
                     <span class="font-bold text-slate-800 dark:text-slate-200"
                         >{{ totals.margin }}%</span
                     >
@@ -311,11 +337,25 @@ function removeTransaction(transaction: Transaction): void {
                 <h2
                     class="text-base font-bold tracking-tight text-slate-900 dark:text-slate-100"
                 >
-                    Profitabilitas per Proyek Software
+                    {{
+                        t('Profitability per :project', {
+                            project: t(
+                                terms.project ?? 'Projects',
+                            ).toLowerCase(),
+                        })
+                    }}
                 </h2>
                 <p class="text-xs text-slate-500 dark:text-slate-400">
-                    Analisis efisiensi laba langsung: pemasukan proyek dikurangi
-                    biaya pengeluaran langsung proyek.
+                    {{
+                        t(
+                            'Direct profit: :project income minus its direct costs.',
+                            {
+                                project: t(
+                                    terms.project ?? 'Projects',
+                                ).toLowerCase(),
+                            },
+                        )
+                    }}
                 </p>
             </div>
 
@@ -325,13 +365,27 @@ function removeTransaction(transaction: Transaction): void {
                         class="border-b border-slate-100 bg-slate-50 font-semibold text-slate-500 dark:border-slate-800 dark:bg-slate-800/60 dark:text-slate-400"
                     >
                         <tr>
-                            <th class="px-4 py-3">Nama Proyek</th>
-                            <th class="px-3 py-3">Klien</th>
-                            <th class="px-3 py-3">Nilai Kontrak</th>
-                            <th class="px-3 py-3">Uang Masuk</th>
-                            <th class="px-3 py-3">Biaya Langsung</th>
-                            <th class="px-3 py-3">Laba Proyek</th>
-                            <th class="px-3 py-3">Margin</th>
+                            <th class="px-4 py-3">
+                                {{
+                                    t(':project name', {
+                                        project: t(terms.project ?? 'Projects'),
+                                    })
+                                }}
+                            </th>
+                            <th class="px-3 py-3">{{ t('Client') }}</th>
+                            <th class="px-3 py-3">{{ t('Contract value') }}</th>
+                            <th class="px-3 py-3">{{ t('Received') }}</th>
+                            <th class="px-3 py-3">{{ t('Direct cost') }}</th>
+                            <th class="px-3 py-3">
+                                {{
+                                    t(':project profit', {
+                                        project: t(
+                                            terms.project ?? 'Projects',
+                                        ).toLowerCase(),
+                                    })
+                                }}
+                            </th>
+                            <th class="px-3 py-3">{{ t('Margin') }}</th>
                         </tr>
                     </thead>
                     <tbody
@@ -342,7 +396,13 @@ function removeTransaction(transaction: Transaction): void {
                                 colspan="7"
                                 class="py-8 text-center text-slate-400"
                             >
-                                Belum ada proyek tercatat.
+                                {{
+                                    t('No :project recorded yet.', {
+                                        project: t(
+                                            terms.project ?? 'Projects',
+                                        ).toLowerCase(),
+                                    })
+                                }}
                             </td>
                         </tr>
 
@@ -364,16 +424,14 @@ function removeTransaction(transaction: Transaction): void {
                             <td
                                 class="px-3 py-3 font-semibold text-slate-800 dark:text-slate-200"
                             >
-                                {{
-                                    formatRupiahShort(row.project.projectValue)
-                                }}
+                                {{ moneyShort(row.project.projectValue) }}
                             </td>
                             <td
                                 class="px-3 py-3 font-bold text-emerald-700 dark:text-emerald-400"
                             >
                                 {{
                                     row.income > 0
-                                        ? formatRupiahShort(row.income)
+                                        ? moneyShort(row.income)
                                         : '-'
                                 }}
                             </td>
@@ -382,7 +440,7 @@ function removeTransaction(transaction: Transaction): void {
                             >
                                 {{
                                     row.expense > 0
-                                        ? formatRupiahShort(row.expense)
+                                        ? moneyShort(row.expense)
                                         : 'Rp 0'
                                 }}
                             </td>
@@ -396,7 +454,7 @@ function removeTransaction(transaction: Transaction): void {
                             >
                                 {{
                                     row.income > 0
-                                        ? formatRupiahShort(row.profit)
+                                        ? moneyShort(row.profit)
                                         : '-'
                                 }}
                             </td>
@@ -422,10 +480,12 @@ function removeTransaction(transaction: Transaction): void {
                     <h2
                         class="text-base font-bold tracking-tight text-slate-900 dark:text-slate-100"
                     >
-                        Buku Kas &amp; Riwayat Transaksi
+                        {{ t('Cash book & transactions') }}
                     </h2>
                     <p class="text-xs text-slate-500 dark:text-slate-400">
-                        Log pencatatan mutasi kas perusahaan.
+                        {{
+                            t('Every cash movement recorded for the business.')
+                        }}
                     </p>
                 </div>
 
@@ -441,7 +501,7 @@ function removeTransaction(transaction: Transaction): void {
                         ]"
                         @click="filterType = 'all'"
                     >
-                        Semua Mutasi
+                        {{ t('All') }}
                     </button>
                     <button
                         :class="[
@@ -452,7 +512,7 @@ function removeTransaction(transaction: Transaction): void {
                         ]"
                         @click="filterType = 'income'"
                     >
-                        Pemasukan
+                        {{ t('Income') }}
                     </button>
                     <button
                         :class="[
@@ -463,7 +523,7 @@ function removeTransaction(transaction: Transaction): void {
                         ]"
                         @click="filterType = 'expense'"
                     >
-                        Pengeluaran
+                        {{ t('Expense') }}
                     </button>
                 </div>
             </div>
@@ -474,14 +534,24 @@ function removeTransaction(transaction: Transaction): void {
                         class="border-b border-slate-100 bg-slate-50 font-semibold text-slate-500 dark:border-slate-800 dark:bg-slate-800/60 dark:text-slate-400"
                     >
                         <tr>
-                            <th class="px-4 py-3">Tanggal</th>
-                            <th class="px-3 py-3">Tipe</th>
-                            <th class="px-3 py-3">Kategori</th>
-                            <th class="px-3 py-3">Keterangan</th>
-                            <th class="px-3 py-3">Proyek Terkait</th>
-                            <th class="px-3 py-3">Pencatat</th>
-                            <th class="px-3 py-3">Nominal (Rp)</th>
-                            <th class="px-3 py-3 text-right">Aksi</th>
+                            <th class="px-4 py-3">{{ t('Date') }}</th>
+                            <th class="px-3 py-3">{{ t('Type') }}</th>
+                            <th class="px-3 py-3">{{ t('Category') }}</th>
+                            <th class="px-3 py-3">{{ t('Description') }}</th>
+                            <th class="px-3 py-3">
+                                {{
+                                    t('Related :project', {
+                                        project: t(
+                                            terms.project ?? 'Projects',
+                                        ).toLowerCase(),
+                                    })
+                                }}
+                            </th>
+                            <th class="px-3 py-3">{{ t('Recorded by') }}</th>
+                            <th class="px-3 py-3">{{ t('Amount (Rp)') }}</th>
+                            <th class="px-3 py-3 text-right">
+                                {{ t('Actions') }}
+                            </th>
                         </tr>
                     </thead>
                     <tbody
@@ -492,7 +562,7 @@ function removeTransaction(transaction: Transaction): void {
                                 colspan="8"
                                 class="py-8 text-center text-slate-400"
                             >
-                                Belum ada mutasi kas tercatat.
+                                {{ t('No cash movements recorded yet.') }}
                             </td>
                         </tr>
 
@@ -547,7 +617,7 @@ function removeTransaction(transaction: Transaction): void {
                                 ]"
                             >
                                 {{ transaction.type === 'income' ? '+' : '-' }}
-                                {{ formatRupiah(transaction.amount) }}
+                                {{ money(transaction.amount) }}
                             </td>
                             <td class="px-3 py-3 text-right">
                                 <button
@@ -571,10 +641,10 @@ function removeTransaction(transaction: Transaction): void {
             :is-open="isModalOpen"
             :title="
                 transactionType === 'income'
-                    ? 'Catat Pemasukan Kas'
-                    : 'Catat Pengeluaran Operasional'
+                    ? t('Record income')
+                    : t('Record expense')
             "
-            subtitle="Masukkan detail transaksi keuangan ke dalam buku kas."
+            :subtitle="t('Enter the transaction details for the cash book.')"
             @close="isModalOpen = false"
         >
             <form
@@ -583,7 +653,9 @@ function removeTransaction(transaction: Transaction): void {
             >
                 <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <div>
-                        <label :class="labelClass">Tipe Transaksi</label>
+                        <label :class="labelClass">{{
+                            t('Transaction type')
+                        }}</label>
                         <select
                             :value="transactionType"
                             :class="[inputClass, 'cursor-pointer']"
@@ -595,16 +667,16 @@ function removeTransaction(transaction: Transaction): void {
                             "
                         >
                             <option value="income">
-                                Pemasukan Kas (Income)
+                                {{ t('Cash in (income)') }}
                             </option>
                             <option value="expense">
-                                Pengeluaran Kas (Expense)
+                                {{ t('Cash out (expense)') }}
                             </option>
                         </select>
                     </div>
 
                     <div>
-                        <label :class="labelClass">Kategori</label>
+                        <label :class="labelClass">{{ t('Category') }}</label>
                         <select
                             v-model="form.category"
                             :class="[inputClass, 'cursor-pointer']"
@@ -628,7 +700,9 @@ function removeTransaction(transaction: Transaction): void {
 
                 <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <div>
-                        <label :class="labelClass">Nominal (Rp) *</label>
+                        <label :class="labelClass">{{
+                            t('Amount (Rp) *')
+                        }}</label>
                         <input
                             v-model.number="form.amount"
                             type="number"
@@ -645,7 +719,9 @@ function removeTransaction(transaction: Transaction): void {
                     </div>
 
                     <div>
-                        <label :class="labelClass">Tanggal Transaksi</label>
+                        <label :class="labelClass">{{
+                            t('Transaction date')
+                        }}</label>
                         <input
                             v-model="form.date"
                             type="date"
@@ -661,13 +737,25 @@ function removeTransaction(transaction: Transaction): void {
                 </div>
 
                 <div>
-                    <label :class="labelClass">Terkait Proyek (Opsional)</label>
+                    <label :class="labelClass">{{
+                        t('Related :project (optional)', {
+                            project: t(
+                                terms.project ?? 'Projects',
+                            ).toLowerCase(),
+                        })
+                    }}</label>
                     <select
                         v-model="form.project_id"
                         :class="[inputClass, 'cursor-pointer']"
                     >
                         <option :value="null">
-                            -- Tidak Terikat Proyek Spesifik --
+                            {{
+                                t('-- Not linked to a specific :project --', {
+                                    project: t(
+                                        terms.project ?? 'Projects',
+                                    ).toLowerCase(),
+                                })
+                            }}
                         </option>
                         <option
                             v-for="project in projects"
@@ -691,11 +779,13 @@ function removeTransaction(transaction: Transaction): void {
                 </div>
 
                 <div>
-                    <label :class="labelClass">Keterangan Transaksi *</label>
+                    <label :class="labelClass">{{ t('Description *') }}</label>
                     <input
                         v-model="form.description"
                         required
-                        placeholder="Contoh: Pembayaran DP 50% Termin 1 via Transfer BCA"
+                        :placeholder="
+                            t('e.g. Bank transfer for the first installment')
+                        "
                         :class="inputClass"
                     />
                     <p
@@ -714,7 +804,7 @@ function removeTransaction(transaction: Transaction): void {
                         class="rounded-xl px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
                         @click="isModalOpen = false"
                     >
-                        Batal
+                        {{ t('Cancel') }}
                     </button>
                     <button
                         type="submit"
@@ -723,8 +813,8 @@ function removeTransaction(transaction: Transaction): void {
                     >
                         {{
                             form.processing
-                                ? 'Menyimpan...'
-                                : 'Simpan Transaksi'
+                                ? t('Saving...')
+                                : t('Save transaction')
                         }}
                     </button>
                 </div>

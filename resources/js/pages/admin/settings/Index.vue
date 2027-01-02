@@ -55,6 +55,7 @@ const props = defineProps<{
 
 const page = usePage();
 const { t } = useTranslations();
+const terms = computed(() => page.props.terms);
 const teamSlug = computed(() => page.props.currentTeam?.slug ?? '');
 const locales = computed(() => page.props.locales ?? []);
 const industries = computed(() => page.props.industries ?? []);
@@ -125,31 +126,33 @@ const initials = computed(() =>
         .join(''),
 );
 
-const themeOptions: {
-    value: Appearance;
-    label: string;
-    description: string;
-    icon: string;
-}[] = [
+const themeOptions = computed<
+    {
+        value: Appearance;
+        label: string;
+        description: string;
+        icon: string;
+    }[]
+>(() => [
     {
         value: 'light',
-        label: 'Mode Terang',
-        description: 'Skema terang untuk ruangan bercahaya',
+        label: t('Light mode'),
+        description: t('Light scheme for bright rooms'),
         icon: 'light_mode',
     },
     {
         value: 'dark',
-        label: 'Mode Gelap',
-        description: 'Skema gelap untuk kerja malam',
+        label: t('Dark mode'),
+        description: t('Dark scheme for working at night'),
         icon: 'dark_mode',
     },
     {
         value: 'system',
-        label: 'Ikuti Sistem (Auto)',
-        description: 'Mengikuti preferensi sistem operasi',
+        label: t('Follow system (auto)'),
+        description: t('Follows the operating system preference'),
         icon: 'brightness_auto',
     },
-];
+]);
 
 function isActiveTheme(value: Appearance): boolean {
     // `mounted` guard: the stored preference lives in localStorage (ADR-19).
@@ -162,7 +165,7 @@ const activeThemeLabel = computed(() => {
     }
 
     return (
-        themeOptions.find((option) => option.value === appearance.value)
+        themeOptions.value.find((option) => option.value === appearance.value)
             ?.label ?? ''
     );
 });
@@ -173,32 +176,32 @@ function toggleQuickTheme(): void {
 
 const systemRows = computed(() => [
     {
-        label: 'Basis Data',
+        label: t('Database'),
         value: props.system.database,
-        detail: 'Eloquent + migration',
+        detail: 'Eloquent + migrations',
     },
     {
-        label: 'Cache',
+        label: t('Cache'),
         value: props.system.cache,
-        detail: 'Store cache aplikasi',
+        detail: t('Application cache store'),
     },
     {
-        label: 'Queue',
+        label: t('Queue'),
         value: props.system.queue,
-        detail: 'Driver antrian pekerjaan',
+        detail: t('Background job queue driver'),
     },
     {
-        label: 'Session',
+        label: t('Session'),
         value: props.system.session,
-        detail: 'Penyimpanan sesi login',
+        detail: t('Login session storage'),
     },
     {
-        label: 'Mail',
+        label: t('Mail'),
         value: props.system.mail,
-        detail: 'Pengiriman email transaksional',
+        detail: t('Transactional email delivery'),
     },
     {
-        label: 'Versi',
+        label: t('Version'),
         value: `Laravel ${props.system.laravel}`,
         detail: `PHP ${props.system.php}`,
     },
@@ -206,7 +209,7 @@ const systemRows = computed(() => [
 </script>
 
 <template>
-    <Head title="Pengaturan" />
+    <Head :title="t('Settings')" />
 
     <div class="space-y-6 pb-12">
         <!-- Header -->
@@ -217,17 +220,20 @@ const systemRows = computed(() => [
                 <h1
                     class="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl dark:text-slate-100"
                 >
-                    Pengaturan Sistem, Tema &amp; Website
+                    {{ t('System, theme & website settings') }}
                 </h1>
                 <span
                     class="inline-flex items-center rounded-full bg-blue-100 px-2 py-0.5 text-xs font-semibold text-blue-800 dark:bg-blue-950 dark:text-blue-300"
                 >
-                    Preferensi
+                    {{ t('Preferences') }}
                 </span>
             </div>
             <p class="text-xs text-slate-500 sm:text-sm dark:text-slate-400">
-                Sesuaikan tema antarmuka, pilih template website publik, tinjau
-                profil akun operasional, dan periksa status sistem.
+                {{
+                    t(
+                        'Adjust the interface theme, pick a public website template, review the account and check the system status.',
+                    )
+                }}
             </p>
         </div>
 
@@ -245,11 +251,14 @@ const systemRows = computed(() => [
                         <h2
                             class="text-base font-bold text-slate-900 dark:text-slate-100"
                         >
-                            Pilihan Tema Tampilan
+                            {{ t('Appearance theme') }}
                         </h2>
                         <p class="text-xs text-slate-500 dark:text-slate-400">
-                            Preferensi disimpan di browser dan cookie, jadi ikut
-                            terbaca saat halaman dirender di server.
+                            {{
+                                t(
+                                    'The preference is stored in the browser and in a cookie, so the server render reads it too.',
+                                )
+                            }}
                         </p>
                     </div>
                 </div>
@@ -331,15 +340,15 @@ const systemRows = computed(() => [
                         >info</span
                     >
                     <span>
-                        Tema aktif saat ini:
+                        {{ t('Current theme:') }}
                         <strong>{{ activeThemeLabel }}</strong>
                         <template v-if="appearance === 'system'">
                             ({{
                                 resolvedAppearance === 'dark'
-                                    ? 'Gelap'
-                                    : 'Terang'
+                                    ? t('Dark')
+                                    : t('Light')
                             }}
-                            mengikuti sistem)
+                            {{ t('following the system') }})
                         </template>
                     </span>
                 </div>
@@ -348,8 +357,8 @@ const systemRows = computed(() => [
                     class="font-bold text-blue-600 hover:underline dark:text-blue-400"
                     @click="toggleQuickTheme"
                 >
-                    Beralih Cepat ke
-                    {{ resolvedAppearance === 'dark' ? 'Terang' : 'Gelap' }}
+                    {{ t('Switch quickly to') }}
+                    {{ resolvedAppearance === 'dark' ? t('Light') : t('Dark') }}
                 </button>
             </div>
         </div>
@@ -370,13 +379,14 @@ const systemRows = computed(() => [
                         <h2
                             class="text-base font-bold text-slate-900 dark:text-slate-100"
                         >
-                            Template Halaman Publik
+                            {{ t('Public page template') }}
                         </h2>
                         <p class="text-xs text-slate-500 dark:text-slate-400">
-                            Setting tenant: berlaku untuk semua pengunjung
-                            website publik, bukan preferensi browser. Template
-                            hanya mengubah tampilan; konten profil dan
-                            portofolio tetap sama.
+                            {{
+                                t(
+                                    'Tenant setting: applies to every visitor of the public website, not to the browser preference. The template only changes the layout; the content stays the same.',
+                                )
+                            }}
                         </p>
                     </div>
                 </div>
@@ -390,7 +400,7 @@ const systemRows = computed(() => [
                     <span class="material-symbols-outlined text-[18px]"
                         >open_in_new</span
                     >
-                    <span>Lihat Halaman Publik</span>
+                    <span>{{ t('View public page') }}</span>
                 </a>
             </div>
 
@@ -400,8 +410,11 @@ const systemRows = computed(() => [
             >
                 <span class="material-symbols-outlined text-[18px]">lock</span>
                 <span>
-                    Template hanya dapat diubah oleh Owner/Admin dengan paket
-                    yang mendukung pemilihan template.
+                    {{
+                        t(
+                            'Only the owner or an admin on a plan that includes template selection can change this.',
+                        )
+                    }}
                 </span>
             </div>
 
@@ -468,7 +481,7 @@ const systemRows = computed(() => [
                         >info</span
                     >
                     <span>
-                        Template aktif:
+                        {{ t('Active template:') }}
                         <strong>{{ activeTemplateLabel }}</strong>
                     </span>
                 </div>
@@ -484,8 +497,8 @@ const systemRows = computed(() => [
                 >
                     {{
                         templateForm.processing
-                            ? 'Menyimpan...'
-                            : 'Simpan template'
+                            ? t('Saving...')
+                            : t('Save template')
                     }}
                 </button>
             </div>
@@ -664,11 +677,12 @@ const systemRows = computed(() => [
                             Google Analytics
                         </h2>
                         <p class="text-xs text-slate-500 dark:text-slate-400">
-                            Hubungkan halaman publik tenant ini (<strong
-                                >/p/{{ teamSlug || '{slug}' }}</strong
-                            >) ke properti Google Analytics 4 milik sendiri.
-                            Tempel Measurement ID (format G-XXXXXXXXXX);
-                            kosongkan untuk mematikan tag.
+                            {{
+                                t(
+                                    'Connect this tenant public page (/p/:slug) to your own Google Analytics 4 property. Paste the Measurement ID (format G-XXXXXXXXXX); leave it empty to turn the tag off.',
+                                    { slug: teamSlug || '{slug}' },
+                                )
+                            }}
                         </p>
                     </div>
                 </div>
@@ -680,8 +694,11 @@ const systemRows = computed(() => [
             >
                 <span class="material-symbols-outlined text-[18px]">lock</span>
                 <span>
-                    Google Analytics hanya dapat diatur oleh Owner/Admin dengan
-                    paket yang mendukung fitur ini.
+                    {{
+                        t(
+                            'Only the owner or an admin on a plan that includes this feature can set Google Analytics.',
+                        )
+                    }}
                 </span>
             </div>
 
@@ -712,12 +729,11 @@ const systemRows = computed(() => [
                     {{ analyticsForm.errors.google_analytics_id }}
                 </p>
                 <p class="text-[11px] text-slate-500 dark:text-slate-400">
-                    Tag hanya dipasang di halaman publik tenant ini, bukan di
-                    dashboard internal — statistik pengunjung tidak tercampur
-                    aktivitas staf. ID ini juga tidak pernah dipakai di halaman
-                    tenant lain. Gunakan Measurement ID (<code>G-…</code>),
-                    bukan ID Google Tag (<code>GT-…</code>) atau Google Ads
-                    (<code>AW-…</code>).
+                    {{
+                        t(
+                            'The tag is only installed on this tenant public page, not in the internal dashboard — visitor stats never mix with staff activity. The ID is never used on another tenant page either. Use the Measurement ID (G-…), not a Google Tag ID (GT-…) or Google Ads (AW-…).',
+                        )
+                    }}
                 </p>
             </div>
 
@@ -732,11 +748,11 @@ const systemRows = computed(() => [
                         >info</span
                     >
                     <span>
-                        Status:
+                        {{ t('Status:') }}
                         <strong>{{
                             analyticsForm.google_analytics_id
-                                ? 'Tag aktif'
-                                : 'Belum diisi'
+                                ? t('Tag active')
+                                : t('Not set yet')
                         }}</strong>
                     </span>
                 </div>
@@ -753,8 +769,8 @@ const systemRows = computed(() => [
                 >
                     {{
                         analyticsForm.processing
-                            ? 'Menyimpan...'
-                            : 'Simpan Google Analytics'
+                            ? t('Saving...')
+                            : t('Save Google Analytics')
                     }}
                 </button>
             </div>
@@ -765,11 +781,11 @@ const systemRows = computed(() => [
                 <summary
                     class="cursor-pointer font-bold text-slate-700 dark:text-slate-200"
                 >
-                    Cara mendapatkan Measurement ID
+                    {{ t('How to get a Measurement ID') }}
                 </summary>
                 <ol class="mt-2 list-decimal space-y-1 pl-4">
                     <li>
-                        Buka
+                        {{ t('Open') }}
                         <a
                             href="https://analytics.google.com/"
                             target="_blank"
@@ -777,34 +793,40 @@ const systemRows = computed(() => [
                             class="font-bold text-blue-600 hover:underline dark:text-blue-400"
                             >analytics.google.com</a
                         >
-                        (buat akun dan properti bila belum punya).
+                        {{
+                            t(
+                                '(create an account and property if you do not have one).',
+                            )
+                        }}
                     </li>
                     <li>
-                        Buat properti <strong>Google Analytics 4</strong>, pilih
-                        platform <strong>Web</strong>, lalu isi alamat website
-                        publik tenant.
+                        {{
+                            t(
+                                'Create a Google Analytics 4 property, pick the Web platform, then fill in the tenant public website address.',
+                            )
+                        }}
                     </li>
                     <li>
-                        Buka
-                        <strong
-                            >Admin → Data collection and modification → Data
-                            streams</strong
-                        >, klik stream web-nya, lalu salin
-                        <strong>Measurement ID</strong> yang diawali
-                        <code>G-</code>.
+                        {{
+                            t(
+                                'Open Admin → Data collection and modification → Data streams, click the web stream, then copy the Measurement ID that starts with G-.',
+                            )
+                        }}
                     </li>
                     <li>
-                        Tempel di kolom di atas lalu klik
-                        <strong>Simpan Google Analytics</strong>. Kunjungan ke
-                        halaman publik tenant akan tercatat di properti
-                        tersebut.
+                        {{
+                            t(
+                                'Paste it in the field above and click Save Google Analytics. Visits to the tenant public page are then recorded in that property.',
+                            )
+                        }}
                     </li>
                 </ol>
                 <p class="mt-2 text-[11px] text-slate-500 dark:text-slate-400">
-                    Laporan dilihat di dashboard Google Analytics milik tenant.
-                    Angka di laporan standar bisa tertunda hingga 24–48 jam;
-                    untuk pengecekan cepat gunakan menu
-                    <strong>Realtime</strong> atau <strong>DebugView</strong>.
+                    {{
+                        t(
+                            'Reports are read in the tenant Google Analytics dashboard. Standard reports can be delayed up to 24–48 hours; for a quick check use the Realtime or DebugView menu.',
+                        )
+                    }}
                 </p>
             </details>
         </div>
@@ -823,10 +845,10 @@ const systemRows = computed(() => [
                         <h2
                             class="text-base font-bold text-slate-900 dark:text-slate-100"
                         >
-                            Profil Akun &amp; Hak Akses
+                            {{ t('Account & access rights') }}
                         </h2>
                         <p class="text-xs text-slate-500 dark:text-slate-400">
-                            Persona pengguna yang sedang aktif di sesi ini.
+                            {{ t('The user persona active in this session.') }}
                         </p>
                     </div>
                 </div>
@@ -848,7 +870,7 @@ const systemRows = computed(() => [
                         <span
                             class="rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-bold text-blue-800 uppercase dark:bg-blue-900/60 dark:text-blue-300"
                         >
-                            {{ team?.roleLabel ?? 'Tanpa Tim' }}
+                            {{ team?.roleLabel ?? t('No team') }}
                         </span>
                     </div>
                     <p class="text-xs text-slate-500 dark:text-slate-400">
@@ -857,10 +879,16 @@ const systemRows = computed(() => [
                     <p
                         class="mt-0.5 text-xs font-semibold text-slate-700 dark:text-slate-300"
                     >
-                        Jabatan: {{ user?.job_title ?? 'Belum diisi' }}
+                        {{
+                            t('Job title: :title', {
+                                title: user?.job_title ?? t('Not filled yet'),
+                            })
+                        }}
                     </p>
                     <p class="text-xs text-slate-500 dark:text-slate-400">
-                        Tim aktif: {{ team?.name ?? '-' }}
+                        {{
+                            t('Active team: :team', { team: team?.name ?? '-' })
+                        }}
                     </p>
                 </div>
             </div>
@@ -875,7 +903,7 @@ const systemRows = computed(() => [
                     <span class="material-symbols-outlined text-[18px]"
                         >person</span
                     >
-                    <span>Ubah Profil</span>
+                    <span>{{ t('Edit profile') }}</span>
                 </Link>
                 <Link
                     :href="securityEdit()"
@@ -884,7 +912,7 @@ const systemRows = computed(() => [
                     <span class="material-symbols-outlined text-[18px]"
                         >lock</span
                     >
-                    <span>Keamanan &amp; Passkey</span>
+                    <span>{{ t('Security & passkeys') }}</span>
                 </Link>
                 <Link
                     v-if="canManageTeam"
@@ -894,7 +922,11 @@ const systemRows = computed(() => [
                     <span class="material-symbols-outlined text-[18px]"
                         >group</span
                     >
-                    <span>Kelola Tim</span>
+                    <span>{{
+                        t('Manage :member', {
+                            member: t(terms.member ?? 'Team'),
+                        })
+                    }}</span>
                 </Link>
                 <Link
                     :href="whatsappEdit.url({ current_team: teamSlug })"
@@ -912,7 +944,7 @@ const systemRows = computed(() => [
                     <span class="material-symbols-outlined text-[18px]"
                         >workspace_premium</span
                     >
-                    <span>Paket saya</span>
+                    <span>{{ t('My plan') }}</span>
                 </Link>
             </div>
         </div>
@@ -932,11 +964,14 @@ const systemRows = computed(() => [
                         <h2
                             class="text-base font-bold text-slate-900 dark:text-slate-100"
                         >
-                            Status Sistem
+                            {{ t('System status') }}
                         </h2>
                         <p class="text-xs text-slate-500 dark:text-slate-400">
-                            Konfigurasi backend yang sedang dipakai aplikasi
-                            ini.
+                            {{
+                                t(
+                                    'The backend configuration this application is using.',
+                                )
+                            }}
                         </p>
                     </div>
                 </div>

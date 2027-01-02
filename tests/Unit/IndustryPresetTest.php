@@ -78,6 +78,27 @@ class IndustryPresetTest extends TestCase
         }
     }
 
+    public function test_label_translates_the_slots_term(): void
+    {
+        $team = Team::factory()->make(['settings' => ['industry' => 'general']]);
+
+        $this->assertSame('Work', IndustryPreset::label($team, 'project', 'Projects'));
+
+        app()->setLocale('id');
+
+        $this->assertSame('Pekerjaan', IndustryPreset::label($team, 'project', 'Projects'));
+    }
+
+    public function test_label_falls_back_when_the_preset_has_no_term(): void
+    {
+        config(['industry_presets.presets.general.terms.project' => '']);
+
+        $team = Team::factory()->make(['settings' => ['industry' => 'general']]);
+
+        $this->assertSame('Projects', IndustryPreset::label($team, 'project', 'Projects'));
+        $this->assertSame('', IndustryPreset::label($team, 'project'));
+    }
+
     public function test_options_list_every_preset_with_a_label(): void
     {
         $options = IndustryPreset::options();

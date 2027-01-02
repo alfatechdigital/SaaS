@@ -40,11 +40,11 @@ enum SubscriptionStatus: string
     public function label(): string
     {
         return match ($this) {
-            self::Trialing => 'Masa uji coba',
-            self::Active => 'Aktif',
-            self::PastDue => 'Menunggak',
-            self::Canceled => 'Dibatalkan',
-            self::Expired => 'Kedaluwarsa',
+            self::Trialing => __('Trial'),
+            self::Active => __('Active'),
+            self::PastDue => __('Past due'),
+            self::Canceled => __('Cancelled'),
+            self::Expired => __('Expired'),
         };
     }
 

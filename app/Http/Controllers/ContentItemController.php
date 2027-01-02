@@ -54,7 +54,7 @@ class ContentItemController extends Controller
 
         Inertia::flash('toast', [
             'type' => 'success',
-            'message' => __('Konten ditambahkan.'),
+            'message' => __('Content added.'),
         ]);
 
         return back();
@@ -74,7 +74,7 @@ class ContentItemController extends Controller
 
         Inertia::flash('toast', [
             'type' => 'success',
-            'message' => __('Konten diperbarui.'),
+            'message' => __('Content updated.'),
         ]);
 
         return back();
@@ -96,7 +96,7 @@ class ContentItemController extends Controller
 
         Inertia::flash('toast', [
             'type' => 'success',
-            'message' => __('Konten dihapus.'),
+            'message' => __('Content deleted.'),
         ]);
 
         return back();

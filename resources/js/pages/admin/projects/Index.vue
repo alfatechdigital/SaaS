@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { Head, router, useForm, usePage } from '@inertiajs/vue3';
+import { useFormat } from '@/composables/useFormat';
+import { useTranslations } from '@/composables/useTranslations';
 import Modal from '@/components/Modal.vue';
 import {
     destroy as projectDestroy,
@@ -19,7 +21,7 @@ import type {
     Task,
     TaskPriority,
 } from '@/types';
-import { formatRupiah, projectStatusClass } from '@/utils/formatters';
+import { projectStatusClass } from '@/utils/formatters';
 
 /**
  * Project board with an inline quick-preview drawer.
@@ -42,6 +44,9 @@ const props = defineProps<{
 }>();
 
 const page = usePage();
+const { t } = useTranslations();
+const terms = computed(() => page.props.terms);
+const { money } = useFormat();
 const teamSlug = computed(() => page.props.currentTeam?.slug ?? '');
 
 const activeTab = ref('all');
@@ -61,16 +66,30 @@ function countByStatus(status: ProjectStatus): number {
 }
 
 const tabs = computed(() => [
-    { id: 'all', label: 'Semua Proyek', count: props.projects.length },
-    { id: 'deal', label: 'Deal', count: countByStatus('deal') },
+    {
+        id: 'all',
+        label: t('All :project', {
+            project: t(terms.value.project ?? 'Projects'),
+        }),
+        count: props.projects.length,
+    },
+    { id: 'deal', label: t('Deal'), count: countByStatus('deal') },
     {
         id: 'development',
-        label: 'Development',
+        label: t('In development'),
         count: countByStatus('development'),
     },
-    { id: 'review', label: 'Review', count: countByStatus('review') },
-    { id: 'completed', label: 'Selesai', count: countByStatus('completed') },
-    { id: 'cancelled', label: 'Dibatalkan', count: countByStatus('cancelled') },
+    { id: 'review', label: t('Review'), count: countByStatus('review') },
+    {
+        id: 'completed',
+        label: t('Completed'),
+        count: countByStatus('completed'),
+    },
+    {
+        id: 'cancelled',
+        label: t('Cancelled'),
+        count: countByStatus('cancelled'),
+    },
 ]);
 
 const filteredProjects = computed(() => {
@@ -149,7 +168,10 @@ const whatsappLink = computed(() => {
         return null;
     }
 
-    const text = `Halo ${member.name}, mohon update untuk proyek ${project.name}.`;
+    const text = t('Hello :name, please share an update on :project.', {
+        name: member.name,
+        project: project.name,
+    });
 
     return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`;
 });
@@ -179,7 +201,7 @@ function defaultPicId(): number | null {
 const form = useForm({
     name: '',
     client_name: '',
-    project_value: 35_000_000,
+    project_value: 0,
     status: 'development' as ProjectStatus,
     // `progress` is a reserved key on Inertia's form object (upload progress),
     // so the field is named `progress_pct` and mapped back on submit.
@@ -187,7 +209,7 @@ const form = useForm({
     start_date: today(),
     deadline: daysFromNow(45),
     pic_id: defaultPicId(),
-    technologies: 'React, TypeScript, Tailwind CSS',
+    technologies: '',
     description: '',
     notes: '',
 });
@@ -292,7 +314,10 @@ function saveProject(): void {
 function removeProject(project: Project): void {
     if (
         !window.confirm(
-            `Apakah Anda yakin ingin menghapus proyek "${project.name}"?`,
+            t('Delete this :project ":name"?', {
+                project: t(terms.value.project ?? 'Projects').toLowerCase(),
+                name: project.name,
+            }),
         )
     ) {
         return;
@@ -376,15 +401,15 @@ function progressBarClass(progress: number): string {
 
 function exportCsv(): void {
     const header = [
-        'Nama Proyek',
-        'Klien',
-        'Status',
-        'Progress (%)',
-        'Nilai Kontrak',
-        'Mulai',
-        'Deadline',
-        'PIC',
-        'Teknologi',
+        t(terms.value.project ?? 'Projects'),
+        t('Client'),
+        t('Status'),
+        t('Progress (%)'),
+        t('Contract value'),
+        t('Start'),
+        t('Deadline'),
+        t('PIC'),
+        t('Tags'),
     ];
 
     const rows = filteredProjects.value.map((project) => [
@@ -413,14 +438,20 @@ function exportCsv(): void {
     const link = document.createElement('a');
 
     link.href = url;
-    link.download = `proyek-${today()}.csv`;
+    link.download = `project-export-${today()}.csv`;
     link.click();
     URL.revokeObjectURL(url);
 }
 </script>
 
 <template>
-    <Head title="Manajemen Proyek" />
+    <Head
+        :title="
+            t(':project management', {
+                project: t(terms.project ?? 'Projects'),
+            })
+        "
+    />
 
     <div class="space-y-6 pb-12">
         <!-- Header -->
@@ -431,13 +462,20 @@ function exportCsv(): void {
                 <h1
                     class="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl dark:text-slate-100"
                 >
-                    Manajemen Proyek
+                    {{
+                        t(':project management', {
+                            project: t(terms.project ?? 'Projects'),
+                        })
+                    }}
                 </h1>
                 <p
                     class="mt-1 text-xs text-slate-500 sm:text-sm dark:text-slate-400"
                 >
-                    Kelola siklus pengembangan, status kontrak, teknologi, dan
-                    deliverable software.
+                    {{
+                        t(
+                            'Manage development, contract status, tags and deliverables.',
+                        )
+                    }}
                 </p>
             </div>
             <div class="flex items-center gap-2.5">
@@ -449,7 +487,7 @@ function exportCsv(): void {
                     <span class="material-symbols-outlined text-[18px]"
                         >file_download</span
                     >
-                    <span class="hidden sm:inline">Ekspor CSV</span>
+                    <span class="hidden sm:inline">{{ t('Export CSV') }}</span>
                 </button>
                 <button
                     class="flex items-center gap-1.5 rounded-xl bg-[#1e40af] px-4 py-2 text-xs font-semibold text-white shadow-sm transition-all hover:bg-blue-700 sm:text-sm"
@@ -458,7 +496,11 @@ function exportCsv(): void {
                     <span class="material-symbols-outlined text-[18px]"
                         >add</span
                     >
-                    <span>Buat Proyek Baru</span>
+                    <span>{{
+                        t('New :project', {
+                            project: t(terms.project ?? 'Projects'),
+                        })
+                    }}</span>
                 </button>
             </div>
         </div>
@@ -501,7 +543,13 @@ function exportCsv(): void {
                 >
                 <input
                     v-model="searchQuery"
-                    placeholder="Cari nama proyek, klien, atau teknologi..."
+                    :placeholder="
+                        t('Search :project, client or tag...', {
+                            project: t(
+                                terms.project ?? 'Projects',
+                            ).toLowerCase(),
+                        })
+                    "
                     class="h-10 w-full rounded-xl border border-slate-200 bg-white pr-3 pl-9 text-xs text-slate-900 focus:ring-2 focus:ring-blue-600 focus:outline-none sm:text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
                 />
             </div>
@@ -514,7 +562,7 @@ function exportCsv(): void {
                         'cursor-pointer text-slate-700 dark:text-slate-300',
                     ]"
                 >
-                    <option value="all">Semua PIC</option>
+                    <option value="all">{{ t('All PIC') }}</option>
                     <option
                         v-for="member in members"
                         :key="member.id"
@@ -533,12 +581,14 @@ function exportCsv(): void {
                         'cursor-pointer text-slate-700 dark:text-slate-300',
                     ]"
                 >
-                    <option value="deadline">Urutkan: Deadline Terdekat</option>
+                    <option value="deadline">
+                        {{ t('Sort: nearest deadline') }}
+                    </option>
                     <option value="value">
-                        Urutkan: Nilai Kontrak Tertinggi
+                        {{ t('Sort: highest contract value') }}
                     </option>
                     <option value="progress">
-                        Urutkan: Progress Tertinggi
+                        {{ t('Sort: highest progress') }}
                     </option>
                 </select>
             </div>
@@ -563,14 +613,30 @@ function exportCsv(): void {
                             >
                                 <tr>
                                     <th class="px-4 py-3">
-                                        Nama Proyek &amp; Klien
+                                        {{
+                                            t(':project name & client', {
+                                                project: t(
+                                                    terms.project ?? 'Projects',
+                                                ),
+                                            })
+                                        }}
                                     </th>
-                                    <th class="px-3 py-3">Status Kontrak</th>
-                                    <th class="px-3 py-3">Progress</th>
-                                    <th class="px-3 py-3">Nilai Kontrak</th>
-                                    <th class="px-3 py-3">Deadline</th>
-                                    <th class="px-3 py-3">PIC</th>
-                                    <th class="px-3 py-3 text-right">Aksi</th>
+                                    <th class="px-3 py-3">
+                                        {{ t('Contract status') }}
+                                    </th>
+                                    <th class="px-3 py-3">
+                                        {{ t('Progress') }}
+                                    </th>
+                                    <th class="px-3 py-3">
+                                        {{ t('Contract value') }}
+                                    </th>
+                                    <th class="px-3 py-3">
+                                        {{ t('Deadline') }}
+                                    </th>
+                                    <th class="px-3 py-3">{{ t('PIC') }}</th>
+                                    <th class="px-3 py-3 text-right">
+                                        {{ t('Actions') }}
+                                    </th>
                                 </tr>
                             </thead>
                             <tbody
@@ -581,8 +647,13 @@ function exportCsv(): void {
                                         colspan="7"
                                         class="py-8 text-center text-slate-400"
                                     >
-                                        Tidak ada proyek yang sesuai dengan
-                                        kriteria filter.
+                                        {{
+                                            t('No :project match the filter.', {
+                                                project: t(
+                                                    terms.project ?? 'Projects',
+                                                ).toLowerCase(),
+                                            })
+                                        }}
                                     </td>
                                 </tr>
 
@@ -608,7 +679,7 @@ function exportCsv(): void {
                                         >
                                             {{
                                                 project.clientName ??
-                                                'Tanpa klien'
+                                                t('No client')
                                             }}
                                         </div>
                                         <div
@@ -669,7 +740,7 @@ function exportCsv(): void {
                                     <td
                                         class="px-3 py-3.5 font-bold whitespace-nowrap text-slate-900 dark:text-slate-100"
                                     >
-                                        {{ formatRupiah(project.projectValue) }}
+                                        {{ money(project.projectValue) }}
                                     </td>
 
                                     <td class="px-3 py-3.5 whitespace-nowrap">
@@ -701,7 +772,7 @@ function exportCsv(): void {
                                                 >
                                                     {{
                                                         project.picName ??
-                                                        'Belum ada PIC'
+                                                        t('No PIC yet')
                                                     }}
                                                 </div>
                                                 <div
@@ -724,7 +795,14 @@ function exportCsv(): void {
                                             class="flex items-center justify-end gap-1"
                                         >
                                             <button
-                                                title="Edit Proyek"
+                                                :title="
+                                                    t('Edit :project', {
+                                                        project: t(
+                                                            terms.project ??
+                                                                'Projects',
+                                                        ),
+                                                    })
+                                                "
                                                 class="rounded p-1 text-slate-400 hover:bg-blue-50 hover:text-blue-600 dark:hover:bg-slate-800"
                                                 @click="openEditModal(project)"
                                             >
@@ -734,7 +812,14 @@ function exportCsv(): void {
                                                 >
                                             </button>
                                             <button
-                                                title="Hapus Proyek"
+                                                :title="
+                                                    t('Delete :project', {
+                                                        project: t(
+                                                            terms.project ??
+                                                                'Projects',
+                                                        ),
+                                                    })
+                                                "
                                                 class="rounded p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/50"
                                                 @click="removeProject(project)"
                                             >
@@ -764,7 +849,11 @@ function exportCsv(): void {
                         <span
                             class="text-[10px] font-bold tracking-wider text-blue-700 uppercase dark:text-blue-400"
                         >
-                            Detail Proyek
+                            {{
+                                t(':project detail', {
+                                    project: t(terms.project ?? 'Projects'),
+                                })
+                            }}
                         </span>
                         <h3
                             class="mt-0.5 truncate text-base font-bold text-slate-900 dark:text-slate-100"
@@ -772,7 +861,7 @@ function exportCsv(): void {
                             {{ selectedProject.name }}
                         </h3>
                         <p class="text-xs text-slate-500 dark:text-slate-400">
-                            {{ selectedProject.clientName ?? 'Tanpa klien' }}
+                            {{ selectedProject.clientName ?? t('No client') }}
                         </p>
                     </div>
                     <button
@@ -789,22 +878,22 @@ function exportCsv(): void {
                     <div
                         class="rounded-xl border border-slate-100 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-800/50"
                     >
-                        <span class="text-[11px] text-slate-400"
-                            >Nilai Kontrak</span
-                        >
+                        <span class="text-[11px] text-slate-400">{{
+                            t('Contract value')
+                        }}</span>
                         <div
                             class="mt-0.5 text-sm font-bold text-slate-900 dark:text-slate-100"
                         >
-                            {{ formatRupiah(selectedProject.projectValue) }}
+                            {{ money(selectedProject.projectValue) }}
                         </div>
                     </div>
 
                     <div
                         class="rounded-xl border border-slate-100 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-800/50"
                     >
-                        <span class="text-[11px] text-slate-400"
-                            >Deadline Rilis</span
-                        >
+                        <span class="text-[11px] text-slate-400">{{
+                            t('Release deadline')
+                        }}</span>
                         <div
                             class="mt-0.5 text-sm font-bold text-slate-900 dark:text-slate-100"
                         >
@@ -817,9 +906,9 @@ function exportCsv(): void {
                     <div
                         class="mb-1.5 flex justify-between text-xs font-semibold"
                     >
-                        <span class="text-slate-600 dark:text-slate-300"
-                            >Progress Pengerjaan</span
-                        >
+                        <span class="text-slate-600 dark:text-slate-300">{{
+                            t('Work progress')
+                        }}</span>
                         <span class="font-bold text-blue-700 dark:text-blue-400"
                             >{{ selectedProject.progress }}%</span
                         >
@@ -847,12 +936,14 @@ function exportCsv(): void {
                             <div
                                 class="text-xs font-bold text-slate-900 dark:text-slate-100"
                             >
-                                {{ selectedProject.picName ?? 'Belum ada PIC' }}
+                                {{ selectedProject.picName ?? t('No PIC yet') }}
                             </div>
                             <div
                                 class="text-[11px] text-slate-500 dark:text-slate-400"
                             >
-                                {{ selectedProject.picRole ?? 'Project Lead' }}
+                                {{
+                                    selectedProject.picRole ?? t('Project lead')
+                                }}
                             </div>
                         </div>
                     </div>
@@ -861,7 +952,7 @@ function exportCsv(): void {
                         :href="whatsappLink"
                         target="_blank"
                         rel="noreferrer"
-                        title="Hubungi PIC via WhatsApp"
+                        :title="t('Contact PIC via WhatsApp')"
                         class="rounded-lg bg-emerald-50 p-2 text-emerald-700 transition-colors hover:bg-emerald-100 dark:bg-emerald-950/60 dark:text-emerald-300"
                     >
                         <span class="material-symbols-outlined text-[18px]"
@@ -871,15 +962,16 @@ function exportCsv(): void {
                 </div>
 
                 <div class="space-y-2 text-xs">
-                    <span class="font-bold text-slate-800 dark:text-slate-200"
-                        >Deskripsi &amp; Ruang Lingkup:</span
+                    <span
+                        class="font-bold text-slate-800 dark:text-slate-200"
+                        >{{ t('Description & scope:') }}</span
                     >
                     <p
                         class="rounded-lg border border-slate-100 bg-slate-50 p-2.5 leading-relaxed text-slate-600 dark:border-slate-800 dark:bg-slate-800/50 dark:text-slate-300"
                     >
                         {{
                             selectedProject.description ||
-                            'Tidak ada deskripsi tambahan.'
+                            t('No additional description.')
                         }}
                     </p>
                     <div class="mt-2 flex flex-wrap gap-1">
@@ -901,13 +993,13 @@ function exportCsv(): void {
                         <span
                             class="text-xs font-bold text-slate-800 dark:text-slate-200"
                         >
-                            Sprint &amp; Deliverable Tasks
+                            {{ t('Sprint & deliverables') }}
                         </span>
                         <span
                             class="text-[11px] text-slate-500 dark:text-slate-400"
                         >
                             {{ doneTaskCount }}/{{ projectTasks.length }}
-                            Selesai
+                            {{ t('Done') }}
                         </span>
                     </div>
 
@@ -918,7 +1010,13 @@ function exportCsv(): void {
                             v-if="projectTasks.length === 0"
                             class="py-3 text-center text-xs text-slate-400"
                         >
-                            Belum ada tugas di proyek ini.
+                            {{
+                                t('No tasks in this :project yet.', {
+                                    project: t(
+                                        terms.project ?? 'Projects',
+                                    ).toLowerCase(),
+                                })
+                            }}
                         </div>
 
                         <div
@@ -973,16 +1071,16 @@ function exportCsv(): void {
                     <form class="flex gap-2 pt-1" @submit.prevent="addTask">
                         <input
                             v-model="newTaskTitle"
-                            placeholder="+ Tambah tugas sprint..."
+                            :placeholder="t('Add a task...')"
                             class="flex-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs focus:ring-2 focus:ring-blue-600 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                         />
                         <select
                             v-model="newTaskPriority"
                             class="rounded-lg border border-slate-200 px-1.5 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                         >
-                            <option value="low">Low</option>
-                            <option value="medium">Medium</option>
-                            <option value="high">High</option>
+                            <option value="low">{{ t('Low') }}</option>
+                            <option value="medium">{{ t('Medium') }}</option>
+                            <option value="high">{{ t('High') }}</option>
                         </select>
                         <button
                             type="submit"
@@ -991,7 +1089,7 @@ function exportCsv(): void {
                             "
                             class="rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
                         >
-                            Tambah
+                            {{ t('Add') }}
                         </button>
                     </form>
                 </div>
@@ -1003,13 +1101,17 @@ function exportCsv(): void {
                         class="flex-1 rounded-xl bg-slate-100 py-2 text-xs font-bold text-slate-800 transition-colors hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
                         @click="openEditModal(selectedProject)"
                     >
-                        Edit Proyek
+                        {{
+                            t('Edit :project', {
+                                project: t(terms.project ?? 'Projects'),
+                            })
+                        }}
                     </button>
                     <button
                         class="rounded-xl bg-rose-50 px-3 py-2 text-xs font-bold text-rose-600 transition-colors hover:bg-rose-100 dark:bg-rose-950/50 dark:text-rose-300"
                         @click="removeProject(selectedProject)"
                     >
-                        Hapus
+                        {{ t('Delete') }}
                     </button>
                 </div>
             </div>
@@ -1019,9 +1121,20 @@ function exportCsv(): void {
         <Modal
             :is-open="isModalOpen"
             :title="
-                editingProject ? 'Edit Proyek Software' : 'Buat Proyek Baru'
+                editingProject
+                    ? t('Edit :project', {
+                          project: t(terms.project ?? 'Projects'),
+                      })
+                    : t('New :project', {
+                          project: t(terms.project ?? 'Projects'),
+                      })
             "
-            subtitle="Isi parameter proyek, alokasi PIC engineer, dan deliverable kontrak."
+            :subtitle="
+                t(
+                    'Fill in the :project details, assign a PIC and list the deliverables.',
+                    { project: t(terms.project ?? 'Projects').toLowerCase() },
+                )
+            "
             @close="isModalOpen = false"
         >
             <form
@@ -1030,11 +1143,15 @@ function exportCsv(): void {
             >
                 <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <div>
-                        <label :class="labelClass">Nama Proyek *</label>
+                        <label :class="labelClass">{{
+                            t(':project name *', {
+                                project: t(terms.project ?? 'Projects'),
+                            })
+                        }}</label>
                         <input
                             v-model="form.name"
                             required
-                            placeholder="Contoh: Sistem ERP Pergudangan"
+                            :placeholder="t('e.g. Daily catering package')"
                             :class="inputClass"
                         />
                         <p
@@ -1046,13 +1163,13 @@ function exportCsv(): void {
                     </div>
 
                     <div>
-                        <label :class="labelClass"
-                            >Nama Klien / Perusahaan *</label
-                        >
+                        <label :class="labelClass">{{
+                            t('Client / company name *')
+                        }}</label>
                         <input
                             v-model="form.client_name"
                             required
-                            placeholder="Contoh: PT Logistik Nusantara"
+                            :placeholder="t('e.g. Sejahtera Cooperative')"
                             :class="inputClass"
                         />
                         <p
@@ -1066,7 +1183,9 @@ function exportCsv(): void {
 
                 <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
                     <div>
-                        <label :class="labelClass">Nilai Kontrak (Rp)</label>
+                        <label :class="labelClass">{{
+                            t('Contract value (Rp)')
+                        }}</label>
                         <input
                             v-model.number="form.project_value"
                             type="number"
@@ -1082,18 +1201,30 @@ function exportCsv(): void {
                     </div>
 
                     <div>
-                        <label :class="labelClass">Status Proyek</label>
+                        <label :class="labelClass">{{
+                            t(':project status', {
+                                project: t(terms.project ?? 'Projects'),
+                            })
+                        }}</label>
                         <select
                             v-model="form.status"
                             :class="[inputClass, 'cursor-pointer']"
                         >
-                            <option value="lead">Lead</option>
-                            <option value="negotiation">Negosiasi</option>
-                            <option value="deal">Deal</option>
-                            <option value="development">Pengembangan</option>
-                            <option value="review">Review / UAT</option>
-                            <option value="completed">Selesai</option>
-                            <option value="cancelled">Dibatalkan</option>
+                            <option value="lead">{{ t('Lead') }}</option>
+                            <option value="negotiation">
+                                {{ t('Negotiation') }}
+                            </option>
+                            <option value="deal">{{ t('Deal') }}</option>
+                            <option value="development">
+                                {{ t('In development') }}
+                            </option>
+                            <option value="review">{{ t('Review') }}</option>
+                            <option value="completed">
+                                {{ t('Completed') }}
+                            </option>
+                            <option value="cancelled">
+                                {{ t('Cancelled') }}
+                            </option>
                         </select>
                     </div>
 
@@ -1119,7 +1250,7 @@ function exportCsv(): void {
 
                 <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
                     <div>
-                        <label :class="labelClass">Tanggal Mulai</label>
+                        <label :class="labelClass">{{ t('Start date') }}</label>
                         <input
                             v-model="form.start_date"
                             type="date"
@@ -1128,7 +1259,9 @@ function exportCsv(): void {
                     </div>
 
                     <div>
-                        <label :class="labelClass">Deadline Selesai</label>
+                        <label :class="labelClass">{{
+                            t('End deadline')
+                        }}</label>
                         <input
                             v-model="form.deadline"
                             type="date"
@@ -1143,12 +1276,16 @@ function exportCsv(): void {
                     </div>
 
                     <div>
-                        <label :class="labelClass">PIC Proyek</label>
+                        <label :class="labelClass">{{
+                            t('Assigned PIC')
+                        }}</label>
                         <select
                             v-model="form.pic_id"
                             :class="[inputClass, 'cursor-pointer']"
                         >
-                            <option :value="null">Belum ditentukan</option>
+                            <option :value="null">
+                                {{ t('Not assigned yet') }}
+                            </option>
                             <option
                                 v-for="member in members"
                                 :key="member.id"
@@ -1172,12 +1309,12 @@ function exportCsv(): void {
                 </div>
 
                 <div>
-                    <label :class="labelClass"
-                        >Teknologi yang Digunakan (Pisahkan koma)</label
-                    >
+                    <label :class="labelClass">{{
+                        t('Tags (comma separated)')
+                    }}</label>
                     <input
                         v-model="form.technologies"
-                        placeholder="React, Node.js, PostgreSQL, Docker"
+                        :placeholder="t('e.g. design, print, delivery')"
                         :class="inputClass"
                     />
                     <p
@@ -1189,11 +1326,19 @@ function exportCsv(): void {
                 </div>
 
                 <div>
-                    <label :class="labelClass">Deskripsi Proyek</label>
+                    <label :class="labelClass">{{
+                        t(':project description', {
+                            project: t(terms.project ?? 'Projects'),
+                        })
+                    }}</label>
                     <textarea
                         v-model="form.description"
                         rows="3"
-                        placeholder="Jelaskan kebutuhan fungsional dan arsitektur sistem..."
+                        :placeholder="
+                            t(
+                                'Explain the scope and what needs to be delivered...',
+                            )
+                        "
                         :class="textareaClass"
                     />
                 </div>
@@ -1206,14 +1351,20 @@ function exportCsv(): void {
                         class="rounded-xl px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
                         @click="isModalOpen = false"
                     >
-                        Batal
+                        {{ t('Cancel') }}
                     </button>
                     <button
                         type="submit"
                         :disabled="form.processing"
                         class="rounded-xl bg-[#1e40af] px-5 py-2 text-xs font-bold text-white shadow-sm transition-all hover:bg-blue-700 disabled:opacity-50"
                     >
-                        {{ form.processing ? 'Menyimpan...' : 'Simpan Proyek' }}
+                        {{
+                            form.processing
+                                ? t('Saving...')
+                                : t('Save :project', {
+                                      project: terms.project ?? 'Projects',
+                                  })
+                        }}
                     </button>
                 </div>
             </form>

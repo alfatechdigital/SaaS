@@ -14,6 +14,7 @@ import type {
     MemberOption,
 } from '@/types';
 import { contentStatusClass } from '@/utils/formatters';
+import { useTranslations } from '@/composables/useTranslations';
 
 /**
  * Editorial content calendar: Kanban workflow + list view.
@@ -23,7 +24,7 @@ import { contentStatusClass } from '@/utils/formatters';
  *   ("Instagram (@alfatech.digital)"), which would be wrong for other teams.
  * - `media_url` and `notes` inputs were added. Both are columns the API accepts
  *   but the template's modal never rendered, so they were unreachable.
- * - `assignee_id` can be cleared ("Belum ditentukan"); the template always
+ * - `assignee_id` can be cleared ("Not assigned yet"); the template always
  *   forced a member.
  * - Badge text comes from the Resource (`statusLabel`), colours from
  *   `contentStatusClass()`.
@@ -34,6 +35,8 @@ const props = defineProps<{
 }>();
 
 const page = usePage();
+const { t } = useTranslations();
+const terms = computed(() => page.props.terms);
 const teamSlug = computed(() => page.props.currentTeam?.slug ?? '');
 
 const viewMode = ref<'kanban' | 'list'>('kanban');
@@ -50,31 +53,27 @@ const platforms: ContentPlatform[] = [
     'facebook',
 ];
 
-const statusOptions: { value: ContentStatus; label: string }[] = [
-    { value: 'idea', label: 'Ide Konten' },
-    { value: 'draft', label: 'Draf & Script' },
-    { value: 'review', label: 'Review Desain/Video' },
-    { value: 'approved', label: 'Disetujui' },
-    { value: 'scheduled', label: 'Terjadwal' },
-    { value: 'published', label: 'Tayang (Published)' },
-];
+const statusOptions = computed<{ value: ContentStatus; label: string }[]>(
+    () => [
+        { value: 'idea', label: t('Idea') },
+        { value: 'draft', label: t('Draft') },
+        { value: 'review', label: t('Review') },
+        { value: 'approved', label: t('Approved') },
+        { value: 'scheduled', label: t('Scheduled') },
+        { value: 'published', label: t('Published') },
+    ],
+);
 
-const kanbanColumns: { id: ContentStatus; title: string; accent: string }[] = [
-    { id: 'idea', title: 'Ide Konten', accent: 'border-t-slate-400' },
-    { id: 'draft', title: 'Draf & Script', accent: 'border-t-zinc-500' },
-    {
-        id: 'review',
-        title: 'Review Desain/Video',
-        accent: 'border-t-amber-500',
-    },
-    { id: 'approved', title: 'Disetujui', accent: 'border-t-indigo-500' },
-    { id: 'scheduled', title: 'Terjadwal', accent: 'border-t-blue-500' },
-    {
-        id: 'published',
-        title: 'Tayang (Published)',
-        accent: 'border-t-emerald-500',
-    },
-];
+const kanbanColumns = computed<
+    { id: ContentStatus; title: string; accent: string }[]
+>(() => [
+    { id: 'idea', title: t('Idea'), accent: 'border-t-slate-400' },
+    { id: 'draft', title: t('Draft'), accent: 'border-t-zinc-500' },
+    { id: 'review', title: t('Review'), accent: 'border-t-amber-500' },
+    { id: 'approved', title: t('Approved'), accent: 'border-t-indigo-500' },
+    { id: 'scheduled', title: t('Scheduled'), accent: 'border-t-blue-500' },
+    { id: 'published', title: t('Published'), accent: 'border-t-emerald-500' },
+]);
 
 const filteredContents = computed(() => {
     const query = searchQuery.value.trim().toLowerCase();
@@ -106,12 +105,12 @@ function columnContents(status: ContentStatus): ContentItem[] {
 
 function memberName(id: number | null): string {
     if (id === null) {
-        return 'Belum ditentukan';
+        return t('Not assigned yet');
     }
 
     return (
         props.members.find((member) => member.id === id)?.name ??
-        'Tim Media Sosial'
+        t('Social media team')
     );
 }
 
@@ -126,9 +125,9 @@ const form = useForm({
     title: '',
     caption: '',
     platform: 'instagram' as ContentPlatform,
-    content_type: 'Carousel Infografis',
+    content_type: '',
     status: 'draft' as ContentStatus,
-    scheduled_at: 'Besok, 10:00 WIB',
+    scheduled_at: '',
     assignee_id: null as number | null,
     media_url: '',
     notes: '',
@@ -144,9 +143,9 @@ function openCreateModal(): void {
     form.title = '';
     form.caption = '';
     form.platform = 'instagram';
-    form.content_type = 'Reels / Video Singkat';
+    form.content_type = '';
     form.status = 'idea';
-    form.scheduled_at = 'Besok, 10:00 WIB';
+    form.scheduled_at = '';
     form.assignee_id = defaultAssigneeId();
     form.media_url = '';
     form.notes = '';
@@ -220,7 +219,16 @@ function changeStatus(content: ContentItem, status: ContentStatus): void {
 }
 
 function removeContent(content: ContentItem): void {
-    if (!window.confirm(`Hapus jadwal konten "${content.title}"?`)) {
+    if (
+        !window.confirm(
+            t('Delete this :content ":name"?', {
+                content: t(
+                    terms.value.content ?? 'Social content',
+                ).toLowerCase(),
+                name: content.title,
+            }),
+        )
+    ) {
         return;
     }
 
@@ -237,7 +245,13 @@ function removeContent(content: ContentItem): void {
 </script>
 
 <template>
-    <Head title="Kalender Konten" />
+    <Head
+        :title="
+            t(':content calendar', {
+                content: t(terms.content ?? 'Social content'),
+            })
+        "
+    />
 
     <div class="space-y-6 pb-12">
         <!-- Header -->
@@ -248,13 +262,20 @@ function removeContent(content: ContentItem): void {
                 <h1
                     class="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl dark:text-slate-100"
                 >
-                    Kalender Konten &amp; Media Sosial
+                    {{
+                        t(':content calendar', {
+                            content: t(terms.content ?? 'Social content'),
+                        })
+                    }}
                 </h1>
                 <p
                     class="mt-1 text-xs text-slate-500 sm:text-sm dark:text-slate-400"
                 >
-                    Alur kerja editorial internal untuk Instagram, LinkedIn,
-                    TikTok, dan Facebook.
+                    {{
+                        t(
+                            'Internal editorial workflow for Instagram, LinkedIn, TikTok and Facebook.',
+                        )
+                    }}
                 </p>
             </div>
             <button
@@ -262,7 +283,11 @@ function removeContent(content: ContentItem): void {
                 @click="openCreateModal"
             >
                 <span class="material-symbols-outlined text-[18px]">add</span>
-                <span>Buat Rencana Konten</span>
+                <span>{{
+                    t('New :content', {
+                        content: t(terms.content ?? 'Social content'),
+                    })
+                }}</span>
             </button>
         </div>
 
@@ -282,7 +307,7 @@ function removeContent(content: ContentItem): void {
                     ]"
                     @click="platformFilter = 'all'"
                 >
-                    Semua Platform
+                    {{ t('All platforms') }}
                 </button>
                 <button
                     v-for="platform in platforms"
@@ -307,7 +332,13 @@ function removeContent(content: ContentItem): void {
                     >
                     <input
                         v-model="searchQuery"
-                        placeholder="Cari rencana konten..."
+                        :placeholder="
+                            t('Search :content...', {
+                                content: t(
+                                    terms.content ?? 'Social content',
+                                ).toLowerCase(),
+                            })
+                        "
                         class="h-9 w-full rounded-xl border border-slate-200 bg-white pr-3 pl-9 text-xs text-slate-900 focus:ring-2 focus:ring-blue-600 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
                     />
                 </div>
@@ -322,7 +353,7 @@ function removeContent(content: ContentItem): void {
                                 ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-900 dark:text-slate-100'
                                 : 'text-slate-500 dark:text-slate-400',
                         ]"
-                        title="Kanban View"
+                        :title="t('Board view')"
                         @click="viewMode = 'kanban'"
                     >
                         <span class="material-symbols-outlined text-[18px]"
@@ -336,7 +367,7 @@ function removeContent(content: ContentItem): void {
                                 ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-900 dark:text-slate-100'
                                 : 'text-slate-500 dark:text-slate-400',
                         ]"
-                        title="List View"
+                        :title="t('List view')"
                         @click="viewMode = 'list'"
                     >
                         <span class="material-symbols-outlined text-[18px]"
@@ -378,7 +409,7 @@ function removeContent(content: ContentItem): void {
                         v-if="columnContents(column.id).length === 0"
                         class="flex h-20 items-center justify-center rounded-xl border border-dashed border-slate-200 text-[10px] text-slate-400 dark:border-slate-700"
                     >
-                        Kosong
+                        {{ t('Empty') }}
                     </div>
 
                     <div
@@ -416,7 +447,7 @@ function removeContent(content: ContentItem): void {
                                 >schedule</span
                             >
                             <span class="truncate">{{
-                                content.scheduledAt ?? 'Belum dijadwalkan'
+                                content.scheduledAt ?? t('Not scheduled yet')
                             }}</span>
                         </div>
 
@@ -469,7 +500,7 @@ function removeContent(content: ContentItem): void {
                                 :key="option.value"
                                 :value="option.value"
                             >
-                                Pindah: {{ option.label }}
+                                {{ t('Move: :stage', { stage: option.label }) }}
                             </option>
                         </select>
                     </div>
@@ -489,13 +520,15 @@ function removeContent(content: ContentItem): void {
                     >
                         <tr>
                             <th class="px-4 py-3">
-                                Judul Konten &amp; Kategori
+                                {{ t('Title & format') }}
                             </th>
-                            <th class="px-3 py-3">Platform</th>
-                            <th class="px-3 py-3">Jadwal Tayang</th>
-                            <th class="px-3 py-3">Status</th>
-                            <th class="px-3 py-3">Penanggung Jawab</th>
-                            <th class="px-3 py-3 text-right">Aksi</th>
+                            <th class="px-3 py-3">{{ t('Platform') }}</th>
+                            <th class="px-3 py-3">{{ t('Schedule') }}</th>
+                            <th class="px-3 py-3">{{ t('Status') }}</th>
+                            <th class="px-3 py-3">{{ t('Owner') }}</th>
+                            <th class="px-3 py-3 text-right">
+                                {{ t('Actions') }}
+                            </th>
                         </tr>
                     </thead>
                     <tbody
@@ -506,7 +539,13 @@ function removeContent(content: ContentItem): void {
                                 colspan="6"
                                 class="py-8 text-center text-slate-400"
                             >
-                                Belum ada rencana konten yang cocok.
+                                {{
+                                    t('No :content match.', {
+                                        content: t(
+                                            terms.content ?? 'Social content',
+                                        ).toLowerCase(),
+                                    })
+                                }}
                             </td>
                         </tr>
 
@@ -593,10 +632,14 @@ function removeContent(content: ContentItem): void {
             :is-open="isModalOpen"
             :title="
                 editingContent
-                    ? 'Edit Jadwal Konten'
-                    : 'Buat Jadwal Konten Baru'
+                    ? t('Edit :content', {
+                          content: t(terms.content ?? 'Social content'),
+                      })
+                    : t('New :content', {
+                          content: t(terms.content ?? 'Social content'),
+                      })
             "
-            subtitle="Rencanakan materi publikasi digital marketing."
+            :subtitle="t('Plan your publishing material.')"
             @close="isModalOpen = false"
         >
             <form
@@ -604,11 +647,13 @@ function removeContent(content: ContentItem): void {
                 @submit.prevent="saveContent"
             >
                 <div>
-                    <label :class="labelClass">Judul / Topik Konten *</label>
+                    <label :class="labelClass">{{
+                        t('Title / topic *')
+                    }}</label>
                     <input
                         v-model="form.title"
                         required
-                        placeholder="Contoh: Tips Migrasi Cloud untuk UKM Indonesia"
+                        :placeholder="t('e.g. Weekly promo menu')"
                         :class="inputClass"
                     />
                     <p
@@ -621,7 +666,7 @@ function removeContent(content: ContentItem): void {
 
                 <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <div>
-                        <label :class="labelClass">Platform Media Sosial</label>
+                        <label :class="labelClass">{{ t('Platform') }}</label>
                         <select
                             v-model="form.platform"
                             :class="[inputClass, 'cursor-pointer capitalize']"
@@ -643,10 +688,12 @@ function removeContent(content: ContentItem): void {
                     </div>
 
                     <div>
-                        <label :class="labelClass">Format Konten</label>
+                        <label :class="labelClass">{{ t('Format') }}</label>
                         <input
                             v-model="form.content_type"
-                            placeholder="Carousel / Reels Video / PDF Slide"
+                            :placeholder="
+                                t('e.g. Carousel, short video, flyer')
+                            "
                             :class="inputClass"
                         />
                     </div>
@@ -654,7 +701,9 @@ function removeContent(content: ContentItem): void {
 
                 <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
                     <div>
-                        <label :class="labelClass">Status Editorial</label>
+                        <label :class="labelClass">{{
+                            t('Editorial status')
+                        }}</label>
                         <select
                             v-model="form.status"
                             :class="[inputClass, 'cursor-pointer']"
@@ -670,21 +719,23 @@ function removeContent(content: ContentItem): void {
                     </div>
 
                     <div>
-                        <label :class="labelClass">Jadwal Tayang</label>
+                        <label :class="labelClass">{{ t('Schedule') }}</label>
                         <input
                             v-model="form.scheduled_at"
-                            placeholder="Contoh: Besok, 10:00 WIB"
+                            :placeholder="t('e.g. Tomorrow, 10:00')"
                             :class="inputClass"
                         />
                     </div>
 
                     <div>
-                        <label :class="labelClass">PIC Pembuat Konten</label>
+                        <label :class="labelClass">{{ t('Owner') }}</label>
                         <select
                             v-model="form.assignee_id"
                             :class="[inputClass, 'cursor-pointer']"
                         >
-                            <option :value="null">Belum ditentukan</option>
+                            <option :value="null">
+                                {{ t('Not assigned yet') }}
+                            </option>
                             <option
                                 v-for="member in members"
                                 :key="member.id"
@@ -703,19 +754,25 @@ function removeContent(content: ContentItem): void {
                 </div>
 
                 <div>
-                    <label :class="labelClass">Draft Caption / Naskah</label>
+                    <label :class="labelClass">{{
+                        t('Caption draft / script')
+                    }}</label>
                     <textarea
                         v-model="form.caption"
                         rows="4"
-                        placeholder="Tuliskan naskah caption, call-to-action (CTA), dan hashtag..."
+                        :placeholder="
+                            t(
+                                'Write the caption, call to action and hashtags...',
+                            )
+                        "
                         :class="textareaClass"
                     />
                 </div>
 
                 <div>
-                    <label :class="labelClass"
-                        >URL Media (draft aset / Drive)</label
-                    >
+                    <label :class="labelClass">{{
+                        t('Media URL (asset draft / Drive)')
+                    }}</label>
                     <input
                         v-model="form.media_url"
                         placeholder="https://..."
@@ -730,11 +787,15 @@ function removeContent(content: ContentItem): void {
                 </div>
 
                 <div>
-                    <label :class="labelClass">Catatan Internal</label>
+                    <label :class="labelClass">{{ t('Internal notes') }}</label>
                     <textarea
                         v-model="form.notes"
                         rows="2"
-                        placeholder="Catatan revisi, brief desain, atau PIC approval..."
+                        :placeholder="
+                            t(
+                                'Revision notes, design brief or approval owner...',
+                            )
+                        "
                         :class="textareaClass"
                     />
                 </div>
@@ -747,7 +808,7 @@ function removeContent(content: ContentItem): void {
                         class="rounded-xl px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
                         @click="isModalOpen = false"
                     >
-                        Batal
+                        {{ t('Cancel') }}
                     </button>
                     <button
                         type="submit"
@@ -756,8 +817,12 @@ function removeContent(content: ContentItem): void {
                     >
                         {{
                             form.processing
-                                ? 'Menyimpan...'
-                                : 'Simpan Jadwal Konten'
+                                ? t('Saving...')
+                                : t('Save :content', {
+                                      content: t(
+                                          terms.content ?? 'Social content',
+                                      ),
+                                  })
                         }}
                     </button>
                 </div>

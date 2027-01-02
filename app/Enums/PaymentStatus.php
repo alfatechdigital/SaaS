@@ -21,11 +21,11 @@ enum PaymentStatus: string
     public function label(): string
     {
         return match ($this) {
-            self::Pending => 'Menunggu pembayaran',
-            self::Paid => 'Dibayar',
-            self::Failed => 'Gagal',
-            self::Expired => 'Kedaluwarsa',
-            self::Refunded => 'Dikembalikan',
+            self::Pending => __('Awaiting payment'),
+            self::Paid => __('Paid out'),
+            self::Failed => __('Failed'),
+            self::Expired => __('Expired'),
+            self::Refunded => __('Refunded'),
         };
     }
 

@@ -79,7 +79,7 @@ class BasicPlanJourneyTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page
                 ->component('admin/dashboard/Index')
                 ->where('onboarding.profileReady', true)
-                ->where('onboarding.templateLabel', 'Netral'),
+                ->where('onboarding.templateLabel', 'Neutral'),
             );
 
         $this->get(route('public.company-profile', ['team' => $team->slug]))

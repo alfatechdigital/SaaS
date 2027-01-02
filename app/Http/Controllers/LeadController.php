@@ -12,6 +12,7 @@ use App\Http\Resources\LeadResource;
 use App\Models\Lead;
 use App\Models\Project;
 use App\Support\CurrentTeam;
+use App\Support\IndustryPreset;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -56,7 +57,7 @@ class LeadController extends Controller
 
         Inertia::flash('toast', [
             'type' => 'success',
-            'message' => __('Lead ditambahkan.'),
+            'message' => __('Lead added.'),
         ]);
 
         return back();
@@ -76,7 +77,7 @@ class LeadController extends Controller
 
         Inertia::flash('toast', [
             'type' => 'success',
-            'message' => __('Lead diperbarui.'),
+            'message' => __('Lead updated.'),
         ]);
 
         return back();
@@ -98,7 +99,7 @@ class LeadController extends Controller
 
         Inertia::flash('toast', [
             'type' => 'success',
-            'message' => __('Lead dihapus.'),
+            'message' => __('Lead deleted.'),
         ]);
 
         return back();
@@ -124,7 +125,7 @@ class LeadController extends Controller
         $lead = Lead::query()
             ->findOrFail((int) $request->route('lead'));
 
-        abort_unless($lead->status === LeadStatus::Won, 422, __('Hanya lead dengan status Menang yang dapat dikonversi.'));
+        abort_unless($lead->status === LeadStatus::Won, 422, __('Only leads with status Won can be converted.'));
 
         $alreadyConverted = Project::query()
             ->where('lead_id', $lead->id)
@@ -133,7 +134,7 @@ class LeadController extends Controller
         if ($alreadyConverted) {
             Inertia::flash('toast', [
                 'type' => 'warning',
-                'message' => __('Lead ini sudah pernah dikonversi menjadi proyek.'),
+                'message' => __('This lead has already been converted.'),
             ]);
 
             return back();
@@ -144,12 +145,15 @@ class LeadController extends Controller
         Project::create([
             'team_id' => $team->id,
             'lead_id' => $lead->id,
-            'name' => $lead->potential_project ?: __('Proyek :company', ['company' => $lead->company_name]),
+            'name' => $lead->potential_project ?: __(':project :company', [
+                'project' => IndustryPreset::label($team, 'project', 'Projects'),
+                'company' => $lead->company_name,
+            ]),
             'client_name' => $lead->company_name,
-            'description' => __('Proyek hasil konversi dari pipeline leads CRM (:contact - :phone). Catatan: :notes', [
+            'description' => __('Converted from the sales pipeline (:contact - :phone). Notes: :notes', [
                 'contact' => $lead->contact_name ?? '-',
                 'phone' => $lead->phone ?? '-',
-                'notes' => $lead->notes ?: __('Tidak ada catatan'),
+                'notes' => $lead->notes ?: __('No notes'),
             ]),
             'status' => ProjectStatus::Deal,
             'progress' => 5,
@@ -157,15 +161,15 @@ class LeadController extends Controller
             'deadline' => $deadline->toDateString(),
             'project_value' => $lead->estimated_value,
             'pic_id' => $request->user()?->id,
-            'technologies' => ['React', 'Node.js', 'PostgreSQL'],
-            'notes' => __('Konversi dari Leads CRM pada :date', [
+            'technologies' => [],
+            'notes' => __('Converted from the pipeline on :date', [
                 'date' => now()->translatedFormat('d F Y'),
             ]),
         ]);
 
         Inertia::flash('toast', [
             'type' => 'success',
-            'message' => __('Deal dimenangkan! Proyek baru telah dibuat.'),
+            'message' => __('Deal won! A new project has been created.'),
         ]);
 
         return to_route('projects.index', ['current_team' => $team->slug]);

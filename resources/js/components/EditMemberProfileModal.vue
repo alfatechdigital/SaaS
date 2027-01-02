@@ -28,11 +28,15 @@ import type { Team, TeamMember } from '@/types';
  * submit, matching the Projects page's `technologies` field. The member's current
  * role is sent unchanged so this dialog never alters permissions.
  */
+import { useTranslations } from '@/composables/useTranslations';
+
 type Props = {
     team: Team;
     member: TeamMember | null;
     open: boolean;
 };
+
+const { t } = useTranslations();
 
 const props = defineProps<Props>();
 const emit = defineEmits<{
@@ -95,29 +99,31 @@ const submit = () => {
     <Dialog :open="props.open" @update:open="emit('update:open', $event)">
         <DialogContent>
             <DialogHeader>
-                <DialogTitle>Edit member profile</DialogTitle>
+                <DialogTitle>{{ t('Edit member profile') }}</DialogTitle>
                 <DialogDescription>
-                    Update the job title, contact details and skills for
-                    <strong>{{ props.member?.name }}</strong
-                    >. Profile details are shared across the teams this person
-                    belongs to.
+                    {{
+                        t(
+                            'Update the job title, contact details and skills for :name. Profile details are shared across the teams this person belongs to.',
+                            { name: props.member?.name ?? '' },
+                        )
+                    }}
                 </DialogDescription>
             </DialogHeader>
 
             <form class="space-y-4" @submit.prevent="submit">
                 <div class="grid gap-2">
-                    <Label for="member-job-title">Job title</Label>
+                    <Label for="member-job-title">{{ t('Job title') }}</Label>
                     <Input
                         id="member-job-title"
                         v-model="jobTitle"
                         data-test="member-job-title"
-                        placeholder="Technical Lead"
+                        :placeholder="t('e.g. Operations manager')"
                     />
                     <InputError :message="errors.job_title" />
                 </div>
 
                 <div class="grid gap-2">
-                    <Label for="member-phone">Phone</Label>
+                    <Label for="member-phone">{{ t('Phone') }}</Label>
                     <Input
                         id="member-phone"
                         v-model="phone"
@@ -129,16 +135,16 @@ const submit = () => {
 
                 <div class="grid gap-2">
                     <Label for="member-skills">
-                        Skills
+                        {{ t('Skills') }}
                         <span class="text-muted-foreground font-normal">
-                            (comma separated)
+                            {{ t('(comma separated)') }}
                         </span>
                     </Label>
                     <Input
                         id="member-skills"
                         v-model="skills"
                         data-test="member-skills"
-                        placeholder="React, TypeScript, Tailwind CSS"
+                        :placeholder="t('e.g. design, print, delivery')"
                     />
                     <InputError :message="errors.skills" />
                 </div>
@@ -152,13 +158,13 @@ const submit = () => {
                         type="checkbox"
                         class="border-input text-primary focus-visible:ring-ring h-4 w-4 cursor-pointer rounded border focus-visible:ring-2 focus-visible:outline-none"
                     />
-                    <span>Active member</span>
+                    <span>{{ t('Active member') }}</span>
                 </label>
 
                 <DialogFooter class="gap-2">
                     <DialogClose as-child>
                         <Button type="button" variant="secondary">
-                            Cancel
+                            {{ t('Cancel') }}
                         </Button>
                     </DialogClose>
 
@@ -167,7 +173,7 @@ const submit = () => {
                         data-test="member-profile-save"
                         :disabled="processing || !canSubmit"
                     >
-                        Save profile
+                        {{ t('Save profile') }}
                     </Button>
                 </DialogFooter>
             </form>

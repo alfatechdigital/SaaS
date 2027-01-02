@@ -22,14 +22,14 @@ enum LeadStatus: string
     public function label(): string
     {
         return match ($this) {
-            self::New => 'Baru',
-            self::Contacted => 'Dihubungi',
-            self::FollowUp => 'Follow Up',
-            self::Meeting => 'Meeting',
-            self::Proposal => 'Proposal',
-            self::Negotiation => 'Negosiasi',
-            self::Won => 'Menang',
-            self::Lost => 'Gagal',
+            self::New => __('New'),
+            self::Contacted => __('Contacted'),
+            self::FollowUp => __('Follow-up'),
+            self::Meeting => __('Meeting'),
+            self::Proposal => __('Proposal'),
+            self::Negotiation => __('Negotiation'),
+            self::Won => __('Won'),
+            self::Lost => __('Lost'),
         };
     }
 

@@ -62,7 +62,7 @@ class ProjectController extends Controller
 
         Inertia::flash('toast', [
             'type' => 'success',
-            'message' => __('Proyek ditambahkan.'),
+            'message' => __('Project added.'),
         ]);
 
         return back();
@@ -82,7 +82,7 @@ class ProjectController extends Controller
 
         Inertia::flash('toast', [
             'type' => 'success',
-            'message' => __('Proyek diperbarui.'),
+            'message' => __('Project updated.'),
         ]);
 
         return back();
@@ -104,7 +104,7 @@ class ProjectController extends Controller
 
         Inertia::flash('toast', [
             'type' => 'success',
-            'message' => __('Proyek dihapus.'),
+            'message' => __('Project deleted.'),
         ]);
 
         return back();

@@ -17,9 +17,9 @@ enum TaskPriority: string
     public function label(): string
     {
         return match ($this) {
-            self::Low => 'Rendah',
-            self::Medium => 'Sedang',
-            self::High => 'Tinggi',
+            self::Low => __('Low'),
+            self::Medium => __('Medium'),
+            self::High => __('High'),
         };
     }
 

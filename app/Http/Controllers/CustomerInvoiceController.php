@@ -73,7 +73,7 @@ class CustomerInvoiceController extends Controller
 
         Inertia::flash('toast', [
             'type' => 'success',
-            'message' => __('Invoice :number dibuat sebagai draft.', ['number' => $invoice->number]),
+            'message' => __('Invoice :number was created as a draft.', ['number' => $invoice->number]),
         ]);
 
         return back();
@@ -89,7 +89,7 @@ class CustomerInvoiceController extends Controller
         $invoice = CustomerInvoice::query()
             ->findOrFail((int) $request->route('customerInvoice'));
 
-        abort_unless($invoice->isDraft(), 422, __('Hanya invoice berstatus draft yang dapat diubah.'));
+        abort_unless($invoice->isDraft(), 422, __('Only draft invoices can be edited.'));
 
         $data = $request->validated();
 
@@ -101,7 +101,7 @@ class CustomerInvoiceController extends Controller
 
         Inertia::flash('toast', [
             'type' => 'success',
-            'message' => __('Invoice diperbarui.'),
+            'message' => __('Invoice updated.'),
         ]);
 
         return back();
@@ -120,13 +120,13 @@ class CustomerInvoiceController extends Controller
         $invoice = CustomerInvoice::query()
             ->findOrFail((int) $request->route('customerInvoice'));
 
-        abort_unless($invoice->isDraft(), 422, __('Hanya invoice berstatus draft yang dapat dihapus.'));
+        abort_unless($invoice->isDraft(), 422, __('Only draft invoices can be deleted.'));
 
         $invoice->delete();
 
         Inertia::flash('toast', [
             'type' => 'success',
-            'message' => __('Invoice dihapus.'),
+            'message' => __('Invoice deleted.'),
         ]);
 
         return back();
@@ -154,7 +154,7 @@ class CustomerInvoiceController extends Controller
         } catch (CustomerInvoiceNotPayable) {
             Inertia::flash('toast', [
                 'type' => 'error',
-                'message' => __('Hanya invoice yang sudah diterbitkan dan belum dibayar yang dapat dibuatkan link pembayaran.'),
+                'message' => __('Only issued, unpaid invoices can get a payment link.'),
             ]);
 
             return back();
@@ -196,7 +196,7 @@ class CustomerInvoiceController extends Controller
         } catch (InvalidCustomerInvoiceTransition) {
             Inertia::flash('toast', [
                 'type' => 'error',
-                'message' => __('Hanya invoice yang sudah lunas yang dapat dikembalikan dananya.'),
+                'message' => __('Only paid invoices can be refunded.'),
             ]);
 
             return back();
@@ -211,7 +211,7 @@ class CustomerInvoiceController extends Controller
 
         Inertia::flash('toast', [
             'type' => 'success',
-            'message' => __('Invoice :number ditandai dikembalikan.', ['number' => $invoice->number]),
+            'message' => __('Invoice :number was marked as refunded.', ['number' => $invoice->number]),
         ]);
 
         return back();
@@ -225,7 +225,7 @@ class CustomerInvoiceController extends Controller
         return $this->transition(
             $request,
             fn (CustomerInvoice $invoice): CustomerInvoice => $this->invoices->issue($invoice),
-            __('Invoice diterbitkan.'),
+            __('Invoice issued.'),
         );
     }
 
@@ -237,7 +237,7 @@ class CustomerInvoiceController extends Controller
         return $this->transition(
             $request,
             fn (CustomerInvoice $invoice): CustomerInvoice => $this->invoices->markPaid($invoice),
-            __('Invoice ditandai lunas.'),
+            __('Invoice marked as paid.'),
         );
     }
 
@@ -249,7 +249,7 @@ class CustomerInvoiceController extends Controller
         return $this->transition(
             $request,
             fn (CustomerInvoice $invoice): CustomerInvoice => $this->invoices->void($invoice),
-            __('Invoice dibatalkan.'),
+            __('Invoice cancelled.'),
         );
     }
 
@@ -273,7 +273,7 @@ class CustomerInvoiceController extends Controller
         } catch (InvalidCustomerInvoiceTransition) {
             Inertia::flash('toast', [
                 'type' => 'error',
-                'message' => __('Status invoice tidak mengizinkan aksi ini.'),
+                'message' => __('The invoice status does not allow this action.'),
             ]);
 
             return back();

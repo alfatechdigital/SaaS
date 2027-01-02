@@ -5,6 +5,7 @@ import {
     destroy as whatsappDestroy,
     update as whatsappUpdate,
 } from '@/routes/whatsapp';
+import { useTranslations } from '@/composables/useTranslations';
 
 /**
  * The tenant's own WhatsApp Business number (B-3).
@@ -32,6 +33,8 @@ const props = defineProps<{
 }>();
 
 const page = usePage();
+const { t } = useTranslations();
+const terms = computed(() => page.props.terms);
 const teamSlug = computed(() => page.props.currentTeam?.slug ?? '');
 
 const form = useForm({
@@ -48,8 +51,10 @@ const connectedSince = computed(() =>
 
 const tokenHint = computed(() =>
     props.whatsapp.has_token
-        ? 'Sudah tersimpan. Biarkan kosong untuk mempertahankan token yang ada.'
-        : 'Permanent token dari System User Meta, bukan token sementara 24 jam.',
+        ? t('Already stored. Leave blank to keep the current token.')
+        : t(
+              'A permanent token from a Meta System User, not the 24-hour token.',
+          ),
 );
 
 const inputClass =
@@ -68,7 +73,9 @@ function submit(): void {
 
 function disconnect(): void {
     const confirmed = window.confirm(
-        'Putuskan nomor WhatsApp ini? Token akses akan dihapus dari database.',
+        t(
+            'Disconnect this WhatsApp number? The access token will be deleted from the database.',
+        ),
     );
 
     if (!confirmed) {
@@ -82,19 +89,22 @@ function disconnect(): void {
 </script>
 
 <template>
-    <Head title="Pengaturan WhatsApp" />
+    <Head :title="t('WhatsApp settings')" />
 
     <div class="space-y-6">
         <div>
             <h1
                 class="text-xl font-bold text-slate-900 sm:text-2xl dark:text-slate-100"
             >
-                WhatsApp Business
+                {{ t('WhatsApp Business') }}
             </h1>
             <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">
-                Hubungkan nomor WhatsApp Business milik tenant ini. Pelanggan
-                yang mengirim pesan ke nomor tersebut akan dilayani bot dan
-                menjadi lead di CRM.
+                {{
+                    t(
+                        'Connect this business WhatsApp number. Customers who message it are answered by the bot and recorded as :lead.',
+                        { lead: t(terms.lead ?? 'Leads / CRM').toLowerCase() },
+                    )
+                }}
             </p>
         </div>
 
@@ -110,10 +120,14 @@ function disconnect(): void {
                         <h2
                             class="text-base font-bold text-slate-900 dark:text-slate-100"
                         >
-                            Status Koneksi
+                            {{ t('Connection status') }}
                         </h2>
                         <p class="text-xs text-slate-500 dark:text-slate-400">
-                            Kredensial disimpan terenkripsi di database tenant.
+                            {{
+                                t(
+                                    'Credentials are stored encrypted in the tenant database.',
+                                )
+                            }}
                         </p>
                     </div>
                 </div>
@@ -126,7 +140,11 @@ function disconnect(): void {
                             : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300',
                     ]"
                 >
-                    {{ whatsapp.connected ? 'Terhubung' : 'Belum terhubung' }}
+                    {{
+                        whatsapp.connected
+                            ? t('Connected')
+                            : t('Not connected yet')
+                    }}
                 </span>
             </div>
 
@@ -168,7 +186,7 @@ function disconnect(): void {
                     <dt
                         class="text-[11px] font-bold text-slate-400 uppercase dark:text-slate-500"
                     >
-                        Terhubung sejak
+                        {{ t('Connected since') }}
                     </dt>
                     <dd
                         class="mt-1 font-semibold text-slate-800 dark:text-slate-200"
@@ -186,9 +204,11 @@ function disconnect(): void {
                     >warning</span
                 >
                 <span>
-                    Paket aktif belum mencakup fitur WhatsApp Bot. Kredensial
-                    tetap bisa disimpan, tetapi pesan tidak akan terkirim sampai
-                    paket ditingkatkan.
+                    {{
+                        t(
+                            'The active plan does not include the WhatsApp bot. Credentials can still be saved, but messages will not be sent until the plan is upgraded.',
+                        )
+                    }}
                 </span>
             </div>
 
@@ -198,10 +218,11 @@ function disconnect(): void {
             >
                 <span class="material-symbols-outlined text-[18px]">info</span>
                 <span>
-                    Driver <strong>log</strong> sedang aktif di server ini:
-                    pesan hanya dicatat di log, tidak dikirim ke WhatsApp. Untuk
-                    pengiriman nyata, set
-                    <code class="font-mono">WHATSAPP_DRIVER=meta</code>.
+                    {{
+                        t(
+                            'The log driver is active on this server: messages are only written to the log, not sent to WhatsApp. For real delivery, set WHATSAPP_DRIVER=meta.',
+                        )
+                    }}
                 </span>
             </div>
         </div>
@@ -218,10 +239,14 @@ function disconnect(): void {
                         <h2
                             class="text-base font-bold text-slate-900 dark:text-slate-100"
                         >
-                            Kredensial Nomor
+                            {{ t('Number credentials') }}
                         </h2>
                         <p class="text-xs text-slate-500 dark:text-slate-400">
-                            Ambil nilainya dari Meta App → WhatsApp → API Setup.
+                            {{
+                                t(
+                                    'Copy them from Meta App → WhatsApp → API Setup.',
+                                )
+                            }}
                         </p>
                     </div>
                 </div>
@@ -250,9 +275,9 @@ function disconnect(): void {
                 <div>
                     <label :class="labelClass" for="business_account_id"
                         >WhatsApp Business Account ID
-                        <span class="font-normal text-slate-400"
-                            >(opsional)</span
-                        ></label
+                        <span class="font-normal text-slate-400">{{
+                            t('(optional)')
+                        }}</span></label
                     >
                     <input
                         id="business_account_id"
@@ -270,8 +295,11 @@ function disconnect(): void {
                     <p
                         class="mt-1 text-[11px] text-slate-500 dark:text-slate-400"
                     >
-                        Dipakai untuk memastikan webhook benar-benar milik WABA
-                        ini.
+                        {{
+                            t(
+                                'Used to verify the webhook really belongs to this WABA.',
+                            )
+                        }}
                     </p>
                 </div>
             </div>
@@ -288,7 +316,7 @@ function disconnect(): void {
                     autocomplete="new-password"
                     :placeholder="
                         whatsapp.has_token
-                            ? '•••••••••••••••• (tidak diubah)'
+                            ? '•••••••••••••••• ' + t('(unchanged)')
                             : 'EAAG...'
                     "
                 />
@@ -307,7 +335,7 @@ function disconnect(): void {
                 class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4 dark:border-slate-800"
             >
                 <p class="text-[11px] text-slate-500 dark:text-slate-400">
-                    Nomor ini akan dipakai bot untuk membalas pelanggan.
+                    {{ t('The bot uses this number to reply to customers.') }}
                 </p>
                 <button
                     type="submit"
@@ -318,7 +346,7 @@ function disconnect(): void {
                         >save</span
                     >
                     <span>{{
-                        form.processing ? 'Menyimpan...' : 'Simpan & Hubungkan'
+                        form.processing ? t('Saving...') : t('Save & connect')
                     }}</span>
                 </button>
             </div>
@@ -335,11 +363,14 @@ function disconnect(): void {
                     <h2
                         class="text-base font-bold text-slate-900 dark:text-slate-100"
                     >
-                        Callback URL untuk Meta
+                        {{ t('Callback URL for Meta') }}
                     </h2>
                     <p class="text-xs text-slate-500 dark:text-slate-400">
-                        Isi di Meta App → WhatsApp → Configuration, lalu
-                        subscribe field <code class="font-mono">messages</code>.
+                        {{
+                            t(
+                                'Fill it in Meta App → WhatsApp → Configuration, then subscribe to the messages field.',
+                            )
+                        }}
                     </p>
                 </div>
             </div>
@@ -361,11 +392,14 @@ function disconnect(): void {
                     <h2
                         class="text-base font-bold text-slate-900 dark:text-slate-100"
                     >
-                        Putuskan Nomor
+                        {{ t('Disconnect number') }}
                     </h2>
                     <p class="text-xs text-slate-500 dark:text-slate-400">
-                        Token akses akan dihapus, bukan sekadar ditandai tidak
-                        aktif. Riwayat pesan tetap tersimpan.
+                        {{
+                            t(
+                                'The access token is deleted, not just flagged inactive. Message history is kept.',
+                            )
+                        }}
                     </p>
                 </div>
                 <button
@@ -373,7 +407,7 @@ function disconnect(): void {
                     class="rounded-xl border border-red-200 px-4 py-2 text-xs font-bold text-red-700 transition-colors hover:bg-red-50 sm:text-sm dark:border-red-800 dark:text-red-300 dark:hover:bg-red-950/40"
                     @click="disconnect"
                 >
-                    Putuskan WhatsApp
+                    {{ t('Disconnect WhatsApp') }}
                 </button>
             </div>
         </div>

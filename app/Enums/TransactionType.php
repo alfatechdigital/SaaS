@@ -16,8 +16,8 @@ enum TransactionType: string
     public function label(): string
     {
         return match ($this) {
-            self::Income => 'Pemasukan',
-            self::Expense => 'Pengeluaran',
+            self::Income => __('Income'),
+            self::Expense => __('Expense'),
         };
     }
 

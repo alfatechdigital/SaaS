@@ -225,7 +225,7 @@ class TenantTeamController extends Controller
     {
         $limit = app(Entitlements::class)->limit($team, 'users');
 
-        abort_unless($limit === null || $limit > 1, 403, __('Paket ini hanya mendukung satu pengguna.'));
+        abort_unless($limit === null || $limit > 1, 403, __('This plan only supports a single user.'));
     }
 
     /**

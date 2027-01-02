@@ -20,8 +20,8 @@ enum BillingInterval: string
     public function label(): string
     {
         return match ($this) {
-            self::Monthly => 'Bulanan',
-            self::Yearly => 'Tahunan',
+            self::Monthly => __('Monthly'),
+            self::Yearly => __('Yearly'),
         };
     }
 

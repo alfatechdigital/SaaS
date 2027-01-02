@@ -12,6 +12,10 @@ class ActivityActionTest extends TestCase
         $this->assertSame(ActivityAction::Created, ActivityAction::fromActionString('Menambahkan proyek'));
         $this->assertSame(ActivityAction::Updated, ActivityAction::fromActionString('Memperbarui lead'));
         $this->assertSame(ActivityAction::Deleted, ActivityAction::fromActionString('Menghapus transaksi'));
+
+        $this->assertSame(ActivityAction::Created, ActivityAction::fromActionString('Added :entity'));
+        $this->assertSame(ActivityAction::Updated, ActivityAction::fromActionString('Updated :entity'));
+        $this->assertSame(ActivityAction::Deleted, ActivityAction::fromActionString('Deleted :entity'));
     }
 
     public function test_an_unrecognised_sentence_is_not_classified(): void

@@ -13,11 +13,9 @@ import {
     update as invoiceUpdate,
 } from '@/routes/customer-invoices';
 import type { CustomerInvoice, CustomerInvoiceStatus } from '@/types';
-import {
-    formatRupiah,
-    formatRupiahShort,
-    customerInvoiceStatusClass,
-} from '@/utils/formatters';
+import { customerInvoiceStatusClass } from '@/utils/formatters';
+import { useFormat } from '@/composables/useFormat';
+import { useTranslations } from '@/composables/useTranslations';
 
 /**
  * Invoices the tenant issues to its own customers (B-5 Lite, tugas 07 Des).
@@ -32,6 +30,9 @@ const props = defineProps<{
 }>();
 
 const page = usePage();
+const { t } = useTranslations();
+const terms = computed(() => page.props.terms);
+const { money, moneyShort, date } = useFormat();
 const teamSlug = computed(() => page.props.currentTeam?.slug ?? '');
 
 const statusFilter = ref<'all' | CustomerInvoiceStatus>('all');
@@ -50,14 +51,16 @@ const inputClass =
 const labelClass =
     'block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1';
 
-const statusTabs: { value: 'all' | CustomerInvoiceStatus; label: string }[] = [
-    { value: 'all', label: 'Semua' },
-    { value: 'draft', label: 'Draft' },
-    { value: 'open', label: 'Belum dibayar' },
-    { value: 'paid', label: 'Lunas' },
-    { value: 'void', label: 'Dibatalkan' },
-    { value: 'refunded', label: 'Dikembalikan' },
-];
+const statusTabs = computed<
+    { value: 'all' | CustomerInvoiceStatus; label: string }[]
+>(() => [
+    { value: 'all', label: t('All') },
+    { value: 'draft', label: t('Draft') },
+    { value: 'open', label: t('Unpaid') },
+    { value: 'paid', label: t('Paid') },
+    { value: 'void', label: t('Cancelled') },
+    { value: 'refunded', label: t('Refunded') },
+]);
 
 const filteredInvoices = computed(() => {
     const query = searchQuery.value.trim().toLowerCase();
@@ -114,7 +117,7 @@ const form = useForm({
     customer_email: '',
     customer_phone: '',
     description: '',
-    amount: 1_000_000,
+    amount: 0,
     due_at: defaultDueDate(),
     notes: '',
 });
@@ -126,7 +129,7 @@ function openCreateModal(): void {
     form.customer_email = '';
     form.customer_phone = '';
     form.description = '';
-    form.amount = 1_000_000;
+    form.amount = 0;
     form.due_at = defaultDueDate();
     form.notes = '';
     isModalOpen.value = true;
@@ -185,7 +188,10 @@ function issueInvoice(invoice: CustomerInvoice): void {
             current_team: teamSlug.value,
             customerInvoice: invoice.id,
         }),
-        `Terbitkan invoice ${invoice.number}? Setelah terbit, invoice tidak dapat diubah.`,
+        t('Issue :invoice :number? Once issued it can no longer be edited.', {
+            invoice: t(terms.value.invoice ?? 'Invoices').toLowerCase(),
+            number: invoice.number,
+        }),
     );
 }
 
@@ -195,7 +201,10 @@ function markInvoicePaid(invoice: CustomerInvoice): void {
             current_team: teamSlug.value,
             customerInvoice: invoice.id,
         }),
-        `Tandai invoice ${invoice.number} sebagai lunas?`,
+        t('Mark :invoice :number as paid?', {
+            invoice: t(terms.value.invoice ?? 'Invoices').toLowerCase(),
+            number: invoice.number,
+        }),
     );
 }
 
@@ -247,12 +256,22 @@ function voidInvoice(invoice: CustomerInvoice): void {
             current_team: teamSlug.value,
             customerInvoice: invoice.id,
         }),
-        `Batalkan invoice ${invoice.number}?`,
+        t('Cancel :invoice :number?', {
+            invoice: t(terms.value.invoice ?? 'Invoices').toLowerCase(),
+            number: invoice.number,
+        }),
     );
 }
 
 function removeInvoice(invoice: CustomerInvoice): void {
-    if (!window.confirm(`Hapus draft invoice ${invoice.number}?`)) {
+    if (
+        !window.confirm(
+            t('Delete draft :invoice :number?', {
+                invoice: t(terms.value.invoice ?? 'Invoices').toLowerCase(),
+                number: invoice.number,
+            }),
+        )
+    ) {
         return;
     }
 
@@ -264,27 +283,14 @@ function removeInvoice(invoice: CustomerInvoice): void {
         { preserveScroll: true },
     );
 }
-
-function formatDateId(iso: string | null): string {
-    if (!iso) {
-        return '-';
-    }
-
-    const date = new Date(iso);
-
-    if (Number.isNaN(date.getTime())) {
-        return '-';
-    }
-
-    return new Intl.DateTimeFormat('id-ID', {
-        dateStyle: 'medium',
-        timeZone: 'Asia/Jakarta',
-    }).format(date);
-}
 </script>
 
 <template>
-    <Head title="Invoice Pelanggan" />
+    <Head
+        :title="
+            t('Customer :invoice', { invoice: t(terms.invoice ?? 'Invoices') })
+        "
+    />
 
     <div class="space-y-6 pb-12">
         <!-- Header -->
@@ -295,19 +301,31 @@ function formatDateId(iso: string | null): string {
                 <h1
                     class="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl dark:text-slate-100"
                 >
-                    Invoice Pelanggan
+                    {{
+                        t('Customer :invoice', {
+                            invoice: t(terms.invoice ?? 'Invoices'),
+                        })
+                    }}
                 </h1>
                 <p
                     class="mt-1 text-xs text-slate-500 sm:text-sm dark:text-slate-400"
                 >
-                    Buat tagihan untuk pelanggan tenant, terbitkan, dan catat
-                    pembayarannya.
+                    {{
+                        t(
+                            'Bill your customers, issue the :invoice and record payments.',
+                            {
+                                invoice: t(
+                                    terms.invoice ?? 'Invoices',
+                                ).toLowerCase(),
+                            },
+                        )
+                    }}
                 </p>
                 <span
                     v-if="!paymentEnabled"
                     class="mt-2 inline-flex rounded-full bg-amber-50 px-3 py-1 text-[11px] font-semibold text-amber-700 dark:bg-amber-950/50 dark:text-amber-300"
                 >
-                    Pembayaran online belum aktif
+                    {{ t('Online payments are not active yet') }}
                 </span>
             </div>
             <button
@@ -315,7 +333,11 @@ function formatDateId(iso: string | null): string {
                 @click="openCreateModal"
             >
                 <span class="material-symbols-outlined text-[18px]">add</span>
-                <span>Buat Invoice</span>
+                <span>{{
+                    t('New :invoice', {
+                        invoice: t(terms.invoice ?? 'Invoices'),
+                    })
+                }}</span>
             </button>
         </div>
 
@@ -327,7 +349,7 @@ function formatDateId(iso: string | null): string {
                 <div
                     class="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400"
                 >
-                    <span>Belum Dibayar</span>
+                    <span>{{ t('Unpaid') }}</span>
                     <span
                         class="material-symbols-outlined text-[20px] text-amber-600"
                         >schedule</span
@@ -336,7 +358,7 @@ function formatDateId(iso: string | null): string {
                 <div
                     class="mt-2 text-2xl font-black text-slate-900 dark:text-slate-100"
                 >
-                    {{ formatRupiah(summary.outstanding) }}
+                    {{ money(summary.outstanding) }}
                 </div>
                 <div
                     class="mt-1 text-[11px] font-medium text-slate-500 dark:text-slate-400"
@@ -351,7 +373,7 @@ function formatDateId(iso: string | null): string {
                 <div
                     class="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400"
                 >
-                    <span>Sudah Dibayar</span>
+                    <span>{{ t('Paid total') }}</span>
                     <span
                         class="material-symbols-outlined text-[20px] text-emerald-600"
                         >task_alt</span
@@ -360,12 +382,18 @@ function formatDateId(iso: string | null): string {
                 <div
                     class="mt-2 text-2xl font-black text-slate-900 dark:text-slate-100"
                 >
-                    {{ formatRupiah(summary.paid) }}
+                    {{ money(summary.paid) }}
                 </div>
                 <div
                     class="mt-1 text-[11px] font-medium text-emerald-700 dark:text-emerald-400"
                 >
-                    Total nominal invoice lunas
+                    {{
+                        t('Total amount of paid :invoice', {
+                            invoice: t(
+                                terms.invoice ?? 'Invoices',
+                            ).toLowerCase(),
+                        })
+                    }}
                 </div>
             </div>
 
@@ -375,7 +403,11 @@ function formatDateId(iso: string | null): string {
                 <div
                     class="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400"
                 >
-                    <span>Total Invoice</span>
+                    <span>{{
+                        t('Total :invoice', {
+                            invoice: t(terms.invoice ?? 'Invoices'),
+                        })
+                    }}</span>
                     <span
                         class="material-symbols-outlined text-[20px] text-blue-600"
                         >receipt_long</span
@@ -389,7 +421,11 @@ function formatDateId(iso: string | null): string {
                 <div
                     class="mt-1 text-[11px] font-medium text-slate-500 dark:text-slate-400"
                 >
-                    Seluruh status invoice tenant
+                    {{
+                        t('All :invoice statuses', {
+                            invoice: t(terms.invoice ?? 'Invoices'),
+                        })
+                    }}
                 </div>
             </div>
         </div>
@@ -405,10 +441,18 @@ function formatDateId(iso: string | null): string {
                     <h2
                         class="text-base font-bold tracking-tight text-slate-900 dark:text-slate-100"
                     >
-                        Daftar Invoice
+                        {{
+                            t(':invoice list', {
+                                invoice: t(terms.invoice ?? 'Invoices'),
+                            })
+                        }}
                     </h2>
                     <p class="text-xs text-slate-500 dark:text-slate-400">
-                        Nomor invoice dibuat otomatis per tenant.
+                        {{
+                            t(':invoice numbers are generated automatically.', {
+                                invoice: t(terms.invoice ?? 'Invoices'),
+                            })
+                        }}
                     </p>
                 </div>
 
@@ -416,7 +460,9 @@ function formatDateId(iso: string | null): string {
                     <input
                         v-model="searchQuery"
                         type="search"
-                        placeholder="Cari nomor, pelanggan, atau keterangan..."
+                        :placeholder="
+                            t('Search number, customer or description...')
+                        "
                         :class="[inputClass, 'sm:w-64']"
                     />
                     <div
@@ -445,13 +491,15 @@ function formatDateId(iso: string | null): string {
                         class="border-b border-slate-100 bg-slate-50 font-semibold text-slate-500 dark:border-slate-800 dark:bg-slate-800/60 dark:text-slate-400"
                     >
                         <tr>
-                            <th class="px-4 py-3">Nomor</th>
-                            <th class="px-3 py-3">Pelanggan</th>
-                            <th class="px-3 py-3">Keterangan</th>
-                            <th class="px-3 py-3">Jatuh Tempo</th>
-                            <th class="px-3 py-3">Nominal</th>
-                            <th class="px-3 py-3">Status</th>
-                            <th class="px-3 py-3 text-right">Aksi</th>
+                            <th class="px-4 py-3">{{ t('Number') }}</th>
+                            <th class="px-3 py-3">{{ t('Customer') }}</th>
+                            <th class="px-3 py-3">{{ t('Description') }}</th>
+                            <th class="px-3 py-3">{{ t('Due date') }}</th>
+                            <th class="px-3 py-3">{{ t('Amount') }}</th>
+                            <th class="px-3 py-3">{{ t('Status') }}</th>
+                            <th class="px-3 py-3 text-right">
+                                {{ t('Actions') }}
+                            </th>
                         </tr>
                     </thead>
                     <tbody
@@ -462,7 +510,13 @@ function formatDateId(iso: string | null): string {
                                 colspan="7"
                                 class="py-8 text-center text-slate-400"
                             >
-                                Belum ada invoice untuk pelanggan.
+                                {{
+                                    t('No :invoice yet.', {
+                                        invoice: t(
+                                            terms.invoice ?? 'Invoices',
+                                        ).toLowerCase(),
+                                    })
+                                }}
                             </td>
                         </tr>
 
@@ -502,19 +556,19 @@ function formatDateId(iso: string | null): string {
                                         : 'text-slate-600 dark:text-slate-300',
                                 ]"
                             >
-                                {{ formatDateId(invoice.dueAt) }}
+                                {{ date(invoice.dueAt) }}
                                 <span
                                     v-if="invoice.isOverdue"
                                     class="ml-1 text-[10px] font-bold"
                                 >
-                                    (terlambat)
+                                    {{ t('(overdue)') }}
                                 </span>
                             </td>
                             <td
                                 class="px-3 py-3 font-bold whitespace-nowrap text-slate-900 dark:text-slate-100"
-                                :title="formatRupiah(invoice.amount)"
+                                :title="money(invoice.amount)"
                             >
-                                {{ formatRupiahShort(invoice.amount) }}
+                                {{ moneyShort(invoice.amount) }}
                             </td>
                             <td class="px-3 py-3 whitespace-nowrap">
                                 <span
@@ -535,20 +589,20 @@ function formatDateId(iso: string | null): string {
                                     <template v-if="invoice.status === 'draft'">
                                         <button
                                             class="rounded-lg px-2 py-1 text-[11px] font-semibold text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
-                                            title="Ubah draft"
+                                            :title="t('Edit draft')"
                                             @click="openEditModal(invoice)"
                                         >
-                                            Ubah
+                                            {{ t('Edit') }}
                                         </button>
                                         <button
                                             class="rounded-lg bg-blue-50 px-2 py-1 text-[11px] font-bold text-blue-700 hover:bg-blue-100 dark:bg-blue-950/60 dark:text-blue-300"
                                             @click="issueInvoice(invoice)"
                                         >
-                                            Terbitkan
+                                            {{ t('Issue') }}
                                         </button>
                                         <button
                                             class="rounded-lg p-1 text-slate-400 hover:text-rose-600"
-                                            title="Hapus draft"
+                                            :title="t('Delete draft')"
                                             @click="removeInvoice(invoice)"
                                         >
                                             <span
@@ -571,23 +625,23 @@ function formatDateId(iso: string | null): string {
                                         >
                                             {{
                                                 payingInvoice === invoice.id
-                                                    ? 'Membuka…'
+                                                    ? t('Opening...')
                                                     : invoice.hasPaymentLink
-                                                      ? 'Buka Link'
-                                                      : 'Link Pembayaran'
+                                                      ? t('Open link')
+                                                      : t('Payment link')
                                             }}
                                         </button>
                                         <button
                                             class="rounded-lg bg-emerald-50 px-2 py-1 text-[11px] font-bold text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:text-emerald-300"
                                             @click="markInvoicePaid(invoice)"
                                         >
-                                            Tandai Lunas
+                                            {{ t('Mark paid') }}
                                         </button>
                                         <button
                                             class="rounded-lg px-2 py-1 text-[11px] font-semibold text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/40"
                                             @click="voidInvoice(invoice)"
                                         >
-                                            Batalkan
+                                            {{ t('Void') }}
                                         </button>
                                     </template>
                                     <template
@@ -597,7 +651,7 @@ function formatDateId(iso: string | null): string {
                                             class="rounded-lg bg-rose-50 px-2 py-1 text-[11px] font-bold text-rose-700 hover:bg-rose-100 dark:bg-rose-950/60 dark:text-rose-300"
                                             @click="openRefundModal(invoice)"
                                         >
-                                            Refund
+                                            {{ t('Refund') }}
                                         </button>
                                     </template>
                                     <span
@@ -614,7 +668,7 @@ function formatDateId(iso: string | null): string {
                                         target="_blank"
                                         rel="noopener"
                                         class="rounded-lg p-1 text-slate-400 transition-colors hover:text-blue-600"
-                                        title="Buka halaman pembayaran publik"
+                                        :title="t('Open public payment page')"
                                     >
                                         <span
                                             class="material-symbols-outlined text-[16px]"
@@ -632,8 +686,21 @@ function formatDateId(iso: string | null): string {
         <!-- Modal: create / edit invoice -->
         <Modal
             :is-open="isModalOpen"
-            :title="editingInvoice ? 'Ubah Draft Invoice' : 'Buat Invoice Baru'"
-            subtitle="Nomor invoice dibuat otomatis dan invoice tersimpan sebagai draft."
+            :title="
+                editingInvoice
+                    ? t('Edit :invoice draft', {
+                          invoice: t(terms.invoice ?? 'Invoices'),
+                      })
+                    : t('New :invoice', {
+                          invoice: t(terms.invoice ?? 'Invoices'),
+                      })
+            "
+            :subtitle="
+                t(
+                    ':invoice number is generated automatically and saved as a draft.',
+                    { invoice: t(terms.invoice ?? 'Invoices') },
+                )
+            "
             @close="isModalOpen = false"
         >
             <form
@@ -642,11 +709,13 @@ function formatDateId(iso: string | null): string {
             >
                 <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <div>
-                        <label :class="labelClass">Nama Pelanggan *</label>
+                        <label :class="labelClass">{{
+                            t('Customer name *')
+                        }}</label>
                         <input
                             v-model="form.customer_name"
                             required
-                            placeholder="Contoh: PT Contoh Sejahtera"
+                            :placeholder="t('e.g. Sejahtera Cooperative')"
                             :class="inputClass"
                         />
                         <p
@@ -657,11 +726,13 @@ function formatDateId(iso: string | null): string {
                         </p>
                     </div>
                     <div>
-                        <label :class="labelClass">Email Pelanggan</label>
+                        <label :class="labelClass">{{
+                            t('Customer email')
+                        }}</label>
                         <input
                             v-model="form.customer_email"
                             type="email"
-                            placeholder="tagihan@contoh.com"
+                            :placeholder="t('billing@example.com')"
                             :class="inputClass"
                         />
                         <p
@@ -675,7 +746,9 @@ function formatDateId(iso: string | null): string {
 
                 <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <div>
-                        <label :class="labelClass">Nomor Telepon</label>
+                        <label :class="labelClass">{{
+                            t('Phone number')
+                        }}</label>
                         <input
                             v-model="form.customer_phone"
                             placeholder="0812-xxxx-xxxx"
@@ -689,7 +762,7 @@ function formatDateId(iso: string | null): string {
                         </p>
                     </div>
                     <div>
-                        <label :class="labelClass">Jatuh Tempo *</label>
+                        <label :class="labelClass">{{ t('Due date *') }}</label>
                         <input
                             v-model="form.due_at"
                             type="date"
@@ -706,11 +779,13 @@ function formatDateId(iso: string | null): string {
                 </div>
 
                 <div>
-                    <label :class="labelClass">Keterangan Tagihan *</label>
+                    <label :class="labelClass">{{ t('Description *') }}</label>
                     <input
                         v-model="form.description"
                         required
-                        placeholder="Contoh: Jasa pembuatan website - termin 1"
+                        :placeholder="
+                            t('e.g. Design service - first installment')
+                        "
                         :class="inputClass"
                     />
                     <p
@@ -722,7 +797,7 @@ function formatDateId(iso: string | null): string {
                 </div>
 
                 <div>
-                    <label :class="labelClass">Nominal (Rp) *</label>
+                    <label :class="labelClass">{{ t('Amount (Rp) *') }}</label>
                     <input
                         v-model.number="form.amount"
                         type="number"
@@ -739,11 +814,15 @@ function formatDateId(iso: string | null): string {
                 </div>
 
                 <div>
-                    <label :class="labelClass">Catatan (Opsional)</label>
+                    <label :class="labelClass">{{
+                        t('Notes (optional)')
+                    }}</label>
                     <textarea
                         v-model="form.notes"
                         rows="3"
-                        placeholder="Catatan internal atau instruksi pembayaran"
+                        :placeholder="
+                            t('Internal notes or payment instructions')
+                        "
                         :class="[inputClass, 'h-auto py-2']"
                     ></textarea>
                     <p
@@ -762,7 +841,7 @@ function formatDateId(iso: string | null): string {
                         class="rounded-xl px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
                         @click="isModalOpen = false"
                     >
-                        Batal
+                        {{ t('Cancel') }}
                     </button>
                     <button
                         type="submit"
@@ -771,10 +850,10 @@ function formatDateId(iso: string | null): string {
                     >
                         {{
                             form.processing
-                                ? 'Menyimpan...'
+                                ? t('Saving...')
                                 : editingInvoice
-                                  ? 'Simpan Perubahan'
-                                  : 'Simpan Draft'
+                                  ? t('Save changes')
+                                  : t('Save draft')
                         }}
                     </button>
                 </div>
@@ -784,10 +863,10 @@ function formatDateId(iso: string | null): string {
         <!-- Modal: catat refund manual -->
         <Modal
             :is-open="refundingInvoice !== null"
-            title="Catat Refund Manual"
+            :title="t('Record manual refund')"
             :subtitle="
                 refundingInvoice
-                    ? `Invoice ${refundingInvoice.number} · ${formatRupiah(refundingInvoice.amount)}`
+                    ? `${t(terms.invoice ?? 'Invoices')} ${refundingInvoice.number} · ${money(refundingInvoice.amount)}`
                     : ''
             "
             max-width="max-w-lg"
@@ -800,18 +879,29 @@ function formatDateId(iso: string | null): string {
                 <p
                     class="rounded-xl bg-amber-50 p-3 text-xs text-amber-800 dark:bg-amber-950/40 dark:text-amber-300"
                 >
-                    Refund dilakukan di luar aplikasi (transfer bank, tunai,
-                    atau dashboard Midtrans). Aksi ini hanya mencatat refund
-                    pada invoice dan menandainya sebagai dikembalikan.
+                    {{
+                        t(
+                            'The refund happens outside the app (bank transfer, cash or the Midtrans dashboard). This action only records the refund and marks the :invoice as refunded.',
+                            {
+                                invoice: t(
+                                    terms.invoice ?? 'Invoices',
+                                ).toLowerCase(),
+                            },
+                        )
+                    }}
                 </p>
 
                 <div>
-                    <label :class="labelClass">Alasan / Catatan Refund *</label>
+                    <label :class="labelClass">{{
+                        t('Refund reason / notes *')
+                    }}</label>
                     <textarea
                         v-model="refundForm.reason"
                         rows="3"
                         required
-                        placeholder="Contoh: Dikembalikan via transfer BCA tanggal ..."
+                        :placeholder="
+                            t('e.g. Refunded by bank transfer on ...')
+                        "
                         :class="[inputClass, 'h-auto py-2']"
                     ></textarea>
                     <p
@@ -830,7 +920,7 @@ function formatDateId(iso: string | null): string {
                         class="rounded-xl px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
                         @click="refundingInvoice = null"
                     >
-                        Batal
+                        {{ t('Cancel') }}
                     </button>
                     <button
                         type="submit"
@@ -839,8 +929,8 @@ function formatDateId(iso: string | null): string {
                     >
                         {{
                             refundForm.processing
-                                ? 'Menyimpan...'
-                                : 'Catat Refund'
+                                ? t('Saving...')
+                                : t('Record refund')
                         }}
                     </button>
                 </div>

@@ -14,11 +14,15 @@ import {
 import { destroy as destroyMember } from '@/routes/team/members';
 import type { Team, TeamMember } from '@/types';
 
+import { useTranslations } from '@/composables/useTranslations';
+
 type Props = {
     team: Team;
     member: TeamMember | null;
     open: boolean;
 };
+
+const { t } = useTranslations();
 
 const props = defineProps<Props>();
 const emit = defineEmits<{
@@ -44,16 +48,19 @@ const removeMember = () => {
     <Dialog :open="props.open" @update:open="emit('update:open', $event)">
         <DialogContent>
             <DialogHeader>
-                <DialogTitle>Remove team member</DialogTitle>
+                <DialogTitle>{{ t('Remove team member') }}</DialogTitle>
                 <DialogDescription>
-                    Are you sure you want to remove
-                    <strong>{{ props.member?.name }}</strong> from this team?
+                    {{
+                        t('Remove :name from this team?', {
+                            name: props.member?.name ?? '',
+                        })
+                    }}
                 </DialogDescription>
             </DialogHeader>
 
             <DialogFooter class="gap-2">
                 <DialogClose as-child>
-                    <Button variant="secondary"> Cancel </Button>
+                    <Button variant="secondary">{{ t('Cancel') }}</Button>
                 </DialogClose>
 
                 <Button
@@ -62,7 +69,7 @@ const removeMember = () => {
                     :disabled="processing"
                     @click="removeMember"
                 >
-                    Remove member
+                    {{ t('Remove member') }}
                 </Button>
             </DialogFooter>
         </DialogContent>

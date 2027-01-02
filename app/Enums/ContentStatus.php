@@ -20,12 +20,12 @@ enum ContentStatus: string
     public function label(): string
     {
         return match ($this) {
-            self::Idea => 'Ide',
-            self::Draft => 'Draft',
-            self::Review => 'Review',
-            self::Approved => 'Disetujui',
-            self::Scheduled => 'Terjadwal',
-            self::Published => 'Terbit',
+            self::Idea => __('Idea'),
+            self::Draft => __('Draft'),
+            self::Review => __('Review'),
+            self::Approved => __('Approved'),
+            self::Scheduled => __('Scheduled'),
+            self::Published => __('Published'),
         };
     }
 

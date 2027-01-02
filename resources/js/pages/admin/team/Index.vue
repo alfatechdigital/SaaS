@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Form, Head, router } from '@inertiajs/vue3';
+import { Form, Head, router, usePage } from '@inertiajs/vue3';
 import { Pencil, UserPlus } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import CancelInvitationModal from '@/components/CancelInvitationModal.vue';
@@ -18,6 +18,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useInitials } from '@/composables/useInitials';
+import { useTranslations } from '@/composables/useTranslations';
 import { update as updateTeam } from '@/routes/team';
 import { update as updateMemberRoleRoute } from '@/routes/team/members';
 import type {
@@ -39,6 +40,8 @@ type Props = {
 const props = defineProps<Props>();
 
 const { getInitials } = useInitials();
+const { t } = useTranslations();
+const terms = computed(() => usePage().props.terms);
 
 const inviteDialogOpen = ref(false);
 const removeMemberDialogOpen = ref(false);
@@ -91,7 +94,7 @@ const confirmCancelInvitation = (invitation: TeamInvitation) => {
 </script>
 
 <template>
-    <Head :title="`Tim — ${team.name}`" />
+    <Head :title="`${t(terms.member ?? 'Team')} — ${team.name}`" />
 
     <div class="space-y-6 pb-12">
         <!-- Header -->
@@ -102,14 +105,27 @@ const confirmCancelInvitation = (invitation: TeamInvitation) => {
                 <h1
                     class="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl dark:text-slate-100"
                 >
-                    Manajemen Tim &amp; Hak Akses
+                    {{
+                        t(':member management & access', {
+                            member: t(terms.member ?? 'Team'),
+                        })
+                    }}
                 </h1>
                 <p
                     class="mt-1 text-xs text-slate-500 sm:text-sm dark:text-slate-400"
                 >
-                    Daftar anggota <strong>{{ team.name }}</strong> beserta
-                    peran aksesnya. {{ activeMembers }} dari
-                    {{ members.length }} anggota aktif.
+                    {{
+                        t(':member of :team and their access roles.', {
+                            member: t(terms.member ?? 'Team'),
+                            team: team.name,
+                        })
+                    }}
+                    {{
+                        t(':active of :total active|:active of :total active', {
+                            active: activeMembers,
+                            total: members.length,
+                        })
+                    }}
                 </p>
             </div>
 
@@ -120,7 +136,7 @@ const confirmCancelInvitation = (invitation: TeamInvitation) => {
                 @click="inviteDialogOpen = true"
             >
                 <UserPlus class="h-4 w-4" />
-                Undang Anggota
+                {{ t('Invite member') }}
             </Button>
         </div>
 
@@ -153,7 +169,9 @@ const confirmCancelInvitation = (invitation: TeamInvitation) => {
                                     ? 'bg-emerald-500'
                                     : 'bg-slate-400'
                             "
-                            :title="member.is_active ? 'Aktif' : 'Nonaktif'"
+                            :title="
+                                member.is_active ? t('Active') : t('Inactive')
+                            "
                         />
                     </div>
 
@@ -205,7 +223,7 @@ const confirmCancelInvitation = (invitation: TeamInvitation) => {
                                     v-if="permissions.canUpdateMember"
                                     data-test="member-edit-button"
                                     class="rounded p-1 text-slate-400 hover:text-blue-600 dark:hover:text-blue-400"
-                                    title="Edit profil anggota"
+                                    :title="t('Edit member profile')"
                                     @click="confirmEditProfile(member)"
                                 >
                                     <Pencil class="h-4 w-4" />
@@ -217,7 +235,7 @@ const confirmCancelInvitation = (invitation: TeamInvitation) => {
                                     "
                                     data-test="member-remove-button"
                                     class="rounded p-1 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400"
-                                    title="Hapus anggota"
+                                    :title="t('Remove member')"
                                     @click="confirmRemoveMember(member)"
                                 >
                                     <span
@@ -237,7 +255,7 @@ const confirmCancelInvitation = (invitation: TeamInvitation) => {
                         <div
                             class="truncate text-xs text-slate-500 dark:text-slate-400"
                         >
-                            {{ member.job_title || 'Anggota Tim' }}
+                            {{ member.job_title || t('Team member') }}
                         </div>
                     </div>
                 </div>
@@ -267,7 +285,7 @@ const confirmCancelInvitation = (invitation: TeamInvitation) => {
                     <span
                         class="text-[11px] font-bold tracking-tight text-slate-500 uppercase dark:text-slate-400"
                     >
-                        Keahlian &amp; Spesialisasi:
+                        {{ t('Skills & specialisation:') }}
                     </span>
                     <div class="flex flex-wrap gap-1">
                         <span
@@ -285,7 +303,12 @@ const confirmCancelInvitation = (invitation: TeamInvitation) => {
                 v-if="members.length === 0"
                 class="text-muted-foreground col-span-full py-8 text-center text-sm"
             >
-                Belum ada anggota di tim ini.
+                {{
+                    t('No :member in this :tenant yet.', {
+                        member: t(terms.member ?? 'Team').toLowerCase(),
+                        tenant: t(terms.tenant ?? 'Organization').toLowerCase(),
+                    })
+                }}
             </p>
         </div>
 
@@ -294,7 +317,7 @@ const confirmCancelInvitation = (invitation: TeamInvitation) => {
             <h2
                 class="text-sm font-bold tracking-tight text-slate-700 dark:text-slate-200"
             >
-                Undangan Menunggu Konfirmasi
+                {{ t('Pending invitations') }}
             </h2>
 
             <div
@@ -333,7 +356,7 @@ const confirmCancelInvitation = (invitation: TeamInvitation) => {
                         data-test="invitation-cancel-button"
                         variant="ghost"
                         size="sm"
-                        title="Batalkan undangan"
+                        :title="t('Cancel invitation')"
                         @click="confirmCancelInvitation(invitation)"
                     >
                         <span class="material-symbols-outlined text-[18px]">
@@ -353,10 +376,16 @@ const confirmCancelInvitation = (invitation: TeamInvitation) => {
                 <h2
                     class="text-sm font-bold tracking-tight text-slate-800 dark:text-slate-100"
                 >
-                    Nama Tim
+                    {{
+                        t(':member name', { member: t(terms.member ?? 'Team') })
+                    }}
                 </h2>
                 <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                    Nama ini dipakai di sidebar dan halaman publik tenant.
+                    {{
+                        t(
+                            'This name is used in the sidebar and on the tenant public page.',
+                        )
+                    }}
                 </p>
             </div>
 
@@ -366,7 +395,9 @@ const confirmCancelInvitation = (invitation: TeamInvitation) => {
                 v-slot="{ errors, processing }"
             >
                 <div class="grid flex-1 gap-2">
-                    <Label for="name">Nama tim</Label>
+                    <Label for="name">{{
+                        t(':member name', { member: t(terms.member ?? 'Team') })
+                    }}</Label>
                     <Input
                         id="name"
                         name="name"
@@ -382,7 +413,7 @@ const confirmCancelInvitation = (invitation: TeamInvitation) => {
                     data-test="team-save-button"
                     :disabled="processing"
                 >
-                    Simpan
+                    {{ t('Save') }}
                 </Button>
             </Form>
         </div>

@@ -21,13 +21,13 @@ enum ProjectStatus: string
     public function label(): string
     {
         return match ($this) {
-            self::Lead => 'Lead',
-            self::Negotiation => 'Negosiasi',
-            self::Deal => 'Deal',
-            self::Development => 'Pengembangan',
-            self::Review => 'Review',
-            self::Completed => 'Selesai',
-            self::Cancelled => 'Dibatalkan',
+            self::Lead => __('Lead'),
+            self::Negotiation => __('Negotiation'),
+            self::Deal => __('Deal'),
+            self::Development => __('In development'),
+            self::Review => __('Review'),
+            self::Completed => __('Completed'),
+            self::Cancelled => __('Cancelled'),
         };
     }
 

@@ -90,7 +90,7 @@ class SettingsController extends Controller
 
         Inertia::flash('toast', [
             'type' => 'success',
-            'message' => __('Template halaman publik diperbarui.'),
+            'message' => __('Public page template updated.'),
         ]);
 
         return back();
@@ -155,8 +155,8 @@ class SettingsController extends Controller
         Inertia::flash('toast', [
             'type' => 'success',
             'message' => $measurementId === null
-                ? __('Google Analytics dinonaktifkan.')
-                : __('Google Analytics diperbarui.'),
+                ? __('Google Analytics disabled.')
+                : __('Google Analytics updated.'),
         ]);
 
         return back();

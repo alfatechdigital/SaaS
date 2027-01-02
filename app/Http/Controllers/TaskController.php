@@ -30,7 +30,7 @@ class TaskController extends Controller
 
         Inertia::flash('toast', [
             'type' => 'success',
-            'message' => __('Tugas ditambahkan.'),
+            'message' => __('Task added.'),
         ]);
 
         return back();
@@ -50,7 +50,7 @@ class TaskController extends Controller
 
         Inertia::flash('toast', [
             'type' => 'success',
-            'message' => __('Tugas diperbarui.'),
+            'message' => __('Task updated.'),
         ]);
 
         return back();
@@ -72,7 +72,7 @@ class TaskController extends Controller
 
         Inertia::flash('toast', [
             'type' => 'success',
-            'message' => __('Tugas dihapus.'),
+            'message' => __('Task deleted.'),
         ]);
 
         return back();

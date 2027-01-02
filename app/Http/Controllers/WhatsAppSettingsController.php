@@ -60,7 +60,7 @@ class WhatsAppSettingsController extends Controller
             // Unreachable through the form (`requiredIf`), but the model contract
             // must not depend on the UI for its own invariant.
             throw ValidationException::withMessages([
-                'access_token' => __('Access token wajib diisi untuk menghubungkan nomor.'),
+                'access_token' => __('An access token is required to connect the number.'),
             ]);
         }
 
@@ -72,7 +72,7 @@ class WhatsAppSettingsController extends Controller
 
         Inertia::flash('toast', [
             'type' => 'success',
-            'message' => __('Nomor WhatsApp berhasil dihubungkan.'),
+            'message' => __('WhatsApp number connected.'),
         ]);
 
         return back();
@@ -91,7 +91,7 @@ class WhatsAppSettingsController extends Controller
 
         Inertia::flash('toast', [
             'type' => 'success',
-            'message' => __('Nomor WhatsApp diputuskan.'),
+            'message' => __('WhatsApp number disconnected.'),
         ]);
 
         return back();

@@ -21,11 +21,11 @@ enum CustomerInvoiceStatus: string
     public function label(): string
     {
         return match ($this) {
-            self::Draft => 'Draft',
-            self::Open => 'Belum dibayar',
-            self::Paid => 'Lunas',
-            self::Void => 'Dibatalkan',
-            self::Refunded => 'Dikembalikan',
+            self::Draft => __('Draft'),
+            self::Open => __('Unpaid'),
+            self::Paid => __('Paid'),
+            self::Void => __('Cancelled'),
+            self::Refunded => __('Refunded'),
         };
     }
 

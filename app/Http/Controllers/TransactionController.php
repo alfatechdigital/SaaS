@@ -65,7 +65,7 @@ class TransactionController extends Controller
 
         Inertia::flash('toast', [
             'type' => 'success',
-            'message' => __('Transaksi ditambahkan.'),
+            'message' => __('Transaction added.'),
         ]);
 
         return back();
@@ -85,7 +85,7 @@ class TransactionController extends Controller
 
         Inertia::flash('toast', [
             'type' => 'success',
-            'message' => __('Transaksi diperbarui.'),
+            'message' => __('Transaction updated.'),
         ]);
 
         return back();
@@ -107,7 +107,7 @@ class TransactionController extends Controller
 
         Inertia::flash('toast', [
             'type' => 'success',
-            'message' => __('Transaksi dihapus.'),
+            'message' => __('Transaction deleted.'),
         ]);
 
         return back();

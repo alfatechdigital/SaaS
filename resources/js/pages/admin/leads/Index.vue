@@ -9,11 +9,9 @@ import {
     update as leadUpdate,
 } from '@/routes/leads';
 import type { Lead, LeadStatus } from '@/types';
-import {
-    formatRupiah,
-    formatRupiahShort,
-    leadStatusClass,
-} from '@/utils/formatters';
+import { leadStatusClass } from '@/utils/formatters';
+import { useFormat } from '@/composables/useFormat';
+import { useTranslations } from '@/composables/useTranslations';
 
 /**
  * Sales pipeline: Kanban board + table view.
@@ -36,6 +34,9 @@ const props = defineProps<{
 }>();
 
 const page = usePage();
+const { t } = useTranslations();
+const terms = computed(() => page.props.terms);
+const { money, moneyShort } = useFormat();
 const teamSlug = computed(() => page.props.currentTeam?.slug ?? '');
 
 const viewMode = ref<'kanban' | 'table'>('kanban');
@@ -135,49 +136,51 @@ const pendingFollowUps = computed(() =>
         .slice(0, 3),
 );
 
-const kanbanColumns: {
-    id: string;
-    title: string;
-    statuses: LeadStatus[];
-    accent: string;
-}[] = [
+const kanbanColumns = computed<
+    {
+        id: string;
+        title: string;
+        statuses: LeadStatus[];
+        accent: string;
+    }[]
+>(() => [
     {
         id: 'new',
-        title: 'Prospek Baru',
+        title: t('New :lead', { lead: t(terms.value.lead ?? 'Leads / CRM') }),
         statuses: ['new'],
         accent: 'border-t-blue-500',
     },
     {
         id: 'contacted',
-        title: 'Dihubungi',
+        title: t('Contacted'),
         statuses: ['contacted'],
         accent: 'border-t-sky-500',
     },
     {
         id: 'meeting',
-        title: 'Jadwal Meeting',
+        title: t('Follow-up & meeting'),
         statuses: ['follow_up', 'meeting'],
         accent: 'border-t-amber-500',
     },
     {
         id: 'negotiation',
-        title: 'Proposal & Negosiasi',
+        title: t('Proposal & negotiation'),
         statuses: ['proposal', 'negotiation'],
         accent: 'border-t-indigo-500',
     },
     {
         id: 'won',
-        title: 'Won / Deal',
+        title: t('Won / deal'),
         statuses: ['won'],
         accent: 'border-t-emerald-500',
     },
     {
         id: 'lost',
-        title: 'Lost / Batal',
+        title: t('Lost / cancelled'),
         statuses: ['lost'],
         accent: 'border-t-rose-500',
     },
-];
+]);
 
 function columnLeads(statuses: LeadStatus[]): Lead[] {
     return filteredLeads.value.filter((lead) => statuses.includes(lead.status));
@@ -196,16 +199,16 @@ function whatsappLink(phone: string | null): string | null {
     return digits ? `https://wa.me/${digits}` : null;
 }
 
-const statusOptions: { value: LeadStatus; label: string }[] = [
-    { value: 'new', label: 'Prospek Baru' },
-    { value: 'contacted', label: 'Dihubungi' },
-    { value: 'follow_up', label: 'Follow Up' },
-    { value: 'meeting', label: 'Jadwal Meeting' },
-    { value: 'proposal', label: 'Proposal' },
-    { value: 'negotiation', label: 'Negosiasi' },
-    { value: 'won', label: 'Won (Deal)' },
-    { value: 'lost', label: 'Lost (Batal)' },
-];
+const statusOptions = computed<{ value: LeadStatus; label: string }[]>(() => [
+    { value: 'new', label: t('New') },
+    { value: 'contacted', label: t('Contacted') },
+    { value: 'follow_up', label: t('Follow-up') },
+    { value: 'meeting', label: t('Meeting') },
+    { value: 'proposal', label: t('Proposal') },
+    { value: 'negotiation', label: t('Negotiation') },
+    { value: 'won', label: t('Won') },
+    { value: 'lost', label: t('Lost') },
+]);
 
 const inputClass =
     'w-full h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-blue-600 focus:outline-none';
@@ -221,9 +224,9 @@ const form = useForm({
     email: '',
     source: '',
     potential_project: '',
-    estimated_value: 30_000_000,
+    estimated_value: 0,
     status: 'new' as LeadStatus,
-    next_follow_up: 'Besok',
+    next_follow_up: '',
     notes: '',
 });
 
@@ -234,11 +237,11 @@ function openCreateModal(): void {
     form.contact_name = '';
     form.phone = '';
     form.email = '';
-    form.source = sources.value[1] ?? 'Website Alfatech';
+    form.source = sources.value[1] ?? '';
     form.potential_project = '';
-    form.estimated_value = 30_000_000;
+    form.estimated_value = 0;
     form.status = 'new';
-    form.next_follow_up = 'Besok';
+    form.next_follow_up = '';
     form.notes = '';
     isModalOpen.value = true;
 }
@@ -309,7 +312,14 @@ function changeStatus(lead: Lead, status: LeadStatus): void {
 }
 
 function removeLead(lead: Lead): void {
-    if (!window.confirm(`Hapus prospek "${lead.companyName}"?`)) {
+    if (
+        !window.confirm(
+            t('Delete this :lead ":name"?', {
+                lead: t(terms.value.lead ?? 'Leads / CRM').toLowerCase(),
+                name: lead.companyName,
+            }),
+        )
+    ) {
         return;
     }
 
@@ -324,7 +334,10 @@ function removeLead(lead: Lead): void {
 function convertLead(lead: Lead): void {
     if (
         !window.confirm(
-            `Konversi deal "${lead.companyName}" menjadi proyek pengembangan?`,
+            t('Convert the deal ":name" into a :project?', {
+                name: lead.companyName,
+                project: t(terms.value.project ?? 'Projects').toLowerCase(),
+            }),
         )
     ) {
         return;
@@ -346,15 +359,15 @@ function convertLead(lead: Lead): void {
 
 function exportCsv(): void {
     const header = [
-        'Instansi',
-        'Kontak',
-        'Telepon',
-        'Email',
-        'Sumber',
-        'Kebutuhan',
-        'Estimasi Kontrak',
-        'Status',
-        'Follow Up',
+        t('Company'),
+        t('Contact'),
+        t('Phone'),
+        t('Email'),
+        t('Source'),
+        t('Needs'),
+        t('Estimated value'),
+        t('Status'),
+        t('Follow-up'),
     ];
 
     const rows = filteredLeads.value.map((lead) => [
@@ -375,7 +388,7 @@ function exportCsv(): void {
         )
         .join('\r\n');
 
-    // The BOM keeps Excel from mangling the Indonesian characters.
+    // The BOM keeps Excel from mangling non-ASCII characters.
     const blob = new Blob([`\uFEFF${csv}`], {
         type: 'text/csv;charset=utf-8;',
     });
@@ -383,14 +396,16 @@ function exportCsv(): void {
     const link = document.createElement('a');
 
     link.href = url;
-    link.download = `pipeline-leads-${new Date().toISOString().split('T')[0]}.csv`;
+    link.download = `lead-pipeline-${new Date().toISOString().split('T')[0]}.csv`;
     link.click();
     URL.revokeObjectURL(url);
 }
 </script>
 
 <template>
-    <Head title="Pipeline Leads" />
+    <Head
+        :title="t(':lead pipeline', { lead: t(terms.lead ?? 'Leads / CRM') })"
+    />
 
     <div class="space-y-6 pb-12">
         <!-- Header -->
@@ -401,13 +416,28 @@ function exportCsv(): void {
                 <h1
                     class="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl dark:text-slate-100"
                 >
-                    Pipeline Leads &amp; CRM Klien
+                    {{
+                        t(':lead pipeline', {
+                            lead: t(terms.lead ?? 'Leads / CRM'),
+                        })
+                    }}
                 </h1>
                 <p
                     class="mt-1 text-xs text-slate-500 sm:text-sm dark:text-slate-400"
                 >
-                    Kelola prospek inbound, tahapan negosiasi, follow up, dan
-                    konversi ke proyek aktif.
+                    {{
+                        t(
+                            'Track inbound :lead, negotiation stages, follow-ups and conversion into active :project.',
+                            {
+                                lead: t(
+                                    terms.lead ?? 'Leads / CRM',
+                                ).toLowerCase(),
+                                project: t(
+                                    terms.project ?? 'Projects',
+                                ).toLowerCase(),
+                            },
+                        )
+                    }}
                 </p>
             </div>
             <div class="flex items-center gap-2.5">
@@ -419,7 +449,9 @@ function exportCsv(): void {
                     <span class="material-symbols-outlined text-[18px]"
                         >download</span
                     >
-                    <span class="hidden sm:inline">Unduh Estimasi</span>
+                    <span class="hidden sm:inline">{{
+                        t('Export estimate')
+                    }}</span>
                 </button>
                 <button
                     class="flex items-center gap-1.5 rounded-xl bg-[#1e40af] px-4 py-2 text-xs font-semibold text-white shadow-sm transition-all hover:bg-blue-700 sm:text-sm"
@@ -428,7 +460,9 @@ function exportCsv(): void {
                     <span class="material-symbols-outlined text-[18px]"
                         >person_add</span
                     >
-                    <span>+ Tambah Prospek Baru</span>
+                    <span>{{
+                        t('New :lead', { lead: t(terms.lead ?? 'Leads / CRM') })
+                    }}</span>
                 </button>
             </div>
         </div>
@@ -441,17 +475,22 @@ function exportCsv(): void {
                 <div
                     class="text-xs font-semibold text-slate-500 dark:text-slate-400"
                 >
-                    Total Nilai Pipeline
+                    {{ t('Total pipeline value') }}
                 </div>
                 <div
                     class="mt-1.5 text-xl font-bold text-slate-900 dark:text-slate-100"
                 >
-                    {{ formatRupiah(totalPipelineValue) }}
+                    {{ money(totalPipelineValue) }}
                 </div>
                 <div
                     class="mt-1 text-[11px] text-slate-500 dark:text-slate-400"
                 >
-                    {{ leads.length }} Calon Klien Aktif
+                    {{
+                        t(':count active :lead|:count active :lead', {
+                            count: leads.length,
+                            lead: t(terms.lead ?? 'Leads / CRM').toLowerCase(),
+                        })
+                    }}
                 </div>
             </div>
 
@@ -461,17 +500,24 @@ function exportCsv(): void {
                 <div
                     class="text-xs font-semibold text-slate-500 dark:text-slate-400"
                 >
-                    Prospek Baru
+                    {{
+                        t('New :lead', { lead: t(terms.lead ?? 'Leads / CRM') })
+                    }}
                 </div>
                 <div
                     class="mt-1.5 text-xl font-bold text-blue-700 dark:text-blue-400"
                 >
-                    {{ newLeadsCount }} Leads
+                    {{
+                        t(':count :lead|:count :lead', {
+                            count: newLeadsCount,
+                            lead: t(terms.lead ?? 'Leads / CRM').toLowerCase(),
+                        })
+                    }}
                 </div>
                 <div
                     class="mt-1 text-[11px] text-slate-500 dark:text-slate-400"
                 >
-                    Belum dihubungi
+                    {{ t('Not contacted yet') }}
                 </div>
             </div>
 
@@ -481,17 +527,23 @@ function exportCsv(): void {
                 <div
                     class="text-xs font-semibold text-slate-500 dark:text-slate-400"
                 >
-                    Tahap Negosiasi &amp; Proposal
+                    {{ t('Negotiation & proposal stage') }}
                 </div>
                 <div
                     class="mt-1.5 text-xl font-bold text-indigo-700 dark:text-indigo-400"
                 >
-                    {{ negotiationLeads.length }} Leads
+                    {{
+                        t(':count :lead|:count :lead', {
+                            count: negotiationLeads.length,
+                            lead: t(terms.lead ?? 'Leads / CRM').toLowerCase(),
+                        })
+                    }}
                 </div>
                 <div
                     class="mt-1 text-[11px] text-slate-500 dark:text-slate-400"
                 >
-                    {{ formatRupiahShort(negotiationValue) }} mendekati deal
+                    {{ moneyShort(negotiationValue) }}
+                    {{ t('close to a deal') }}
                 </div>
             </div>
 
@@ -501,7 +553,7 @@ function exportCsv(): void {
                 <div
                     class="text-xs font-semibold text-slate-500 dark:text-slate-400"
                 >
-                    Closing Win Rate
+                    {{ t('Win rate') }}
                 </div>
                 <div
                     class="mt-1.5 text-xl font-bold text-emerald-700 dark:text-emerald-400"
@@ -513,8 +565,18 @@ function exportCsv(): void {
                 >
                     {{
                         closedLeads.length === 0
-                            ? 'Belum ada lead ditutup'
-                            : `${wonLeadCount} menang dari ${closedLeads.length} lead ditutup`
+                            ? t('No closed :lead yet', {
+                                  lead: t(
+                                      terms.lead ?? 'Leads / CRM',
+                                  ).toLowerCase(),
+                              })
+                            : t(':won won out of :closed closed :lead', {
+                                  won: wonLeadCount,
+                                  closed: closedLeads.length,
+                                  lead: t(
+                                      terms.lead ?? 'Leads / CRM',
+                                  ).toLowerCase(),
+                              })
                     }}
                 </div>
             </div>
@@ -535,7 +597,7 @@ function exportCsv(): void {
                 </div>
                 <div>
                     <span class="font-bold text-amber-950 dark:text-amber-100"
-                        >Follow Up Terjadwal:
+                        >{{ t('Scheduled follow-ups:') }}
                     </span>
                     <span>
                         {{
@@ -556,7 +618,7 @@ function exportCsv(): void {
                                 ).length > 3
                             "
                         >
-                            , dan lainnya
+                            {{ t('and more') }}
                         </template>
                     </span>
                 </div>
@@ -575,7 +637,13 @@ function exportCsv(): void {
                     >
                     <input
                         v-model="searchQuery"
-                        placeholder="Cari nama prospek, instansi, atau PIC..."
+                        :placeholder="
+                            t('Search :lead, company or contact...', {
+                                lead: t(
+                                    terms.lead ?? 'Leads / CRM',
+                                ).toLowerCase(),
+                            })
+                        "
                         class="h-10 w-full rounded-xl border border-slate-200 bg-white pr-3 pl-9 text-xs text-slate-900 focus:ring-2 focus:ring-blue-600 focus:outline-none sm:text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
                     />
                 </div>
@@ -587,7 +655,7 @@ function exportCsv(): void {
                         'h-10 cursor-pointer! text-slate-700 dark:text-slate-300',
                     ]"
                 >
-                    <option value="all">Semua Sumber</option>
+                    <option value="all">{{ t('All sources') }}</option>
                     <option
                         v-for="source in sources.slice(1)"
                         :key="source"
@@ -613,7 +681,7 @@ function exportCsv(): void {
                     <span class="material-symbols-outlined text-[16px]"
                         >view_kanban</span
                     >
-                    <span>Kanban Board</span>
+                    <span>{{ t('Board view') }}</span>
                 </button>
                 <button
                     :class="[
@@ -627,7 +695,7 @@ function exportCsv(): void {
                     <span class="material-symbols-outlined text-[16px]"
                         >table_rows</span
                     >
-                    <span>Tabel View</span>
+                    <span>{{ t('Table view') }}</span>
                 </button>
             </div>
         </div>
@@ -655,9 +723,7 @@ function exportCsv(): void {
                         <div
                             class="mt-0.5 text-[11px] font-semibold text-slate-500 dark:text-slate-400"
                         >
-                            {{
-                                formatRupiahShort(columnValue(column.statuses))
-                            }}
+                            {{ moneyShort(columnValue(column.statuses)) }}
                         </div>
                     </div>
                     <span
@@ -672,7 +738,7 @@ function exportCsv(): void {
                         v-if="columnLeads(column.statuses).length === 0"
                         class="flex h-24 items-center justify-center rounded-xl border border-dashed border-slate-200 text-[11px] text-slate-400 dark:border-slate-700"
                     >
-                        Kosong
+                        {{ t('Empty') }}
                     </div>
 
                     <div
@@ -691,7 +757,7 @@ function exportCsv(): void {
                             >
                                 {{
                                     lead.potentialProject ??
-                                    'Belum ada kebutuhan tercatat'
+                                    t('No requirement recorded yet')
                                 }}
                             </div>
                         </div>
@@ -703,7 +769,7 @@ function exportCsv(): void {
                                 <span
                                     class="font-medium text-slate-700 dark:text-slate-200"
                                 >
-                                    {{ lead.contactName ?? 'Tanpa kontak' }}
+                                    {{ lead.contactName ?? t('No contact') }}
                                 </span>
                                 <a
                                     v-if="whatsappLink(lead.phone)"
@@ -714,7 +780,7 @@ function exportCsv(): void {
                                 >
                                     <span
                                         class="material-symbols-outlined text-[14px]"
-                                        >chat</span
+                                        >{{ t('Chat') }}</span
                                     >
                                     <span>WA</span>
                                 </a>
@@ -730,7 +796,7 @@ function exportCsv(): void {
                             <span
                                 class="font-bold text-slate-900 dark:text-slate-100"
                             >
-                                {{ formatRupiah(lead.estimatedValue) }}
+                                {{ money(lead.estimatedValue) }}
                             </span>
                             <span
                                 v-if="lead.nextFollowUp"
@@ -755,8 +821,12 @@ function exportCsv(): void {
                                 >
                                 <span>{{
                                     convertingId === lead.id
-                                        ? 'Memproses...'
-                                        : 'Konversi ke Proyek'
+                                        ? t('Processing...')
+                                        : t('Convert to :project', {
+                                              project: t(
+                                                  terms.project ?? 'Projects',
+                                              ),
+                                          })
                                 }}</span>
                             </button>
 
@@ -777,13 +847,23 @@ function exportCsv(): void {
                                         :key="option.value"
                                         :value="option.value"
                                     >
-                                        Tahap: {{ option.label }}
+                                        {{
+                                            t('Stage: :stage', {
+                                                stage: option.label,
+                                            })
+                                        }}
                                     </option>
                                 </select>
 
                                 <div class="flex items-center gap-1">
                                     <button
-                                        title="Edit Lead"
+                                        :title="
+                                            t('Edit :lead', {
+                                                lead: t(
+                                                    terms.lead ?? 'Leads / CRM',
+                                                ),
+                                            })
+                                        "
                                         class="p-1 text-slate-400 hover:text-blue-600"
                                         @click="openEditModal(lead)"
                                     >
@@ -793,7 +873,13 @@ function exportCsv(): void {
                                         >
                                     </button>
                                     <button
-                                        title="Hapus Lead"
+                                        :title="
+                                            t('Delete :lead', {
+                                                lead: t(
+                                                    terms.lead ?? 'Leads / CRM',
+                                                ),
+                                            })
+                                        "
                                         class="p-1 text-slate-400 hover:text-rose-600"
                                         @click="removeLead(lead)"
                                     >
@@ -822,14 +908,22 @@ function exportCsv(): void {
                     >
                         <tr>
                             <th class="px-4 py-3.5">
-                                Instansi &amp; Kebutuhan
+                                {{ t('Company & need') }}
                             </th>
-                            <th class="px-3 py-3.5">Kontak &amp; No. Telp</th>
-                            <th class="px-3 py-3.5">Sumber Leads</th>
-                            <th class="px-3 py-3.5">Estimasi Kontrak</th>
-                            <th class="px-3 py-3.5">Status Corong</th>
-                            <th class="px-3 py-3.5">Follow Up</th>
-                            <th class="px-3 py-3.5 text-right">Aksi</th>
+                            <th class="px-3 py-3.5">
+                                {{ t('Contact & phone') }}
+                            </th>
+                            <th class="px-3 py-3.5">{{ t('Source') }}</th>
+                            <th class="px-3 py-3.5">
+                                {{ t('Estimated value') }}
+                            </th>
+                            <th class="px-3 py-3.5">
+                                {{ t('Pipeline stage') }}
+                            </th>
+                            <th class="px-3 py-3.5">{{ t('Follow-up') }}</th>
+                            <th class="px-3 py-3.5 text-right">
+                                {{ t('Actions') }}
+                            </th>
                         </tr>
                     </thead>
                     <tbody
@@ -840,8 +934,13 @@ function exportCsv(): void {
                                 colspan="7"
                                 class="py-8 text-center text-slate-400"
                             >
-                                Tidak ada prospek yang sesuai dengan kriteria
-                                filter.
+                                {{
+                                    t('No :lead match the filter.', {
+                                        lead: t(
+                                            terms.lead ?? 'Leads / CRM',
+                                        ).toLowerCase(),
+                                    })
+                                }}
                             </td>
                         </tr>
 
@@ -895,7 +994,7 @@ function exportCsv(): void {
                             <td
                                 class="px-3 py-3 font-bold text-slate-900 dark:text-slate-100"
                             >
-                                {{ formatRupiah(lead.estimatedValue) }}
+                                {{ money(lead.estimatedValue) }}
                             </td>
                             <td class="px-3 py-3">
                                 <select
@@ -933,7 +1032,13 @@ function exportCsv(): void {
                                     <button
                                         v-if="lead.status === 'won'"
                                         :disabled="convertingId === lead.id"
-                                        title="Konversi ke Proyek"
+                                        :title="
+                                            t('Convert to :project', {
+                                                project: t(
+                                                    terms.project ?? 'Projects',
+                                                ),
+                                            })
+                                        "
                                         class="flex items-center gap-1 rounded bg-emerald-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-emerald-700 disabled:opacity-50"
                                         @click="convertLead(lead)"
                                     >
@@ -941,7 +1046,7 @@ function exportCsv(): void {
                                             class="material-symbols-outlined text-[14px]"
                                             >rocket_launch</span
                                         >
-                                        <span>Proyek</span>
+                                        <span>{{ t('Convert') }}</span>
                                     </button>
                                     <button
                                         class="rounded p-1 text-slate-400 hover:text-blue-600"
@@ -973,9 +1078,15 @@ function exportCsv(): void {
         <Modal
             :is-open="isModalOpen"
             :title="
-                editingLead ? 'Edit Prospek Leads' : 'Tambah Prospek Klien Baru'
+                editingLead
+                    ? t('Edit :lead', { lead: t(terms.lead ?? 'Leads / CRM') })
+                    : t('New :lead', { lead: t(terms.lead ?? 'Leads / CRM') })
             "
-            subtitle="Masukkan detail kebutuhan calon klien untuk corong penjualan."
+            :subtitle="
+                t(
+                    'Enter the details of a potential client for your sales pipeline.',
+                )
+            "
             @close="isModalOpen = false"
         >
             <form
@@ -984,13 +1095,13 @@ function exportCsv(): void {
             >
                 <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <div>
-                        <label :class="labelClass"
-                            >Nama Instansi / Perusahaan *</label
-                        >
+                        <label :class="labelClass">{{
+                            t('Company name *')
+                        }}</label>
                         <input
                             v-model="form.company_name"
                             required
-                            placeholder="Contoh: PT Graha Finansial"
+                            :placeholder="t('e.g. Sejahtera Cooperative')"
                             :class="inputClass"
                         />
                         <p
@@ -1002,12 +1113,12 @@ function exportCsv(): void {
                     </div>
 
                     <div>
-                        <label :class="labelClass"
-                            >Nama Kontak Person (PIC Klien)</label
-                        >
+                        <label :class="labelClass">{{
+                            t('Contact person')
+                        }}</label>
                         <input
                             v-model="form.contact_name"
-                            placeholder="Contoh: Pak Hendra (Direktur)"
+                            :placeholder="t('e.g. Budi (owner)')"
                             :class="inputClass"
                         />
                         <p
@@ -1021,9 +1132,9 @@ function exportCsv(): void {
 
                 <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <div>
-                        <label :class="labelClass"
-                            >No. WhatsApp / Telepon</label
-                        >
+                        <label :class="labelClass">{{
+                            t('WhatsApp / phone')
+                        }}</label>
                         <input
                             v-model="form.phone"
                             placeholder="0812-8899-xxxx"
@@ -1032,11 +1143,13 @@ function exportCsv(): void {
                     </div>
 
                     <div>
-                        <label :class="labelClass">Email Klien</label>
+                        <label :class="labelClass">{{
+                            t('Client email')
+                        }}</label>
                         <input
                             v-model="form.email"
                             type="email"
-                            placeholder="klien@perusahaan.com"
+                            :placeholder="t('client@example.com')"
                             :class="inputClass"
                         />
                         <p
@@ -1050,22 +1163,24 @@ function exportCsv(): void {
 
                 <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <div>
-                        <label :class="labelClass"
-                            >Kebutuhan Proyek yang Diminati</label
-                        >
+                        <label :class="labelClass">{{
+                            t('What are they interested in?')
+                        }}</label>
                         <input
                             v-model="form.potential_project"
-                            placeholder="Contoh: Web Portal Investasi & CRM"
+                            :placeholder="t('e.g. Daily catering package')"
                             :class="inputClass"
                         />
                     </div>
 
                     <div>
-                        <label :class="labelClass">Sumber Leads</label>
+                        <label :class="labelClass">{{ t('Source') }}</label>
                         <input
                             v-model="form.source"
                             list="lead-sources"
-                            placeholder="Website Alfatech"
+                            :placeholder="
+                                t('e.g. Website, referral, social media')
+                            "
                             :class="inputClass"
                         />
                         <datalist id="lead-sources">
@@ -1080,9 +1195,9 @@ function exportCsv(): void {
 
                 <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
                     <div>
-                        <label :class="labelClass"
-                            >Estimasi Nilai Kontrak (Rp)</label
-                        >
+                        <label :class="labelClass">{{
+                            t('Estimated contract value (Rp)')
+                        }}</label>
                         <input
                             v-model.number="form.estimated_value"
                             type="number"
@@ -1098,7 +1213,9 @@ function exportCsv(): void {
                     </div>
 
                     <div>
-                        <label :class="labelClass">Status Tahapan CRM</label>
+                        <label :class="labelClass">{{
+                            t('Pipeline stage')
+                        }}</label>
                         <select
                             v-model="form.status"
                             :class="[inputClass, 'cursor-pointer']"
@@ -1114,23 +1231,27 @@ function exportCsv(): void {
                     </div>
 
                     <div>
-                        <label :class="labelClass">Jadwal Follow Up</label>
+                        <label :class="labelClass">{{
+                            t('Follow-up schedule')
+                        }}</label>
                         <input
                             v-model="form.next_follow_up"
-                            placeholder="Contoh: Besok, 10:00 WIB"
+                            :placeholder="t('e.g. Tomorrow, 10:00')"
                             :class="inputClass"
                         />
                     </div>
                 </div>
 
                 <div>
-                    <label :class="labelClass"
-                        >Catatan Kebutuhan &amp; Hasil Diskusi</label
-                    >
+                    <label :class="labelClass">{{
+                        t('Notes & discussion')
+                    }}</label>
                     <textarea
                         v-model="form.notes"
                         rows="3"
-                        placeholder="Catatan hasil percakapan atau requirement khusus klien..."
+                        :placeholder="
+                            t('Conversation notes or special requests...')
+                        "
                         :class="textareaClass"
                     />
                 </div>
@@ -1143,7 +1264,7 @@ function exportCsv(): void {
                         class="rounded-xl px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
                         @click="isModalOpen = false"
                     >
-                        Batal
+                        {{ t('Cancel') }}
                     </button>
                     <button
                         type="submit"
@@ -1151,7 +1272,11 @@ function exportCsv(): void {
                         class="rounded-xl bg-[#1e40af] px-5 py-2 text-xs font-bold text-white shadow-sm transition-all hover:bg-blue-700 disabled:opacity-50"
                     >
                         {{
-                            form.processing ? 'Menyimpan...' : 'Simpan Prospek'
+                            form.processing
+                                ? t('Saving...')
+                                : t('Save :lead', {
+                                      lead: t(terms.lead ?? 'Leads / CRM'),
+                                  })
                         }}
                     </button>
                 </div>

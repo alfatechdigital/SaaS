@@ -71,6 +71,20 @@ final class IndustryPreset
     }
 
     /**
+     * The tenant's word for a slot, already translated.
+     *
+     * Server-side messages and generated records use this so the wording
+     * matches the menu label the tenant sees. The fallback is the English
+     * dictionary key used when the preset has no value for the slot.
+     */
+    public static function label(?Team $team, string $slot, string $fallback = ''): string
+    {
+        $term = self::terms($team)[$slot] ?? $fallback;
+
+        return $term === '' ? '' : __($term);
+    }
+
+    /**
      * Every slot a preset may fill.
      *
      * @return array<int, string>

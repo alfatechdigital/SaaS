@@ -2,6 +2,8 @@
 import { computed, ref } from 'vue';
 import { Head, router, usePage } from '@inertiajs/vue3';
 import { pay as payRoute } from '@/routes/billing';
+import { useFormat } from '@/composables/useFormat';
+import { useTranslations } from '@/composables/useTranslations';
 import type {
     InvoiceRow,
     PlanFeature,
@@ -32,6 +34,8 @@ const props = defineProps<{
 }>();
 
 const page = usePage();
+const { t } = useTranslations();
+const { money, date } = useFormat();
 const teamSlug = computed(() => page.props.currentTeam?.slug ?? '');
 
 const payingInvoice = ref<string | null>(null);
@@ -42,11 +46,11 @@ const cardClass =
 const intervalLabel = computed(() => {
     switch (props.subscription?.interval) {
         case 'monthly':
-            return 'Bulanan';
+            return t('Monthly');
         case 'yearly':
-            return 'Tahunan';
+            return t('Yearly');
         default:
-            return 'Belum ada pembayaran';
+            return t('No payment yet');
     }
 });
 
@@ -65,27 +69,8 @@ const aiPercent = computed(() =>
         : 0,
 );
 
-function formatRupiah(value: number | null): string {
-    if (value === null) {
-        return '—';
-    }
-
-    return new Intl.NumberFormat('id-ID', {
-        style: 'currency',
-        currency: 'IDR',
-        maximumFractionDigits: 0,
-    }).format(value);
-}
-
-function formatDate(value: string | null): string {
-    if (!value) {
-        return '—';
-    }
-
-    return new Intl.DateTimeFormat('id-ID', {
-        dateStyle: 'medium',
-        timeZone: 'Asia/Jakarta',
-    }).format(new Date(value));
+function price(value: number | null): string {
+    return value === null ? '—' : money(value);
 }
 
 function pay(invoice: InvoiceRow): void {
@@ -105,18 +90,21 @@ function pay(invoice: InvoiceRow): void {
 </script>
 
 <template>
-    <Head title="Paket saya" />
+    <Head :title="t('My plan')" />
 
     <div class="space-y-6">
         <div>
             <h1
                 class="text-xl font-bold text-slate-900 sm:text-2xl dark:text-slate-100"
             >
-                Paket saya
+                {{ t('My plan') }}
             </h1>
             <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">
-                Paket yang aktif, fitur yang menyertainya, kuota yang berlaku,
-                dan tagihan yang belum lunas.
+                {{
+                    t(
+                        'The active plan, its features, the quotas that apply and unpaid invoices.',
+                    )
+                }}
             </p>
         </div>
 
@@ -169,7 +157,7 @@ function pay(invoice: InvoiceRow): void {
                         <dt
                             class="text-[11px] text-slate-500 dark:text-slate-400"
                         >
-                            Siklus tagihan
+                            {{ t('Billing cycle') }}
                         </dt>
                         <dd
                             class="mt-1 font-bold text-slate-800 dark:text-slate-200"
@@ -183,17 +171,15 @@ function pay(invoice: InvoiceRow): void {
                         <dt
                             class="text-[11px] text-slate-500 dark:text-slate-400"
                         >
-                            Berlaku sampai
+                            {{ t('Valid until') }}
                         </dt>
                         <dd
                             class="mt-1 font-bold text-slate-800 dark:text-slate-200"
                         >
                             {{
                                 subscription?.status === 'trialing'
-                                    ? formatDate(subscription.trialEndsAt)
-                                    : formatDate(
-                                          subscription?.periodEnd ?? null,
-                                      )
+                                    ? date(subscription.trialEndsAt)
+                                    : date(subscription?.periodEnd ?? null)
                             }}
                         </dd>
                     </div>
@@ -203,12 +189,12 @@ function pay(invoice: InvoiceRow): void {
                         <dt
                             class="text-[11px] text-slate-500 dark:text-slate-400"
                         >
-                            Harga bulanan
+                            {{ t('Monthly price') }}
                         </dt>
                         <dd
                             class="mt-1 font-bold text-slate-800 dark:text-slate-200"
                         >
-                            {{ formatRupiah(plan.priceMonthly) }}
+                            {{ price(plan.priceMonthly) }}
                         </dd>
                     </div>
                     <div
@@ -217,12 +203,12 @@ function pay(invoice: InvoiceRow): void {
                         <dt
                             class="text-[11px] text-slate-500 dark:text-slate-400"
                         >
-                            Harga tahunan
+                            {{ t('Yearly price') }}
                         </dt>
                         <dd
                             class="mt-1 font-bold text-slate-800 dark:text-slate-200"
                         >
-                            {{ formatRupiah(plan.priceYearly) }}
+                            {{ price(plan.priceYearly) }}
                         </dd>
                     </div>
                 </dl>
@@ -231,7 +217,7 @@ function pay(invoice: InvoiceRow): void {
                     <h3
                         class="text-sm font-bold text-slate-900 dark:text-slate-100"
                     >
-                        Fitur yang aktif
+                        {{ t('Included features') }}
                     </h3>
                     <ul class="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
                         <li
@@ -251,7 +237,7 @@ function pay(invoice: InvoiceRow): void {
                         <h4
                             class="text-xs font-bold tracking-wide text-slate-500 uppercase dark:text-slate-400"
                         >
-                            Add-on aktif
+                            {{ t('Active add-ons') }}
                         </h4>
                         <div class="mt-2 flex flex-wrap gap-2">
                             <span
@@ -268,9 +254,11 @@ function pay(invoice: InvoiceRow): void {
                 <p
                     class="mt-6 rounded-xl bg-slate-50 p-3 text-xs text-slate-600 dark:bg-slate-800/60 dark:text-slate-300"
                 >
-                    Perubahan paket (upgrade/downgrade) belum bisa dilakukan
-                    sendiri. Hubungi operator platform untuk mengubah paket atau
-                    membeli add-on.
+                    {{
+                        t(
+                            'Plan changes (upgrade/downgrade) are not self-service yet. Contact the platform operator to change the plan or buy an add-on.',
+                        )
+                    }}
                 </p>
             </div>
 
@@ -279,11 +267,14 @@ function pay(invoice: InvoiceRow): void {
                 <h2
                     class="text-base font-bold text-slate-900 dark:text-slate-100"
                 >
-                    Kuota terpakai
+                    {{ t('Quota usage') }}
                 </h2>
                 <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                    Angka yang sama dengan yang diperiksa server saat menambah
-                    anggota atau memakai fitur.
+                    {{
+                        t(
+                            'The same numbers the server checks when adding members or using a feature.',
+                        )
+                    }}
                 </p>
 
                 <div class="mt-5 space-y-5">
@@ -293,7 +284,7 @@ function pay(invoice: InvoiceRow): void {
                         >
                             <span
                                 class="font-semibold text-slate-700 dark:text-slate-200"
-                                >Pengguna</span
+                                >{{ t('Users') }}</span
                             >
                             <span class="text-slate-500 dark:text-slate-400">
                                 {{ usage.users.used }} / {{ usage.users.limit }}
@@ -315,7 +306,9 @@ function pay(invoice: InvoiceRow): void {
                         >
                             <span
                                 class="font-semibold text-slate-700 dark:text-slate-200"
-                                >AI generate ({{ usage.ai.period }})</span
+                                >{{ t('AI generate') }} ({{
+                                    usage.ai.period
+                                }})</span
                             >
                             <span class="text-slate-500 dark:text-slate-400">
                                 {{ usage.ai.used }} / {{ usage.ai.limit }}
@@ -333,7 +326,7 @@ function pay(invoice: InvoiceRow): void {
                             v-if="usage.ai.limit === 0"
                             class="mt-2 text-[11px] text-slate-500 dark:text-slate-400"
                         >
-                            Content AI tidak termasuk paket ini.
+                            {{ t('Content AI is not included in this plan.') }}
                         </p>
                     </div>
                 </div>
@@ -347,18 +340,21 @@ function pay(invoice: InvoiceRow): void {
                     <h2
                         class="text-base font-bold text-slate-900 dark:text-slate-100"
                     >
-                        Tagihan
+                        {{ t('Invoices') }}
                     </h2>
                     <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                        Bayar langsung dari sini; pembayaran dibuka di halaman
-                        Midtrans.
+                        {{
+                            t(
+                                'Pay right here; the payment page opens at Midtrans.',
+                            )
+                        }}
                     </p>
                 </div>
                 <span
                     v-if="!paymentEnabled"
                     class="rounded-full bg-amber-50 px-3 py-1 text-[11px] font-semibold text-amber-700 dark:bg-amber-950/50 dark:text-amber-300"
                 >
-                    Pembayaran online belum aktif
+                    {{ t('Online payments are not active yet') }}
                 </span>
             </div>
 
@@ -366,8 +362,11 @@ function pay(invoice: InvoiceRow): void {
                 v-if="invoices.length === 0"
                 class="mt-4 rounded-xl border border-dashed border-slate-200 p-4 text-sm text-slate-500 dark:border-slate-700 dark:text-slate-400"
             >
-                Belum ada tagihan. Tagihan pertama terbit saat periode berbayar
-                dimulai.
+                {{
+                    t(
+                        'No invoices yet. The first is issued when the paid period starts.',
+                    )
+                }}
             </p>
 
             <div v-else class="mt-4 overflow-x-auto">
@@ -376,12 +375,12 @@ function pay(invoice: InvoiceRow): void {
                         <tr
                             class="border-b border-slate-100 text-left text-[11px] font-bold tracking-wide text-slate-500 uppercase dark:border-slate-800 dark:text-slate-400"
                         >
-                            <th class="py-2 pr-3">Nomor</th>
-                            <th class="py-2 pr-3">Periode</th>
-                            <th class="py-2 pr-3">Jatuh tempo</th>
-                            <th class="py-2 pr-3">Nominal</th>
-                            <th class="py-2 pr-3">Status</th>
-                            <th class="py-2 text-right">Aksi</th>
+                            <th class="py-2 pr-3">{{ t('Number') }}</th>
+                            <th class="py-2 pr-3">{{ t('Period') }}</th>
+                            <th class="py-2 pr-3">{{ t('Due date') }}</th>
+                            <th class="py-2 pr-3">{{ t('Amount') }}</th>
+                            <th class="py-2 pr-3">{{ t('Status') }}</th>
+                            <th class="py-2 text-right">{{ t('Actions') }}</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -398,18 +397,18 @@ function pay(invoice: InvoiceRow): void {
                             <td
                                 class="py-3 pr-3 text-slate-600 dark:text-slate-300"
                             >
-                                {{ formatDate(invoice.periodStart) }} –
-                                {{ formatDate(invoice.periodEnd) }}
+                                {{ date(invoice.periodStart) }} –
+                                {{ date(invoice.periodEnd) }}
                             </td>
                             <td
                                 class="py-3 pr-3 text-slate-600 dark:text-slate-300"
                             >
-                                {{ formatDate(invoice.dueAt) }}
+                                {{ date(invoice.dueAt) }}
                             </td>
                             <td
                                 class="py-3 pr-3 font-semibold text-slate-800 dark:text-slate-200"
                             >
-                                {{ formatRupiah(invoice.amount) }}
+                                {{ price(invoice.amount) }}
                             </td>
                             <td class="py-3 pr-3">
                                 <span
@@ -439,15 +438,19 @@ function pay(invoice: InvoiceRow): void {
                                 >
                                     {{
                                         payingInvoice === invoice.number
-                                            ? 'Membuka…'
-                                            : 'Bayar'
+                                            ? t('Opening...')
+                                            : t('Pay')
                                     }}
                                 </button>
                                 <span
                                     v-else-if="invoice.paidAt"
                                     class="text-xs text-slate-500 dark:text-slate-400"
                                 >
-                                    Lunas {{ formatDate(invoice.paidAt) }}
+                                    {{
+                                        t('Paid on :date', {
+                                            date: date(invoice.paidAt),
+                                        })
+                                    }}
                                 </span>
                                 <span v-else class="text-xs text-slate-400"
                                     >—</span
