@@ -1,7 +1,7 @@
 # Generalisasi Backend Tenant (TBU) — Spesifikasi & Rencana Bertahap
 
 > **Tanggal spec:** 2027-01-01
-> **Status:** 🚧 **Tahap A–E selesai (2027-01-02).** Halaman modul, invoice publik, auth/akun, panel platform, template publik, email/notifikasi, landing dwibahasa, dan SEO dwibahasa memakai kamus. Sisa Tahap F (hardening, QA matrix, dokumentasi, rollout & rollback).
+> **Status:** ✅ **Tahap A–F selesai (2027-01-02).** Seluruh permukaan (13 halaman modul, invoice publik, auth/akun, panel platform, template publik, email/notifikasi, landing dwibahasa, SEO dwibahasa) memakai kamus; helper format lama dihapus; command backfill, dokumentasi, dan latihan rollback tersedia.
 > **Kode pekerjaan:** `TBU` (Tenant Backend untuk Umum)
 > **Konteks:** pasca launching 2027-01-01, masuk **gelombang 2** (lihat [implementation-schedule.md](implementation-schedule.md)).
 > **Inventaris teks & temuan audit pendamping:** [tenant-backend-inventaris-teks.md](tenant-backend-inventaris-teks.md)
@@ -477,6 +477,8 @@ Per halaman: pindahkan literal ke kamus, ganti label status ke `*Label` dari res
 
 **Catatan E3 + E5 + E6:** kamus 1.057 → 1.107 entri; allowlist legacy 56 → 36 key. Test yang menyesuaikan: `WhatsAppBotTest` (balasan bot kini lewat kamus; `next_follow_up` null), `PlatformLandingSeederTest` + `PlatformLandingEditorTest` (payload `{locale, …}`), `LandingPageTest` (`save('en', …)`). Verifikasi akhir Tahap E: `php artisan test` penuh **862 test / 27.603 assertion hijau**, PHPStan **0 error**, Pint bersih, `npm run types:check` bersih, `npm run build` bersih, `vp check resources/js lang tests/Fixtures` bersih (markdown `docs/**` masih baseline lama).
 
+**Catatan Tahap F:** `TeamRole::label()` akhirnya lewat kamus (OQ-TBU-07) sehingga `role_label` di halaman Tim dan badge peran di Pengaturan ikut bahasa aktif; key `Owner` dipakai khusus untuk peran (ID `Pemilik`), sedangkan kolom "penanggung jawab" di halaman konten memakai key baru `Person in charge`. Kamus 1.107 → 1.110 entri. Verifikasi: `php artisan test` penuh **872 test hijau**, PHPStan 0 error, Pint bersih, `npm run types:check`, `npm run build`, `npm run build:ssr`, `vp check resources/js lang tests/Fixtures` bersih.
+
 **Acceptance (per halaman):** `grep` template tidak menemukan teks tampil literal; kedua bahasa lengkap; `npm run types:check` & `npm run build` bersih; test halaman terkait hijau setelah assertion disesuaikan.
 
 ### Tahap E — Halaman publik, auth, email, panel platform, landing (±3 hari)
@@ -494,12 +496,12 @@ Per halaman: pindahkan literal ke kamus, ganti label status ke `*Label` dari res
 
 ### Tahap F — Hardening, dokumentasi, rollout (±1,5 hari)
 
-- [ ] F1. Full suite (`php artisan test`), PHPStan, Pint, `npm run types:check`, `npm run build`, `npm run build:ssr`.
-- [ ] F2. Smoke test dwibahasa untuk jalur Basic (onboarding → profil → publik → form kontak → email).
-- [ ] F3. Dokumentasi: `README.md` (§Preferensi Tenant, §Cara Mengakses), [deployment checklist](../operations/deployment-checklist.md) (env `APP_LOCALE`, langkah migrasi), glosarium istilah EN/ID.
-- [ ] F4. Rollout: backfill `teams.settings.locale`/`industry` untuk tenant lama (lihat §13), lalu nyalakan default `en` untuk tenant baru.
-- [ ] F5. Latihan rollback lewat `TENANCY_LOCALES=id` + `config:clear` (§5.15) — pastikan switcher hilang dan tidak ada error.
-- [ ] F6. QA matrix locale × preset × paket + cek pemotongan teks ([runbook](tenant-backend-runbook.md#3-qa-matrix--cek-panjang-teks)).
+- [x] F1. Full suite (`php artisan test`), PHPStan, Pint, `npm run types:check`, `npm run build`, `npm run build:ssr`. **Selesai 2027-01-02**: `formatRupiah`, `formatRupiahShort`, `formatDateId`, `formatDateTimeId`, `formatTimeAgo` dihapus dari `utils/formatters.ts` (tidak ada pemakai lagi); seluruh gate hijau.
+- [x] F2. Smoke test dwibahasa untuk jalur Basic (onboarding → profil → publik → form kontak → email). **Selesai 2027-01-02**: `tests/Feature/BilingualBasicJourneyTest.php` — pendaftaran dari halaman `id` menetapkan `teams.settings.locale = id` + preset pilihan, dashboard & halaman publik (`og:locale` `id_ID`, `inLanguage` `id`) tetap Indonesia, form kontak mengirim email berbahasa Indonesia; jalur `en` mendapat `locale = en` + preset `general`.
+- [x] F3. Dokumentasi: `README.md` (§Preferensi Tenant, §Cara Mengakses), [deployment checklist](../operations/deployment-checklist.md) (env `APP_LOCALE`, langkah migrasi), glosarium istilah EN/ID. **Selesai 2027-01-02**: README mendapat bagian **Bahasa & Kosakata Tenant** (resolusi locale, siapa boleh mengganti, saklar rilis, preset, teks tersimpan, tenant lama) dan kalimat default `config('tenancy.defaults.*')` diperbarui (`locale` `en`, `industry` `general`); checklist deployment menambah baris `APP_LOCALE`/`TENANCY_LOCALES`, langkah backfill sebelum switcher dinyalakan, dan langkah rollback khusus bahasa; runbook mendapat **§5 Glosarium istilah (EN ↔ ID)**; `TeamRole::label()` ikut lewat kamus (OQ-TBU-07).
+- [x] F4. Rollout: backfill `teams.settings.locale`/`industry` untuk tenant lama (lihat §13), lalu nyalakan default `en` untuk tenant baru. **Selesai 2027-01-02**: command `tenancy:backfill-localization` (opsi `--dry-run`) mengisi `locale = id` + `industry = software_house` hanya untuk tenant yang belum punya nilai sah, idempoten, tidak menyentuh `users.locale`; test `tests/Feature/Configuration/BackfillTenantLocalizationTest.php`. Default `en` untuk tenant baru sudah aktif sejak Tahap A.
+- [x] F5. Latihan rollback lewat `TENANCY_LOCALES=id` + `config:clear` (§5.15) — pastikan switcher hilang dan tidak ada error. **Dilatih 2027-01-02**: `TENANCY_LOCALES=id` → `config('tenancy.locales')` = `['id']`, `Locale::options()` tinggal satu opsi (switcher disembunyikan oleh `locales.length > 1`), `Locale::isAllowed('en')` = false, default = `id`, 28 test locale/landing hijau; `.env` dikembalikan ke `en,id` + `config:clear` dan diverifikasi kembali.
+- [x] F6. QA matrix locale × preset × paket + cek pemotongan teks ([runbook](tenant-backend-runbook.md#3-qa-matrix--cek-panjang-teks)). **Sisi otomatis selesai 2027-01-02** lewat `tests/Feature/LocaleRenderMatrixTest.php` (5 kombinasi runbook 3.1: dashboard, Pengaturan, dan halaman publik selalu render 200 dengan `locale` + `industry` yang benar). **Sisa manual:** pemeriksaan visual potongan teks di sidebar/tabel/modal pada desktop & mobile (runbook §3.2–3.3) — tidak bisa diverifikasi tanpa peramban sungguhan.
 
 ---
 

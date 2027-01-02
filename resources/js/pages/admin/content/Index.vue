@@ -525,7 +525,9 @@ function removeContent(content: ContentItem): void {
                             <th class="px-3 py-3">{{ t('Platform') }}</th>
                             <th class="px-3 py-3">{{ t('Schedule') }}</th>
                             <th class="px-3 py-3">{{ t('Status') }}</th>
-                            <th class="px-3 py-3">{{ t('Owner') }}</th>
+                            <th class="px-3 py-3">
+                                {{ t('Person in charge') }}
+                            </th>
                             <th class="px-3 py-3 text-right">
                                 {{ t('Actions') }}
                             </th>
@@ -728,7 +730,9 @@ function removeContent(content: ContentItem): void {
                     </div>
 
                     <div>
-                        <label :class="labelClass">{{ t('Owner') }}</label>
+                        <label :class="labelClass">{{
+                            t('Person in charge')
+                        }}</label>
                         <select
                             v-model="form.assignee_id"
                             :class="[inputClass, 'cursor-pointer']"

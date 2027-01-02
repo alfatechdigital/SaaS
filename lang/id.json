@@ -392,7 +392,7 @@
     "Title & format": "Judul & Format",
     "Platform": "Platform",
     "Schedule": "Jadwal Tayang",
-    "Owner": "Penanggung Jawab",
+    "Owner": "Pemilik",
     "No :content match.": "Tidak ada :content yang cocok.",
     "Edit :content": "Ubah :content",
     "Plan your publishing material.": "Rencanakan materi publikasi Anda.",
@@ -1105,5 +1105,8 @@
     "Reload": "Muat ulang",
     "Save landing": "Simpan landing",
     "Content language": "Bahasa konten",
-    "The public page prospects see. Prices follow the plan catalogue and are not filled in here.": "Isi halaman publik yang dilihat calon pelanggan. Harga mengikuti katalog paket, bukan diisi di sini."
+    "The public page prospects see. Prices follow the plan catalogue and are not filled in here.": "Isi halaman publik yang dilihat calon pelanggan. Harga mengikuti katalog paket, bukan diisi di sini.",
+    "Admin": "Admin",
+    "Member": "Anggota",
+    "Person in charge": "Penanggung Jawab"
 }

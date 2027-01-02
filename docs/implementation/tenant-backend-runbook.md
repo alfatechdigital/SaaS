@@ -1,7 +1,7 @@
 # Runbook — Bahasa, Preset Industri, dan QA Teks (TBU)
 
 > **Tanggal:** 2027-01-01
-> **Status:** 📋 Pendamping [tenant-backend-generalisasi.md](tenant-backend-generalisasi.md). Dipakai **setelah** spec itu disetujui dan Tahap A–E dikerjakan.
+> **Status:** ✅ Pendamping [tenant-backend-generalisasi.md](tenant-backend-generalisasi.md). Tahap A–E selesai 2027-01-02; runbook dipakai untuk menambah bahasa/preset dan menjalankan QA dwibahasa.
 > **Untuk:** developer/agen yang menambah bahasa, menambah preset, atau menjalankan QA dwibahasa.
 
 ---
@@ -96,7 +96,34 @@ Perintah `tenancy:backfill-localization` dibuat di Tahap F (spek §13) — nama 
 
 ---
 
-## 5. Terkait
+## 5. Glosarium istilah (EN ↔ ID)
+
+Kamus memakai kalimat **Inggris** sebagai key, jadi tabel ini yang menjembatani kosakata Inggris di kode dengan kata Indonesia yang dilihat pengguna. Semua nilai ada di `lang/id.json`; ubah di sana, bukan di tabel ini.
+
+| Istilah Inggris (key / kode) | Indonesia | Catatan |
+| --- | --- | --- |
+| `Projects` (slot `project`) | Proyek | Modul pekerjaan klien; preset `general` memakai "Work". |
+| `Leads / CRM` (slot `lead`) | Prospek / CRM | Preset `general` memakai "Inquiries". |
+| `Social content` (slot `content`) | Konten | |
+| `Portfolio` (slot `portfolio`) | Portofolio | Preset `general` memakai "Showcase". |
+| `Company profile` (slot `profile`) | Profil Perusahaan | Preset `general` memakai "Business profile". |
+| `Finance` (slot `finance`) / `Invoices` (slot `invoice`) | Keuangan / Invoice | |
+| `Team` (slot `member`) / `Company` (slot `tenant`) | Tim / Perusahaan | |
+| `Tasks` (slot `task`) | Tugas | |
+| `Dashboard`, `Settings`, `My plan`, `Activity log`, `WhatsApp` | Dashboard, Pengaturan, Paket saya, Log Aktivitas, WhatsApp | Nama modul tetap. |
+| `Owner` / `Admin` / `Member` | Pemilik / Admin / Anggota | `TeamRole::label()` lewat kamus (OQ-TBU-07 diputuskan: diterjemahkan). Key `Owner` khusus peran; penanggung jawab di halaman konten memakai key `Person in charge`. |
+| `Trial`, `Active`, `Past due`, `Cancelled`, `Expired` | Masa uji coba, Aktif, Menunggak, Dibatalkan, Kedaluwarsa | `SubscriptionStatus`. |
+| `Unpaid`, `Paid`, `Refunded`, `Cancelled` | Belum dibayar, Lunas, Dikembalikan, Dibatalkan | `InvoiceStatus` / `CustomerInvoiceStatus`; tombol pembatalan memakai key `Void` → "Batalkan". |
+| `Added :entity`, `:entity created` | Menambahkan :entity, :entity ditambahkan | Template `activity_logs` untuk entri baru. |
+| `Lead`, `Negotiation`, `Deal`, `In development`, `Review`, `Completed`, `Cancelled` | Lead, Negosiasi, Deal, Pengembangan, Review, Selesai, Dibatalkan | `ProjectStatus`. |
+| `To do`, `In progress`, `Done` | Belum dikerjakan, Dikerjakan, Selesai | `TaskStatus`; `Low/Medium/High` → Rendah/Sedang/Tinggi. |
+| `General`, `Software house`, `Agency`, `Retail & SME`, `School` | Umum, Software house, Agensi, Ritel & UMKM, Sekolah | Label preset di kartu "Jenis usaha". |
+
+Istilah yang **tidak** boleh diterjemahkan di kode: nilai enum tersimpan (`development`, `project_income`, `tenant.created`, `entity_type`), key `Feature` (`project_management`, …), nama kolom, dan nama rute.
+
+---
+
+## 6. Terkait
 
 - [tenant-backend-generalisasi.md](tenant-backend-generalisasi.md) — spec, keputusan, tahap.
 - [tenant-backend-inventaris-teks.md](tenant-backend-inventaris-teks.md) — inventaris teks & peta kosakata.

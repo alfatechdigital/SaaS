@@ -32,6 +32,7 @@ Aplikasi ini **multi-tenant**: satu instalasi bisa melayani banyak tim/perusahaa
 - [Akun Demo](#akun-demo)
 - [Multi-Tenancy & Hak Akses](#multi-tenancy--hak-akses)
 - [Storage Tenant](#storage-tenant)
+- [Bahasa & Kosakata Tenant](#bahasa--kosakata-tenant)
 - [Perintah Penting](#perintah-penting)
 - [Audit Platform & Backup](#audit-platform--backup)
 - [Struktur Proyek](#struktur-proyek)
@@ -399,7 +400,7 @@ Tiga jalur yang harus tetap sadar tenant di luar database:
     ```
 
 - **Log** otomatis membawa `team_id` selama tenant aktif. `TenantContext::forget()` — dipanggil middleware per request dan listener per job — membersihkannya lagi, jadi baris log job berikutnya tidak salah tenant.
-- **Preferensi tenant** dibaca lewat `$team->setting('timezone')`, bukan dari JSON mentah. Urutan nilainya: nilai tersimpan → default yang dikirim pemanggil → `config('tenancy.defaults.*')` (`locale` `id`, `timezone` `Asia/Jakarta`, `currency` `IDR`). Menulis memakai `$team->setSetting('locale', 'en')`.
+- **Preferensi tenant** dibaca lewat `$team->setting('timezone')`, bukan dari JSON mentah. Urutan nilainya: nilai tersimpan → default yang dikirim pemanggil → `config('tenancy.defaults.*')` (`locale` `en`, `industry` `general`, `timezone` `Asia/Jakarta`, `currency` `IDR`). Menulis memakai `$team->setSetting('locale', 'en')`.
 
 **Job latar belakang** harus `extends App\Jobs\TenantJob`, bukan `implements ShouldQueue` langsung. Job seperti itu membawa `team_id` di payload dan `handle()`-nya (sudah `final`) memasang konteks tenant sebelum pekerjaan dimulai, jadi query ber-scope, `TenantCache`, dan `TenantStorage` bekerja seperti di dalam request:
 
@@ -416,6 +417,23 @@ PruneTenantFiles::dispatch($team->id);
 ```
 
 Job untuk tenant yang sudah dihapus dilewati dengan satu baris log, bukan digagalkan. Tugas terjadwal yang menyentuh model tenant-scoped wajib iterasi tenant dengan `TenantContext::runFor()` — atau dispatch `TenantJob`.
+
+---
+
+## Bahasa & Kosakata Tenant
+
+Aplikasi ini dwibahasa: **Inggris (`en`, default) dan Indonesia (`id`)**. Semua teks UI, pesan validasi, email, dan halaman publik lewat kamus `lang/*.json`; tidak ada string yang ditempel langsung di template atau controller. Desain lengkap ada di [spec TBU](docs/implementation/tenant-backend-generalisasi.md) dan [runbook](docs/implementation/tenant-backend-runbook.md).
+
+- **Bahasa ditentukan server.** `App\Support\Locale` memilih locale per request lalu mengirimnya sebagai prop `locale`, sehingga render SSR dan browser memakai kamus yang sama.
+- **Urutan resolusi.** Dengan tenant: `users.locale` → `teams.settings.locale` → `config('tenancy.defaults.locale')`. Tanpa tenant (landing, halaman auth, login operator): `users.locale` → cookie `locale` → default. Cookie tamu **tidak pernah** mengalahkan bahasa tenant di halaman publik.
+- **Siapa yang bisa mengganti.** Anggota mengganti bahasanya sendiri lewat menu akun (`PATCH /settings/profile/locale`); Owner/Admin mengganti bahasa bawaan tenant di **Pengaturan → Bahasa** (`PUT /{team}/settings/locale`); tamu memakai switcher di landing/auth/`/platform/login` (`POST /locale` → cookie 1 tahun).
+- **Saklar rilis.** `TENANCY_LOCALES` (default `en,id`) adalah daftar bahasa **sekaligus** saklar rilis: nilai pertama = default, kode yang tidak ada di daftar diabaikan saat resolusi. Set `TENANCY_LOCALES=id` + `php artisan config:clear` untuk membekukan UI ke Bahasa Indonesia tanpa deploy dan tanpa menyentuh data (rollback). Bila daftar hanya satu bahasa, switcher otomatis tidak tampil.
+- **Mata uang dikunci `IDR`** dan `teams.settings.timezone` (default `Asia/Jakarta`) dibaca untuk format tanggal; angka dan tanggal diformat lewat `Intl` sesuai locale (`useFormat()` di frontend, `Locale::forTenant()` di server).
+- **Kosakata modul (preset industri).** `teams.settings.industry` memilih preset di `config/industry_presets.php` (mis. `general`, `software_house`, `agency`, `retail_umkm`, `school`). Preset hanya mengganti **kata** (menu + judul modul, mis. "Projects" → "Work"); ia tidak pernah menambah fitur, mengubah izin, atau menyentuh data. Istilah preset disimpan sebagai kalimat Inggris dan diterjemahkan kamus, jadi satu preset berlaku di semua bahasa.
+- **Teks tersimpan.** `activity_logs.action`/`details` untuk entri baru ditulis sebagai kunci Inggris lalu diterjemahkan saat render; baris lama berbahasa Indonesia tetap tampil apa adanya. Landing platform disimpan per bahasa (`platform_settings['landing'] = { "en": {…}, "id": {…} }`); baris datar lama dibaca sebagai `id`.
+- **Tenant lama.** Sebelum `TENANCY_LOCALES=en,id` dinyalakan, jalankan `php artisan tenancy:backfill-localization` (idempoten): tenant yang ada mendapat `locale = id` + `industry = software_house`, tenant yang sudah memilih tidak disentuh. Tenant baru mengikuti bahasa yang sedang aktif saat mendaftar dan pilihan "jenis usaha" di formulir pendaftaran.
+
+Cara menambah bahasa atau preset: [runbook TBU](docs/implementation/tenant-backend-runbook.md) (bagian 1 dan 2). Glosarium istilah Inggris–Indonesia: [runbook TBU](docs/implementation/tenant-backend-runbook.md) bagian 6.
 
 ---
 

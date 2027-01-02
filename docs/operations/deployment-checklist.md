@@ -30,6 +30,8 @@
 | `APP_DEBUG`                                                                                    | `false`                           | Jangan pernah `true` di produksi.                                   |
 | `APP_URL`                                                                                      | `https://<domain>`                | Dipakai untuk callback Snap, tautan email pengingat, canonical/SEO. |
 | `APP_KEY`                                                                                      | hasil `key:generate`              | Jangan ganti setelah data terenkripsi ada.                          |
+| `APP_LOCALE`                                                                                   | `en`                              | Default bahasa aplikasi. `en` = bahasa Inggris, `id` = Indonesia.    |
+| `TENANCY_LOCALES`                                                                              | `en,id`                           | Daftar bahasa yang boleh dipilih **sekaligus saklar rilis**; nilai pertama = default. `id` saja = UI beku Bahasa Indonesia (rollback, TBU §5.15). |
 | `DB_CONNECTION`                                                                                | `mysql` (atau `pgsql`)            |                                                                     |
 | `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`                              | kredensial produksi               |                                                                     |
 | `CACHE_STORE`, `SESSION_DRIVER`, `QUEUE_CONNECTION`                                            | `redis`                           | Wajib sesuai `.env.example`.                                        |
@@ -47,6 +49,8 @@
 
 - [ ] `.env` final tidak berisi kredensial sandbox; tidak ada kunci/secret yang di-commit.
 - [ ] `php artisan config:clear` lalu `php artisan config:cache` (ulangi setelah setiap perubahan `.env`).
+- [ ] **Bahasa tenant lama sudah di-backfill sebelum `TENANCY_LOCALES=en,id` dinyalakan:** `php artisan tenancy:backfill-localization` (tanpa `--dry-run`). Tenant yang ada sebelum generalisasi mendapat `teams.settings.locale = id` + `teams.settings.industry = software_house`; tenant yang sudah memilih tidak disentuh dan `users.locale` tidak diubah. Idempoten — aman diulang.
+- [ ] Setelah backfill: `php artisan migrate --force` (migrasi `users.locale` ikut bila belum jalan) lalu bersihkan cache config sekali lagi.
 
 ## 3. Build & paket rilis (22 Des)
 
@@ -109,6 +113,7 @@
 
 - [ ] Sebelum cutover: simpan dump database lama + arsip rilis sebelumnya.
 - [ ] Bila deploy gagal: `php artisan down`, kembalikan kode ke rilis sebelumnya, restore dump MySQL (atau kembalikan `.env` ke SQLite + berkas SQLite backup untuk rollback penuh cutover), `php artisan config:clear`, `php artisan queue:restart`, restart SSR, `php artisan up`.
+- [ ] **Rollback khusus bahasa (tanpa deploy, tanpa menyentuh data):** set `TENANCY_LOCALES=id` di `.env`, lalu `php artisan config:clear`. UI kembali beku Bahasa Indonesia, switcher bahasa hilang (daftar locale tinggal satu), dan tidak ada error. Teruji di sesi 2027-01-02 (TBU Tahap F5).
 - [ ] Jangan restore sebagian tabel; restore penuh agar FK konsisten.
 - [ ] Setelah rollback: verifikasi login, halaman publik, dan pembayaran tidak menghasilkan link ganda (idempotensi tetap terjaga karena order id deterministik).
 - [ ] Catat insiden, waktu, dan langkah pemulihan di log operasional.
