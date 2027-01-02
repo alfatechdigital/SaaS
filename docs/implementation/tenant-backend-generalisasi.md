@@ -1,7 +1,7 @@
 # Generalisasi Backend Tenant (TBU) — Spesifikasi & Rencana Bertahap
 
 > **Tanggal spec:** 2027-01-01
-> **Status:** 📋 **Spec saja — belum ada kode yang diubah.** Dokumen ini disusun untuk disetujui dulu sebelum implementasi.
+> **Status:** 🚧 **Sedang dikerjakan — Tahap A selesai 2027-01-02**, Tahap B–F belum. Belum ada perubahan tampilan: kamus masih kosong, switcher bahasa baru ada di Tahap B.
 > **Kode pekerjaan:** `TBU` (Tenant Backend untuk Umum)
 > **Konteks:** pasca launching 2027-01-01, masuk **gelombang 2** (lihat [implementation-schedule.md](implementation-schedule.md)).
 > **Inventaris teks & temuan audit pendamping:** [tenant-backend-inventaris-teks.md](tenant-backend-inventaris-teks.md)
@@ -115,7 +115,7 @@ Berkas & isi:
 Aturan key:
 
 - Kalimat Inggris, huruf besar di awal, diakhiri titik bila kalimat penuh; placeholder `:name`.
-- **Tanpa key bertitik** (mis. `modules.project`): JSON loader Laravel memperlakukan `.` sebagai nesting. Isi test `DictionaryTest` untuk memastikan hanya bila keputusan itu berubah.
+- **Bukan key bergaya namespace** (mis. `modules.project`). Laravel mencari key JSON sebagai string utuh, jadi titik tidak merusak — tetapi kalimat sebagai key membuat kamus bisa dibaca manusia dan memaksa terjemahan Inggris sebagai default yang wajar. Dijaga `DictionaryTest`.
 - Tidak ada HTML di dalam string.
 - Nilai tidak boleh kosong; key yang ada di `en.json` wajib ada di `id.json`.
 
@@ -373,22 +373,24 @@ Aturan yang membuat peta ini bekerja (supaya developer lain tidak tersesat):
 
 Urutan wajib: **A → B → C → D → E → F**. Setiap tahap = satu PR fokus; jangan mencampur dengan rename domain atau pekerjaan gelombang 2 lain.
 
-### Tahap A — Fondasi bahasa di server (±1 hari AI)
+### Tahap A — Fondasi bahasa di server (±1 hari AI) — **Selesai 2027-01-02**
 
 **Tujuan:** locale bisa ditentukan, disimpan, dan dipakai di backend — tanpa mengubah tampilan.
 
-- [ ] A1. Migrasi aditif: `users.locale` nullable + cast/fillable di `User`.
-- [ ] A2. `App\Support\Locale` (resolusi dua konteks — ada tenant / tanpa tenant termasuk cookie guest, memvalidasi terhadap `config('tenancy.locales')`, §5.2).
-- [ ] A3. `config/tenancy.php`: tambah `locales` (env `TENANCY_LOCALES`, §5.15), ubah `defaults.locale` → `en`, tambah `defaults.industry` → `general`.
-- [ ] A4. Middleware `SetLocale` (route tenant + route publik + route guest) dan register di bootstrap; `Carbon::setLocale()`.
-- [ ] A5. `User implements HasLocalePreference`.
-- [ ] A6. Prop Inertia `locale`, `locales`, `prefs` di `HandleInertiaRequests`.
-- [ ] A7. `lang/en.json` + `lang/id.json` (boleh awalnya kosong) dan `lang/id/{validation,auth,passwords,pagination}.php`.
-- [ ] A8. Alias `@lang` (Vite + tsconfig) + `useTranslations()` + `translate()` (dipakai di A9), termasuk dukungan bentuk jamak `1 project|:count projects` (§5.1).
-- [ ] A9. `DictionaryTest`: paritas `en`↔`id`, tidak ada nilai kosong, tidak ada key bertitik (atau disepakati), semua literal `__(` di `app/` ada di kamus (dengan allowlist).
-- [ ] A10. Test saklar rilis: `TENANCY_LOCALES=id` membuat `en` tidak bisa dipilih dan resolusi jatuh ke `id` (§5.15).
+- [x] A1. Migrasi aditif: `users.locale` nullable + cast/fillable di `User`. (`2027_01_02_000001_add_locale_to_users_table.php`, `User::$locale`, `#[Fillable]`)
+- [x] A2. `App\Support\Locale` (resolusi dua konteks — ada tenant / tanpa tenant termasuk cookie guest, memvalidasi terhadap `config('tenancy.locales')`, §5.2).
+- [x] A3. `config/tenancy.php`: tambah `locales` (env `TENANCY_LOCALES`, §5.15), ubah `defaults.locale` → `en`, tambah `defaults.industry` → `general`; label switcher di `tenancy.locale_labels`. `.env.example` mendokumentasikan `TENANCY_LOCALES=en,id`.
+- [x] A4. Middleware `SetLocale` di grup `web` (mencakup route tenant, publik, guest/platform); `Carbon::setLocale()` ikut diset. Cookie `locale` dikecualikan dari enkripsi seperti `appearance`/`sidebar_state`.
+- [x] A5. `User implements HasLocalePreference` → `preferredLocale()` (nilai tak dikenal → `null`, jatuh ke locale request).
+- [x] A6. Prop Inertia `locale`, `locales`, `prefs` di `HandleInertiaRequests`; `prefs` = `{locale, currency, timezone}` tenant (bukan `current_team.settings`).
+- [x] A7. `lang/en.json` + `lang/id.json` (kosong) dan `lang/id/{validation,auth,passwords,pagination}.php` (pesan framework Indonesia).
+- [x] A8. Alias `@lang` (Vite + tsconfig) + `useTranslations()` + `translate()`, termasuk bentuk jamak `1 project|:count projects` (§5.1).
+- [x] A9. `tests/Unit/DictionaryTest.php`: paritas `en`↔`id`, nilai tidak kosong, key bukan gaya namespace, bentuk jamak seimbang, literal `__(`/`t(` wajib terdaftar (allowlist awal: `tests/Fixtures/legacy-translation-keys.json`, 118 key Indonesia lama; entri yang sudah diterjemahkan wajib dihapus).
+- [x] A10. Test saklar rilis ada di `LocaleResolutionTest::test_the_release_switch_limits_the_allowed_locales` (+ normalisasi daftar locale).
 
 **Acceptance:** request tenant dengan `users.locale='id'` menghasilkan `app()->getLocale() === 'id'` dan `lang/id.json` terbaca; tanpa kolom terisi jatuh ke default `en`; SSR dan klien menerima `locale` yang sama; `php artisan test --filter=Locale` hijau.
+
+**Catatan implementasi:** test baru `tests/Feature/Locale/LocaleResolutionTest.php` dan `LocaleSharedPropsTest.php`. Test regresi yang disesuaikan: `TenantSettingsTest` (default `locale` kini `en`). Verifikasi Tahap A: `php artisan test --filter='Locale|Dictionary'` hijau (18 test), regresi terarah 67 test hijau, PHPStan 0 error, Pint bersih, `npm run types:check`, `npm run build`, `npm run build:ssr` bersih. **Full suite** dijalankan terpisah di akhir sesi (permintaan pemilik produk).
 
 ### Tahap B — Kamus frontend & shell tenant (±2 hari)
 
@@ -508,7 +510,7 @@ Aturan pengerjaan:
 | --- | --- | --- |
 | Unit | `LocaleTest` | urutan resolusi (konteks ada tenant vs tanpa tenant); cookie guest tidak mengalahkan bahasa tenant; nilai tak dikenal → default; saklar `TENANCY_LOCALES` |
 | Unit | `IndustryPresetTest` | preset tak dikenal → `general`; `terms()` lengkap untuk semua slot (termasuk `tenant`, `member`); slot tak dikenal diabaikan |
-| Unit | `DictionaryTest` | paritas `en`↔`id`; nilai tidak kosong; konvensi key (tanpa titik); literal `__(`/`t(` terdaftar (allowlist eksplisit); bentuk jamak `|` seimbang |
+| Unit | `DictionaryTest` | paritas `en`↔`id`; nilai tidak kosong; key bukan gaya namespace; literal `__(`/`t(` terdaftar (allowlist eksplisit); bentuk jamak `|` seimbang; allowlist tidak basi |
 | Feature | `LocaleMiddlewareTest` | `app()->getLocale()` pada route tenant, halaman publik, panel platform, landing & auth |
 | Feature | `LocalePreferenceTest` | pengguna boleh override; member tidak boleh mengubah default tenant; validasi nilai |
 | Feature | `GuestLocaleTest` | `POST /locale` menyetel cookie; tidak butuh auth; di-throttle; tidak mengubah `users.locale` |
@@ -583,7 +585,7 @@ Catatan SSR: setiap test payload halaman publik juga harus memeriksa bahwa `loca
 2. **Sebelum Tahap F:** jalankan backfill satu kali (mis. command `tenancy:backfill-localization`):
    - semua tenant yang ada → `teams.settings.locale = 'id'`, `teams.settings.industry = 'software_house'` (kecuali sudah diisi);
    - pengguna tanpa preferensi → `users.locale = null` (mengikuti tenant).
-3. **Tahap F:** `TENANCY_LOCALES=en,id` dinyalakan dan `defaults.locale` → `en`; tenant baru mendapat `en` + preset `general` (atau pilihan "jenis usaha" saat daftar); tenant lama tidak berubah karena sudah punya nilai tersimpan. Switcher baru tampil setelah daftar berisi dua locale.
+3. **Tahap F:** `TENANCY_LOCALES=en,id` dinyalakan (`defaults.locale` sudah `en` sejak Tahap A); tenant baru mendapat `en` + preset `general` (atau pilihan "jenis usaha" saat daftar); tenant lama tidak berubah karena sudah punya nilai tersimpan. Switcher baru tampil setelah daftar berisi dua locale.
 4. Rollback: `TENANCY_LOCALES=id` + `php artisan config:clear` (§5.15).
 5. Tidak ada migrasi data konten; `teams.settings` hanya bertambah key.
 

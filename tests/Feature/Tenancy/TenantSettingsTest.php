@@ -33,7 +33,9 @@ class TenantSettingsTest extends TestCase
     {
         $team = Team::factory()->create();
 
-        $this->assertSame('id', $team->setting('locale'));
+        // Product default is English since ADR-18 (TBU-PDR-02); Indonesian is a
+        // supported locale, not the default.
+        $this->assertSame('en', $team->setting('locale'));
         $this->assertSame('Asia/Jakarta', $team->setting('timezone'));
         $this->assertSame('IDR', $team->setting('currency'));
     }
@@ -52,7 +54,7 @@ class TenantSettingsTest extends TestCase
     {
         $team = Team::factory()->create();
 
-        $this->assertSame('en', $team->setting('locale', 'en'));
+        $this->assertSame('id', $team->setting('locale', 'id'));
         $this->assertNull($team->setting('unknown_preference'));
     }
 

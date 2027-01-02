@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Models\Team;
 use App\Support\Entitlements;
+use App\Support\Locale;
 use App\Support\TenantContext;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -81,6 +82,28 @@ class HandleInertiaRequests extends Middleware
             'plan' => fn (): ?array => $user === null || ($team = $this->activeTeam($request)) === null
                 ? null
                 : $this->currentPlan($team),
+            // Locale is resolved on the server (ADR-18) and shipped as a prop so
+            // the SSR render and the browser render pick the same dictionary.
+            // Guests get the effective locale only — a switcher needs an account
+            // or the guest cookie route (Tahap B).
+            'locale' => fn (): string => app()->getLocale(),
+            'locales' => fn (): array => $user === null ? [] : Locale::options(),
+            // Display preferences, selected one by one on purpose:
+            // `current_team.settings` is never shipped to the frontend (it also
+            // holds the Google Analytics id). Currency stays IDR (TBU-PDR-09).
+            'prefs' => function () use ($request, $user): ?array {
+                $team = $user === null ? null : $this->activeTeam($request);
+
+                if ($team === null) {
+                    return null;
+                }
+
+                return [
+                    'locale' => (string) $team->setting('locale'),
+                    'currency' => (string) $team->setting('currency'),
+                    'timezone' => (string) $team->setting('timezone'),
+                ];
+            },
         ];
     }
 

@@ -31,6 +31,13 @@ declare module '@inertiajs/core' {
             features: string[];
             limits: Record<string, number>;
             plan: { code: string; name: string } | null;
+            locale: string;
+            locales: Array<{ value: string; label: string }>;
+            prefs: {
+                locale: string;
+                currency: string;
+                timezone: string;
+            } | null;
             teams: Team[];
             [key: string]: unknown;
         };
