@@ -1,7 +1,7 @@
 # Generalisasi Backend Tenant (TBU) — Spesifikasi & Rencana Bertahap
 
 > **Tanggal spec:** 2027-01-01
-> **Status:** 🚧 **Sedang dikerjakan — Tahap A–C selesai, Tahap D sebagian (D8) 2027-01-02.** Halaman modul (D1–D7) belum diterjemahkan, jadi UI masih campur bila bahasa default `en`.
+> **Status:** 🚧 **Sedang dikerjakan — Tahap A–C selesai, Tahap D sebagian (D8 + D1) 2027-01-02.** Halaman modul lain (D2–D7) belum diterjemahkan, jadi UI masih campur bila bahasa default `en`.
 > **Kode pekerjaan:** `TBU` (Tenant Backend untuk Umum)
 > **Konteks:** pasca launching 2027-01-01, masuk **gelombang 2** (lihat [implementation-schedule.md](implementation-schedule.md)).
 > **Inventaris teks & temuan audit pendamping:** [tenant-backend-inventaris-teks.md](tenant-backend-inventaris-teks.md)
@@ -441,7 +441,7 @@ Urutan wajib: **A → B → C → D → E → F**. Setiap tahap = satu PR fokus;
 
 Per halaman: pindahkan literal ke kamus, ganti label status ke `*Label` dari resource, selesaikan `id` + `en`.
 
-- [ ] D1. Dashboard (`admin/dashboard/Index.vue` + `DashboardController`): kartu metrik memakai `terms`; "Pipeline Leads & CRM", "Win Rate Closing", "Proyek Aktif", "Estimasi Profit Bersih" jadi netral.
+- [x] D1. Dashboard (`admin/dashboard/Index.vue`, 2027-01-02): seluruh teks tampil lewat `t()` (80+ string), metrik memakai `terms` (`Active :project`, `Pipeline :lead`, `:content schedule`, `Running :project…`, nama kolom ekspor), nama bulan memakai `Intl.DateTimeFormat(locale)` (array `MONTH_NAMES` Indonesia dihapus), nominal/tanggal/relatif memakai `useFormat()`, header + ringkasan + nama berkas CSV ikut kamus. `DashboardController` tidak berubah (props `*Label` sudah dari enum).
 - [ ] D2. Profil Perusahaan (`admin/company-profile/Edit.vue`) — termasuk kata "layanan"/"produk" mengikuti `terms`.
 - [ ] D3. Portofolio (`admin/portfolio/Index.vue`) dan Proyek + Tugas (`admin/projects/Index.vue`, `TaskController`).
 - [ ] D4. Leads/CRM (`admin/leads/Index.vue` + dialog konversi + pesan flash `LeadController`).
@@ -451,6 +451,8 @@ Per halaman: pindahkan literal ke kamus, ganti label status ke `*Label` dari res
 - [x] D8. `utils/formatters.ts` (2027-01-02): peta label duplikat **dihapus** — helper status sekarang hanya kelas (`projectStatusClass`, `contentStatusClass`, `customerInvoiceStatusClass`, `leadStatusClass`, `activityActionClass`), label diambil dari `statusLabel` server. Fungsi format baru menerima `locale`/`currency`/`timeZone` (`formatMoney`, `formatMoneyShort`, `formatDate`, `formatDateTime`, `formatRelativeTime`) + composable `useFormat()` yang membaca `locale` dan `prefs`. Helper lama (`formatRupiah`, `formatDateId`, `formatTimeAgo`, …) ditandai `@deprecated` dan **dihapus di akhir Tahap D** setelah semua halaman pindah ke `useFormat()`.
 
 **Catatan D8:** 8 berkas ikut menyesuaikan ke helper kelas saja (dashboard, projects, leads, content, customer-invoices, activity-logs, `public/invoice.vue`, `public/invoice-status.vue`); `customer-invoices` memakai `invoice.statusLabel` dari resource. Verifikasi: `npm run types:check`, `npm run build`, `vp check` hijau.
+
+**Catatan D1:** kamus bertambah 82 entri (total 149). Verifikasi: `DictionaryTest` hijau (memastikan semua literal `t()` dashboard terdaftar di `lang/en.json`), `npm run types:check`, `npm run build`, `vp check` bersih, pemindai teks Indonesia di template dashboard = 0 baris.
 
 **Acceptance (per halaman):** `grep` template tidak menemukan teks tampil literal; kedua bahasa lengkap; `npm run types:check` & `npm run build` bersih; test halaman terkait hijau setelah assertion disesuaikan.
 

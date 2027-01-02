@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue';
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
 import PendingInvitationsModal from '@/components/PendingInvitationsModal.vue';
 import { useFeatures } from '@/composables/useFeatures';
+import { useFormat } from '@/composables/useFormat';
 import { usePermission } from '@/composables/usePermission';
 import { useTranslations } from '@/composables/useTranslations';
 import { show as billingShow } from '@/routes/billing';
@@ -23,14 +24,7 @@ import type {
     Project,
     Transaction,
 } from '@/types';
-import {
-    formatDateTimeId,
-    formatRupiah,
-    formatRupiahShort,
-    formatTimeAgo,
-    contentStatusClass,
-    projectStatusClass,
-} from '@/utils/formatters';
+import { contentStatusClass, projectStatusClass } from '@/utils/formatters';
 
 /**
  * Operational dashboard.
@@ -77,6 +71,8 @@ const currentUser = computed(() => page.props.auth.user);
 const { can: canUseFeature } = useFeatures();
 const { can } = usePermission();
 const { t } = useTranslations();
+const { money, moneyShort, dateTime, timeAgo, locale } = useFormat();
+const terms = computed(() => page.props.terms);
 
 // Business-type picker inside the Basic onboarding (TBU C3). Only the wording
 // of the tenant changes; the plan and the data stay exactly the same.
@@ -112,21 +108,6 @@ const publicPageUrl = computed(() =>
     publicCompanyProfile.url({ team: teamSlug.value }),
 );
 
-const MONTH_NAMES = [
-    'Januari',
-    'Februari',
-    'Maret',
-    'April',
-    'Mei',
-    'Juni',
-    'Juli',
-    'Agustus',
-    'September',
-    'Oktober',
-    'November',
-    'Desember',
-];
-
 const mounted = ref(false);
 const selectedMonth = ref('');
 
@@ -152,9 +133,16 @@ const activeMonth = computed(
 );
 
 function formatMonthLabel(key: string): string {
-    const [year, month] = key.split('-');
+    const [year, month] = key.split('-').map(Number);
 
-    return `${MONTH_NAMES[Number(month) - 1] ?? month} ${year}`;
+    if (!year || !month) {
+        return key;
+    }
+
+    return new Intl.DateTimeFormat(locale.value, {
+        month: 'long',
+        year: 'numeric',
+    }).format(new Date(year, month - 1, 1));
 }
 
 const monthOptions = computed(() =>
@@ -296,24 +284,24 @@ const winRate = computed(() => {
 
 const funnel = computed(() => [
     {
-        label: 'Kontak Baru',
-        hint: 'Inbound Leads',
+        label: t('New contacts'),
+        hint: t('Inbound'),
         value: props.leads.filter(
             (lead) => lead.status === 'new' || lead.status === 'contacted',
         ).length,
         class: 'bg-blue-50/60 border-blue-100 text-blue-700 dark:bg-blue-950/40 dark:border-blue-900/50 dark:text-blue-300',
     },
     {
-        label: 'Follow Up & Meeting',
-        hint: 'Presentasi Solusi',
+        label: t('Follow up & meeting'),
+        hint: t('Solution presentation'),
         value: props.leads.filter(
             (lead) => lead.status === 'follow_up' || lead.status === 'meeting',
         ).length,
         class: 'bg-amber-50/60 border-amber-100 text-amber-700 dark:bg-amber-950/40 dark:border-amber-900/50 dark:text-amber-300',
     },
     {
-        label: 'Proposal & Negosiasi',
-        hint: 'Tahap Closing',
+        label: t('Proposal & negotiation'),
+        hint: t('Closing stage'),
         value: props.leads.filter(
             (lead) =>
                 lead.status === 'proposal' || lead.status === 'negotiation',
@@ -321,8 +309,8 @@ const funnel = computed(() => [
         class: 'bg-indigo-50/60 border-indigo-100 text-indigo-700 dark:bg-indigo-950/40 dark:border-indigo-900/50 dark:text-indigo-300',
     },
     {
-        label: 'Menang (Won)',
-        hint: 'Deal Proyek Baru',
+        label: t('Won'),
+        hint: t('New deal'),
         value: props.leads.filter((lead) => lead.status === 'won').length,
         class: 'bg-emerald-50/60 border-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:border-emerald-900/50 dark:text-emerald-300',
     },
@@ -358,12 +346,12 @@ function logIcon(entityType: string): string {
 
 function exportReport(): void {
     const header = [
-        'Tanggal',
-        'Tipe',
-        'Kategori',
-        'Keterangan',
-        'Proyek',
-        'Nominal',
+        t('Date'),
+        t('Type'),
+        t('Category'),
+        t('Description'),
+        t(terms.value.project ?? 'Projects'),
+        t('Amount'),
     ];
     const rows = monthTransactions.value.map((transaction) => [
         transaction.date,
@@ -376,10 +364,10 @@ function exportReport(): void {
 
     const summary = [
         ['', '', '', '', '', ''],
-        ['Ringkasan', formatMonthLabel(activeMonth.value), '', '', '', ''],
-        ['Pemasukan', '', '', '', '', String(monthRevenue.value)],
+        [t('Summary'), formatMonthLabel(activeMonth.value), '', '', '', ''],
+        [t('Income'), '', '', '', '', String(monthRevenue.value)],
         [
-            'Pengeluaran',
+            t('Expense'),
             '',
             '',
             '',
@@ -402,14 +390,14 @@ function exportReport(): void {
     const link = document.createElement('a');
 
     link.href = url;
-    link.download = `laporan-${activeMonth.value || 'semua'}.csv`;
+    link.download = `laporan-${activeMonth.value || t('all')}.csv`;
     link.click();
     URL.revokeObjectURL(url);
 }
 </script>
 
 <template>
-    <Head title="Dashboard" />
+    <Head :title="t('Dashboard')" />
 
     <PendingInvitationsModal
         v-if="pendingInvitations && pendingInvitations.length > 0"
@@ -426,7 +414,11 @@ function exportReport(): void {
                     <h1
                         class="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl dark:text-slate-100"
                     >
-                        Selamat Datang, {{ currentUser?.name }}
+                        {{
+                            t('Welcome, :name', {
+                                name: currentUser?.name ?? '',
+                            })
+                        }}
                     </h1>
                     <span
                         class="inline-flex items-center rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-semibold text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-300"
@@ -434,15 +426,22 @@ function exportReport(): void {
                         <span
                             class="mr-1.5 h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500"
                         ></span>
-                        Sistem Live
+                        {{ t('System live') }}
                     </span>
                 </div>
                 <p
                     class="max-w-2xl text-xs leading-relaxed text-slate-500 sm:text-sm dark:text-slate-400"
                 >
-                    Ringkasan performa operasional, pipeline penjualan, dan
-                    status proyek
-                    {{ page.props.currentTeam?.name ?? 'tim ini' }}.
+                    {{
+                        t(
+                            'Operational summary of your pipeline and work status for :team.',
+                            {
+                                team:
+                                    page.props.currentTeam?.name ??
+                                    t('this team'),
+                            },
+                        )
+                    }}
                 </p>
             </div>
 
@@ -455,7 +454,7 @@ function exportReport(): void {
                     <span class="material-symbols-outlined text-[18px]"
                         >monitoring</span
                     >
-                    <span>Google Analytics aktif</span>
+                    <span>{{ t('Google Analytics is active') }}</span>
                 </Link>
 
                 <template v-if="canUseFeature('finance')">
@@ -483,7 +482,9 @@ function exportReport(): void {
                         <span class="material-symbols-outlined text-[18px]"
                             >download</span
                         >
-                        <span class="hidden sm:inline">Unduh Laporan</span>
+                        <span class="hidden sm:inline">{{
+                            t('Download report')
+                        }}</span>
                     </button>
                 </template>
 
@@ -497,7 +498,7 @@ function exportReport(): void {
                     <span class="material-symbols-outlined text-[18px]"
                         >open_in_new</span
                     >
-                    <span>Buka Website Publik</span>
+                    <span>{{ t('Open public website') }}</span>
                 </a>
             </div>
         </div>
@@ -512,20 +513,23 @@ function exportReport(): void {
                     <h2
                         class="text-base font-bold tracking-tight text-slate-900 dark:text-slate-100"
                     >
-                        Langkah Awal Website Anda
+                        {{ t('Get your website started') }}
                     </h2>
                     <p
                         class="mt-1 max-w-2xl text-xs leading-relaxed text-slate-500 dark:text-slate-400"
                     >
-                        Paket Basic berfokus pada profil perusahaan dan website
-                        publik. Selesaikan tiga langkah ini untuk mulai tampil.
+                        {{
+                            t(
+                                'The Basic plan focuses on your profile and public website. Finish these three steps to go live.',
+                            )
+                        }}
                     </p>
                 </div>
                 <Link
                     :href="billingShow.url({ current_team: teamSlug })"
                     class="rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 hover:border-blue-200 hover:text-blue-700 dark:border-slate-700 dark:text-slate-300 dark:hover:text-blue-400"
                 >
-                    Lihat Paket Saya
+                    {{ t('View my plan') }}
                 </Link>
             </div>
 
@@ -591,7 +595,7 @@ function exportReport(): void {
                     <div class="flex items-center justify-between gap-2">
                         <span
                             class="text-[11px] font-bold tracking-wide text-slate-500 uppercase dark:text-slate-400"
-                            >Langkah 1</span
+                            >{{ t('Step :number', { number: 1 }) }}</span
                         >
                         <span
                             v-if="props.onboarding.profileReady"
@@ -602,13 +606,16 @@ function exportReport(): void {
                     <h3
                         class="mt-2 text-sm font-bold text-slate-900 dark:text-slate-100"
                     >
-                        Lengkapi profil perusahaan
+                        {{ t('Complete your profile') }}
                     </h3>
                     <p
                         class="mt-1 text-xs leading-relaxed text-slate-500 dark:text-slate-400"
                     >
-                        Isi deskripsi, layanan, produk, kontak, dan FAQ agar
-                        pengunjung mengenal usaha Anda.
+                        {{
+                            t(
+                                'Fill in description, services, products, contact and FAQ so visitors get to know your business.',
+                            )
+                        }}
                     </p>
                     <Link
                         :href="
@@ -620,8 +627,8 @@ function exportReport(): void {
                     >
                         {{
                             props.onboarding.profileReady
-                                ? 'Ubah profil'
-                                : 'Lengkapi profil'
+                                ? t('Edit profile')
+                                : t('Complete profile')
                         }}
                         <span class="material-symbols-outlined text-[15px]"
                             >arrow_forward</span
@@ -634,27 +641,32 @@ function exportReport(): void {
                 >
                     <span
                         class="text-[11px] font-bold tracking-wide text-slate-500 uppercase dark:text-slate-400"
-                        >Langkah 2</span
+                        >{{ t('Step :number', { number: 2 }) }}</span
                     >
                     <h3
                         class="mt-2 text-sm font-bold text-slate-900 dark:text-slate-100"
                     >
-                        Pilih template halaman publik
+                        {{ t('Choose a public page template') }}
                     </h3>
                     <p
                         class="mt-1 text-xs leading-relaxed text-slate-500 dark:text-slate-400"
                     >
-                        Template aktif:
+                        {{ t('Active template:') }}
                         <strong class="text-slate-700 dark:text-slate-200">{{
                             props.onboarding.templateLabel
                         }}</strong
-                        >. Ganti kapan saja tanpa mengubah konten.
+                        >{{
+                            '. ' +
+                            t(
+                                'Change it any time without touching your content.',
+                            )
+                        }}
                     </p>
                     <Link
                         :href="settingsIndex.url({ current_team: teamSlug })"
                         class="mt-3 inline-flex items-center gap-1 text-xs font-bold text-blue-700 hover:underline dark:text-blue-400"
                     >
-                        Atur template
+                        {{ t('Set up template') }}
                         <span class="material-symbols-outlined text-[15px]"
                             >arrow_forward</span
                         >
@@ -666,18 +678,21 @@ function exportReport(): void {
                 >
                     <span
                         class="text-[11px] font-bold tracking-wide text-slate-500 uppercase dark:text-slate-400"
-                        >Langkah 3</span
+                        >{{ t('Step :number', { number: 3 }) }}</span
                     >
                     <h3
                         class="mt-2 text-sm font-bold text-slate-900 dark:text-slate-100"
                     >
-                        Buka website publik Anda
+                        {{ t('Open your public website') }}
                     </h3>
                     <p
                         class="mt-1 text-xs leading-relaxed text-slate-500 dark:text-slate-400"
                     >
-                        Pastikan profil dan template sudah pas, lalu bagikan
-                        tautan website Anda.
+                        {{
+                            t(
+                                'Once profile and template look right, share your website link.',
+                            )
+                        }}
                     </p>
                     <a
                         :href="publicPageUrl"
@@ -685,7 +700,7 @@ function exportReport(): void {
                         rel="noreferrer"
                         class="mt-3 inline-flex items-center gap-1 text-xs font-bold text-blue-700 hover:underline dark:text-blue-400"
                     >
-                        Buka /p/{{ teamSlug }}
+                        {{ t('Open /p/:slug', { slug: teamSlug }) }}
                         <span class="material-symbols-outlined text-[15px]"
                             >open_in_new</span
                         >
@@ -711,17 +726,22 @@ function exportReport(): void {
                     <h2
                         class="text-base font-bold text-slate-900 dark:text-slate-100"
                     >
-                        Hubungkan Google Analytics
+                        {{ t('Connect Google Analytics') }}
                     </h2>
                     <p
                         class="mt-1 max-w-2xl text-xs leading-relaxed text-slate-600 dark:text-slate-300"
                     >
-                        Paket Anda sudah termasuk Google Analytics, tetapi
-                        halaman publik
+                        {{
+                            t(
+                                'Your plan includes Google Analytics, but the public page',
+                            )
+                        }}
                         <code class="font-mono">/p/{{ teamSlug }}</code>
-                        belum terhubung ke properti mana pun. Tempel Measurement
-                        ID dari properti Google Analytics 4 milik Anda agar
-                        kunjungan pengunjung tercatat.
+                        {{
+                            t(
+                                'is not connected to any property yet. Paste the Measurement ID from your Google Analytics 4 property so visitor traffic is recorded.',
+                            )
+                        }}
                     </p>
                 </div>
             </div>
@@ -729,7 +749,7 @@ function exportReport(): void {
                 :href="settingsIndex.url({ current_team: teamSlug })"
                 class="flex items-center gap-1.5 rounded-xl bg-[#1e40af] px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-blue-700"
             >
-                <span>Hubungkan sekarang</span>
+                <span>{{ t('Connect now') }}</span>
                 <span class="material-symbols-outlined text-[18px]"
                     >arrow_forward</span
                 >
@@ -749,11 +769,12 @@ function exportReport(): void {
                     <span
                         class="text-xs font-semibold text-slate-500 dark:text-slate-400"
                     >
-                        Pendapatan
                         {{
-                            activeMonth
-                                ? formatMonthLabel(activeMonth)
-                                : 'Total'
+                            t('Revenue in :month', {
+                                month: activeMonth
+                                    ? formatMonthLabel(activeMonth)
+                                    : t('All time'),
+                            })
                         }}
                     </span>
                     <div
@@ -768,7 +789,7 @@ function exportReport(): void {
                     <div
                         class="text-xl font-black tracking-tight text-slate-900 sm:text-2xl dark:text-slate-100"
                     >
-                        {{ formatRupiah(monthRevenue) }}
+                        {{ money(monthRevenue) }}
                     </div>
                     <div
                         v-if="monthOverMonth !== null"
@@ -790,22 +811,22 @@ function exportReport(): void {
                             >{{ monthOverMonth >= 0 ? '+' : ''
                             }}{{ monthOverMonth.toFixed(1) }}%</span
                         >
-                        <span class="font-normal text-slate-400"
-                            >vs bulan sebelumnya</span
-                        >
+                        <span class="font-normal text-slate-400">{{
+                            t('vs previous month')
+                        }}</span>
                     </div>
                     <div v-else class="mt-1 text-xs text-slate-400">
-                        Belum ada pembanding bulan sebelumnya
+                        {{ t('No previous month to compare') }}
                     </div>
                 </div>
                 <div
                     class="mt-3 flex justify-between border-t border-slate-100 pt-3 text-[11px] text-slate-500 dark:border-slate-800 dark:text-slate-400"
                 >
-                    <span>Total sepanjang waktu</span>
+                    <span>{{ t('Total across all time') }}</span>
                     <span
                         class="font-semibold text-slate-700 dark:text-slate-300"
                     >
-                        {{ formatRupiahShort(totalRevenue) }}
+                        {{ moneyShort(totalRevenue) }}
                     </span>
                 </div>
             </div>
@@ -817,7 +838,11 @@ function exportReport(): void {
                 <div class="flex items-start justify-between">
                     <span
                         class="text-xs font-semibold text-slate-500 dark:text-slate-400"
-                        >Proyek Aktif</span
+                        >{{
+                            t('Active :project', {
+                                project: t(terms.project ?? 'Projects'),
+                            })
+                        }}</span
                     >
                     <div
                         class="flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300"
@@ -831,7 +856,12 @@ function exportReport(): void {
                     <div
                         class="text-xl font-black tracking-tight text-slate-900 sm:text-2xl dark:text-slate-100"
                     >
-                        {{ activeProjects.length }} Proyek
+                        {{
+                            t(':count :project', {
+                                count: activeProjects.length,
+                                project: t(terms.project ?? 'Projects'),
+                            })
+                        }}
                     </div>
                     <div
                         class="mt-1 text-xs font-medium text-slate-500 dark:text-slate-400"
@@ -847,7 +877,7 @@ function exportReport(): void {
                     class="mt-3 border-t border-slate-100 pt-3 text-[11px] text-slate-500 dark:border-slate-800 dark:text-slate-400"
                 >
                     <div class="mb-1 flex justify-between">
-                        <span>Rata-rata Progress</span>
+                        <span>{{ t('Average progress') }}</span>
                         <span
                             class="font-semibold text-slate-700 dark:text-slate-300"
                             >{{ averageProgress }}%</span
@@ -871,7 +901,11 @@ function exportReport(): void {
                 <div class="flex items-start justify-between">
                     <span
                         class="text-xs font-semibold text-slate-500 dark:text-slate-400"
-                        >Pipeline Leads &amp; CRM</span
+                        >{{
+                            t('Pipeline :lead', {
+                                lead: t(terms.lead ?? 'Leads / CRM'),
+                            })
+                        }}</span
                     >
                     <div
                         class="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300"
@@ -890,22 +924,26 @@ function exportReport(): void {
                     <div
                         class="mt-1 text-xs font-medium text-slate-500 dark:text-slate-400"
                     >
-                        Potensi:
+                        {{ t('Potential:') }}
                         <span
                             class="font-bold text-slate-800 dark:text-slate-200"
                         >
-                            {{ formatRupiahShort(openPipelineValue) }}
+                            {{ moneyShort(openPipelineValue) }}
                         </span>
                     </div>
                 </div>
                 <div
                     class="mt-3 flex justify-between border-t border-slate-100 pt-3 text-[11px] text-slate-500 dark:border-slate-800 dark:text-slate-400"
                 >
-                    <span>Win Rate Closing</span>
+                    <span>{{ t('Win rate') }}</span>
                     <span
                         class="font-bold text-emerald-700 dark:text-emerald-400"
                     >
-                        {{ winRate === null ? '-' : `${winRate}% Won` }}
+                        {{
+                            winRate === null
+                                ? '-'
+                                : t(':rate% won', { rate: winRate })
+                        }}
                     </span>
                 </div>
             </div>
@@ -917,7 +955,7 @@ function exportReport(): void {
                 <div class="flex items-start justify-between">
                     <span
                         class="text-xs font-semibold text-slate-500 dark:text-slate-400"
-                        >Estimasi Profit Bersih</span
+                        >{{ t('Estimated net profit') }}</span
                     >
                     <div
                         class="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300"
@@ -936,12 +974,12 @@ function exportReport(): void {
                                 : 'text-emerald-700 dark:text-emerald-400',
                         ]"
                     >
-                        {{ formatRupiah(netProfit) }}
+                        {{ money(netProfit) }}
                     </div>
                     <div
                         class="mt-1 text-xs font-medium text-slate-500 dark:text-slate-400"
                     >
-                        Margin Bersih:
+                        {{ t('Net margin:') }}
                         <span
                             class="font-bold text-slate-800 dark:text-slate-200"
                             >{{ profitMargin }}%</span
@@ -951,11 +989,11 @@ function exportReport(): void {
                 <div
                     class="mt-3 flex justify-between border-t border-slate-100 pt-3 text-[11px] text-slate-500 dark:border-slate-800 dark:text-slate-400"
                 >
-                    <span>Beban Operasional</span>
+                    <span>{{ t('Operating costs') }}</span>
                     <span
                         class="font-semibold text-rose-600 dark:text-rose-400"
                     >
-                        {{ formatRupiahShort(totalExpense) }}
+                        {{ moneyShort(totalExpense) }}
                     </span>
                 </div>
             </div>
@@ -976,13 +1014,25 @@ function exportReport(): void {
                             <h2
                                 class="text-base font-bold tracking-tight text-slate-900 dark:text-slate-100"
                             >
-                                Status Proyek Berjalan &amp; Mendekati Deadline
+                                {{
+                                    t(
+                                        'Running :project and approaching deadline',
+                                        {
+                                            project: t(
+                                                terms.project ?? 'Projects',
+                                            ),
+                                        },
+                                    )
+                                }}
                             </h2>
                             <p
                                 class="text-xs text-slate-500 dark:text-slate-400"
                             >
-                                Pantau deliverable, progress, dan penanggung
-                                jawab proyek.
+                                {{
+                                    t(
+                                        'Track the deliverable, progress and owner of each item.',
+                                    )
+                                }}
                             </p>
                         </div>
                         <Link
@@ -991,7 +1041,11 @@ function exportReport(): void {
                             "
                             class="flex items-center gap-1 text-xs font-bold text-blue-700 hover:text-blue-800 dark:text-blue-400"
                         >
-                            <span>Lihat Semua Proyek</span>
+                            <span>{{
+                                t('View all :project', {
+                                    project: t(terms.project ?? 'Projects'),
+                                })
+                            }}</span>
                             <span class="material-symbols-outlined text-[16px]"
                                 >arrow_forward</span
                             >
@@ -1005,12 +1059,22 @@ function exportReport(): void {
                             >
                                 <tr>
                                     <th class="px-4 py-3">
-                                        Nama Proyek &amp; Klien
+                                        {{
+                                            t(':project name & client', {
+                                                project: t(
+                                                    terms.project ?? 'Projects',
+                                                ),
+                                            })
+                                        }}
                                     </th>
-                                    <th class="px-3 py-3">Progress</th>
-                                    <th class="px-3 py-3">Deadline</th>
-                                    <th class="px-3 py-3">PIC</th>
-                                    <th class="px-3 py-3">Status</th>
+                                    <th class="px-3 py-3">
+                                        {{ t('Progress') }}
+                                    </th>
+                                    <th class="px-3 py-3">
+                                        {{ t('Deadline') }}
+                                    </th>
+                                    <th class="px-3 py-3">{{ t('PIC') }}</th>
+                                    <th class="px-3 py-3">{{ t('Status') }}</th>
                                 </tr>
                             </thead>
                             <tbody
@@ -1021,7 +1085,13 @@ function exportReport(): void {
                                         colspan="5"
                                         class="py-8 text-center text-slate-400"
                                     >
-                                        Belum ada proyek aktif.
+                                        {{
+                                            t('No active :project yet.', {
+                                                project: t(
+                                                    terms.project ?? 'Projects',
+                                                ).toLowerCase(),
+                                            })
+                                        }}
                                     </td>
                                 </tr>
 
@@ -1041,7 +1111,7 @@ function exportReport(): void {
                                         >
                                             {{
                                                 project.clientName ??
-                                                'Tanpa klien'
+                                                t('No client')
                                             }}
                                         </div>
                                     </td>
@@ -1088,7 +1158,7 @@ function exportReport(): void {
                                             >
                                                 {{
                                                     project.picName ??
-                                                    'Belum ada PIC'
+                                                    t('No PIC yet')
                                                 }}
                                             </span>
                                         </div>
@@ -1124,20 +1194,27 @@ function exportReport(): void {
                             <h2
                                 class="text-base font-bold tracking-tight text-slate-900 dark:text-slate-100"
                             >
-                                Pipeline Leads CRM Ringkas
+                                {{ t('Pipeline overview') }}
                             </h2>
                             <p
                                 class="text-xs text-slate-500 dark:text-slate-400"
                             >
-                                Distribusi prospek klien aktif di corong
-                                penjualan.
+                                {{
+                                    t(
+                                        'Distribution of active prospects across the sales funnel.',
+                                    )
+                                }}
                             </p>
                         </div>
                         <Link
                             :href="leadsIndex.url({ current_team: teamSlug })"
                             class="flex items-center gap-1 text-xs font-bold text-blue-700 hover:text-blue-800 dark:text-blue-400"
                         >
-                            <span>Buka CRM</span>
+                            <span>{{
+                                t('Open :lead', {
+                                    lead: t(terms.lead ?? 'Leads / CRM'),
+                                })
+                            }}</span>
                             <span class="material-symbols-outlined text-[16px]"
                                 >arrow_forward</span
                             >
@@ -1187,12 +1264,20 @@ function exportReport(): void {
                             <h3
                                 class="text-sm font-bold tracking-tight text-slate-900 dark:text-slate-100"
                             >
-                                Jadwal Konten Medsos
+                                {{
+                                    t(':content schedule', {
+                                        content: t(terms.content ?? 'Content'),
+                                    })
+                                }}
                             </h3>
                             <p
                                 class="text-[11px] text-slate-500 dark:text-slate-400"
                             >
-                                Pipeline editorial publikasi terbaru.
+                                {{
+                                    t(
+                                        'Editorial pipeline for your latest posts.',
+                                    )
+                                }}
                             </p>
                         </div>
                         <Link
@@ -1201,7 +1286,7 @@ function exportReport(): void {
                             "
                             class="text-[11px] font-bold text-blue-700 hover:text-blue-800 dark:text-blue-400"
                         >
-                            Lihat Kalender
+                            {{ t('Open calendar') }}
                         </Link>
                     </div>
 
@@ -1210,7 +1295,7 @@ function exportReport(): void {
                             v-if="scheduledContents.length === 0"
                             class="py-4 text-center text-xs text-slate-400"
                         >
-                            Belum ada rencana konten.
+                            {{ t('No content planned yet.') }}
                         </div>
 
                         <div
@@ -1249,11 +1334,12 @@ function exportReport(): void {
                                         >schedule</span
                                     >
                                     {{
-                                        item.scheduledAt ?? 'Belum dijadwalkan'
+                                        item.scheduledAt ??
+                                        t('Not scheduled yet')
                                     }}
                                 </span>
                                 <span>{{
-                                    item.assigneeName ?? 'Tim Media Sosial'
+                                    item.assigneeName ?? t('Social media team')
                                 }}</span>
                             </div>
                         </div>
@@ -1269,12 +1355,12 @@ function exportReport(): void {
                             <h3
                                 class="text-sm font-bold tracking-tight text-slate-900 dark:text-slate-100"
                             >
-                                Aktivitas &amp; Log Sistem
+                                {{ t('Activity & system log') }}
                             </h3>
                             <p
                                 class="text-[11px] text-slate-500 dark:text-slate-400"
                             >
-                                Audit trail kegiatan tim.
+                                {{ t('Audit trail of your team activity.') }}
                             </p>
                         </div>
                         <span
@@ -1288,7 +1374,7 @@ function exportReport(): void {
                             v-if="activityLogs.length === 0"
                             class="py-4 text-center text-xs text-slate-400"
                         >
-                            Belum ada aktivitas.
+                            {{ t('No activity yet.') }}
                         </div>
 
                         <div
@@ -1316,16 +1402,13 @@ function exportReport(): void {
                                     {{ log.details }}
                                 </div>
                                 <div class="mt-1 text-[10px] text-slate-400">
-                                    {{ log.performedByName ?? 'Sistem' }} &bull;
-                                    <span
-                                        :title="formatDateTimeId(log.createdAt)"
-                                    >
+                                    {{ log.performedByName ?? t('System') }}
+                                    &bull;
+                                    <span :title="dateTime(log.createdAt)">
                                         {{
                                             mounted
-                                                ? formatTimeAgo(log.createdAt)
-                                                : formatDateTimeId(
-                                                      log.createdAt,
-                                                  )
+                                                ? timeAgo(log.createdAt)
+                                                : dateTime(log.createdAt)
                                         }}
                                     </span>
                                 </div>
