@@ -9,7 +9,7 @@ import type {
 import {
     formatDateId,
     formatRupiah,
-    getCustomerInvoiceStatusBadge,
+    customerInvoiceStatusClass,
 } from '@/utils/formatters';
 
 /**
@@ -77,7 +77,7 @@ function pay(): void {
                     <span
                         :class="[
                             'inline-flex w-fit items-center rounded-full px-3 py-1 text-xs font-bold',
-                            getCustomerInvoiceStatusBadge(invoice.status).class,
+                            customerInvoiceStatusClass(invoice.status),
                         ]"
                     >
                         {{ invoice.statusLabel }}

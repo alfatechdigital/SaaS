@@ -13,7 +13,7 @@ import type {
     ContentStatus,
     MemberOption,
 } from '@/types';
-import { getContentStatusBadge } from '@/utils/formatters';
+import { contentStatusClass } from '@/utils/formatters';
 
 /**
  * Editorial content calendar: Kanban workflow + list view.
@@ -26,7 +26,7 @@ import { getContentStatusBadge } from '@/utils/formatters';
  * - `assignee_id` can be cleared ("Belum ditentukan"); the template always
  *   forced a member.
  * - Badge text comes from the Resource (`statusLabel`), colours from
- *   `getContentStatusBadge()`.
+ *   `contentStatusClass()`.
  */
 const props = defineProps<{
     contents: ContentItem[];
@@ -541,8 +541,7 @@ function removeContent(content: ContentItem): void {
                                 <span
                                     :class="[
                                         'inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-semibold',
-                                        getContentStatusBadge(content.status)
-                                            .class,
+                                        contentStatusClass(content.status),
                                     ]"
                                 >
                                     <span

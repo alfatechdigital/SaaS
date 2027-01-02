@@ -1,7 +1,7 @@
 # Generalisasi Backend Tenant (TBU) — Spesifikasi & Rencana Bertahap
 
 > **Tanggal spec:** 2027-01-01
-> **Status:** 🚧 **Sedang dikerjakan — Tahap A–C selesai 2027-01-02** (A: fondasi bahasa server; B: kamus frontend + shell dwibahasa + switcher; C: preset industri & istilah modul di shell). Tahap D–F belum — halaman modul belum diterjemahkan, jadi UI masih campur bila bahasa default `en`.
+> **Status:** 🚧 **Sedang dikerjakan — Tahap A–C selesai, Tahap D sebagian (D8) 2027-01-02.** Halaman modul (D1–D7) belum diterjemahkan, jadi UI masih campur bila bahasa default `en`.
 > **Kode pekerjaan:** `TBU` (Tenant Backend untuk Umum)
 > **Konteks:** pasca launching 2027-01-01, masuk **gelombang 2** (lihat [implementation-schedule.md](implementation-schedule.md)).
 > **Inventaris teks & temuan audit pendamping:** [tenant-backend-inventaris-teks.md](tenant-backend-inventaris-teks.md)
@@ -448,7 +448,9 @@ Per halaman: pindahkan literal ke kamus, ganti label status ke `*Label` dari res
 - [ ] D5. Konten (`admin/content/Index.vue`).
 - [ ] D6. Keuangan (`admin/finance/Index.vue`) + Invoice pelanggan (`admin/customer-invoices/Index.vue`).
 - [ ] D7. Tim, Pengaturan, Paket saya, WhatsApp, Log Aktivitas (`admin/team`, `admin/settings/*`, `admin/activity-logs`).
-- [ ] D8. `utils/formatters.ts`: label duplikat dihapus (§5.6), fungsi format menerima `locale`/`currency`/`timeZone`.
+- [x] D8. `utils/formatters.ts` (2027-01-02): peta label duplikat **dihapus** — helper status sekarang hanya kelas (`projectStatusClass`, `contentStatusClass`, `customerInvoiceStatusClass`, `leadStatusClass`, `activityActionClass`), label diambil dari `statusLabel` server. Fungsi format baru menerima `locale`/`currency`/`timeZone` (`formatMoney`, `formatMoneyShort`, `formatDate`, `formatDateTime`, `formatRelativeTime`) + composable `useFormat()` yang membaca `locale` dan `prefs`. Helper lama (`formatRupiah`, `formatDateId`, `formatTimeAgo`, …) ditandai `@deprecated` dan **dihapus di akhir Tahap D** setelah semua halaman pindah ke `useFormat()`.
+
+**Catatan D8:** 8 berkas ikut menyesuaikan ke helper kelas saja (dashboard, projects, leads, content, customer-invoices, activity-logs, `public/invoice.vue`, `public/invoice-status.vue`); `customer-invoices` memakai `invoice.statusLabel` dari resource. Verifikasi: `npm run types:check`, `npm run build`, `vp check` hijau.
 
 **Acceptance (per halaman):** `grep` template tidak menemukan teks tampil literal; kedua bahasa lengkap; `npm run types:check` & `npm run build` bersih; test halaman terkait hijau setelah assertion disesuaikan.
 

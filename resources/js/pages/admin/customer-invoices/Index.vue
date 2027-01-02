@@ -16,7 +16,7 @@ import type { CustomerInvoice, CustomerInvoiceStatus } from '@/types';
 import {
     formatRupiah,
     formatRupiahShort,
-    getCustomerInvoiceStatusBadge,
+    customerInvoiceStatusClass,
 } from '@/utils/formatters';
 
 /**
@@ -520,16 +520,12 @@ function formatDateId(iso: string | null): string {
                                 <span
                                     :class="[
                                         'inline-flex items-center rounded-md px-2 py-0.5 text-[10px] font-bold',
-                                        getCustomerInvoiceStatusBadge(
+                                        customerInvoiceStatusClass(
                                             invoice.status,
-                                        ).class,
+                                        ),
                                     ]"
                                 >
-                                    {{
-                                        getCustomerInvoiceStatusBadge(
-                                            invoice.status,
-                                        ).label
-                                    }}
+                                    {{ invoice.statusLabel }}
                                 </span>
                             </td>
                             <td class="px-3 py-3">

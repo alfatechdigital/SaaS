@@ -12,7 +12,7 @@ import type { Lead, LeadStatus } from '@/types';
 import {
     formatRupiah,
     formatRupiahShort,
-    getLeadStatusBadge,
+    leadStatusClass,
 } from '@/utils/formatters';
 
 /**
@@ -29,7 +29,7 @@ import {
  *   from the board entirely, so they silently vanished in Kanban view.
  * - Source filter options are derived from the real data instead of a fixed list.
  * - Badge text comes from the Resource (`statusLabel`), colours from
- *   `getLeadStatusBadge()`.
+ *   `leadStatusClass()`.
  */
 const props = defineProps<{
     leads: Lead[];
@@ -902,7 +902,7 @@ function exportCsv(): void {
                                     :value="lead.status"
                                     :class="[
                                         'cursor-pointer rounded-md border px-2 py-1 text-xs font-semibold focus:outline-none',
-                                        getLeadStatusBadge(lead.status).class,
+                                        leadStatusClass(lead.status),
                                     ]"
                                     @change="
                                         changeStatus(

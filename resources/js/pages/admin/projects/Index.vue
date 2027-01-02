@@ -19,7 +19,7 @@ import type {
     Task,
     TaskPriority,
 } from '@/types';
-import { formatRupiah, getProjectStatusBadge } from '@/utils/formatters';
+import { formatRupiah, projectStatusClass } from '@/utils/formatters';
 
 /**
  * Project board with an inline quick-preview drawer.
@@ -27,7 +27,7 @@ import { formatRupiah, getProjectStatusBadge } from '@/utils/formatters';
  * Ported from `ProjectsPage.tsx`. Differences from the template:
  * - The selected project lives in local state; the template held it in `App.tsx`.
  * - Badge text comes from the Resource (`statusLabel`), colours from
- *   `getProjectStatusBadge()` — the server owns the Indonesian labels.
+ *   `projectStatusClass()` — the server owns the Indonesian labels.
  * - "Ekspor CSV" really exports the filtered rows instead of a stub `alert()`.
  *   It is generated client-side, so no backend endpoint is needed.
  * - The PIC WhatsApp link uses the member's real phone number from `members`
@@ -631,9 +631,9 @@ function exportCsv(): void {
                                         <span
                                             :class="[
                                                 'inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-semibold',
-                                                getProjectStatusBadge(
+                                                projectStatusClass(
                                                     project.status,
-                                                ).class,
+                                                ),
                                             ]"
                                         >
                                             <span

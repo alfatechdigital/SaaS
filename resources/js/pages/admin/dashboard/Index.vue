@@ -28,8 +28,8 @@ import {
     formatRupiah,
     formatRupiahShort,
     formatTimeAgo,
-    getContentStatusBadge,
-    getProjectStatusBadge,
+    contentStatusClass,
+    projectStatusClass,
 } from '@/utils/formatters';
 
 /**
@@ -1097,9 +1097,9 @@ function exportReport(): void {
                                         <span
                                             :class="[
                                                 'inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-semibold',
-                                                getProjectStatusBadge(
+                                                projectStatusClass(
                                                     project.status,
-                                                ).class,
+                                                ),
                                             ]"
                                         >
                                             <span
@@ -1229,8 +1229,7 @@ function exportReport(): void {
                                 <span
                                     :class="[
                                         'rounded-md px-2 py-0.5 text-[10px] font-semibold',
-                                        getContentStatusBadge(item.status)
-                                            .class,
+                                        contentStatusClass(item.status),
                                     ]"
                                 >
                                     {{ item.statusLabel }}
