@@ -3,7 +3,7 @@
 namespace Tests\Unit;
 
 use App\Enums\Feature;
-use PHPUnit\Framework\TestCase;
+use Tests\TestCase;
 
 class FeatureTest extends TestCase
 {
