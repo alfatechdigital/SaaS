@@ -2,6 +2,7 @@
 import { Form, Head } from '@inertiajs/vue3';
 import { Building2, ShieldCheck } from 'lucide-vue-next';
 import InputError from '@/components/InputError.vue';
+import LanguageSwitcher from '@/components/LanguageSwitcher.vue';
 import PasswordInput from '@/components/PasswordInput.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -18,8 +19,12 @@ defineProps<{
     <Head title="Login operator" />
 
     <div
-        class="flex min-h-screen items-center justify-center bg-slate-100 px-4 py-12 text-slate-900"
+        class="relative flex min-h-screen items-center justify-center bg-slate-100 px-4 py-12 text-slate-900"
     >
+        <div class="absolute top-4 right-4">
+            <LanguageSwitcher />
+        </div>
+
         <div class="w-full max-w-md">
             <div class="mb-6 flex flex-col items-center text-center">
                 <span

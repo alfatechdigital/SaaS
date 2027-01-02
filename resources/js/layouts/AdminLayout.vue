@@ -4,6 +4,8 @@ import { usePage } from '@inertiajs/vue3';
 import Sidebar from '@/components/Sidebar.vue';
 import TopNavbar from '@/components/TopNavbar.vue';
 import { Toaster } from '@/components/ui/sonner';
+import { useTranslations } from '@/composables/useTranslations';
+import { moduleForPath, moduleLabel } from '@/lib/modules';
 
 /**
  * Shell for the ported Alfatech admin pages (`resources/js/pages/admin/**`).
@@ -17,28 +19,18 @@ import { Toaster } from '@/components/ui/sonner';
  * @see docs/IMPLEMENTATION_PLAN.md ADR-16
  */
 const page = usePage();
+const { t } = useTranslations();
 
 const mobileSidebarOpen = ref(false);
 
-const MODULE_NAMES: Array<[prefix: string, label: string]> = [
-    ['/settings', 'Pengaturan'],
-    ['/team', 'Tim'],
-    ['/dashboard', 'Dashboard'],
-    ['/projects', 'Proyek'],
-    ['/leads', 'Leads / CRM'],
-    ['/company-profile', 'Profil Perusahaan'],
-    ['/portfolio', 'Portofolio'],
-    ['/contents', 'Konten Medsos'],
-    ['/transactions', 'Keuangan'],
-    ['/activity-logs', 'Log Aktivitas'],
-];
+const teamSlug = computed(() => page.props.currentTeam?.slug ?? '');
 
 const moduleName = computed<string>(() => {
-    const url = page.url.split('?')[0];
-    const match = MODULE_NAMES.find(([prefix]) => url.includes(prefix));
+    const url = page.url.split('?')[0] ?? '';
+    const module = moduleForPath(url, teamSlug.value);
 
-    if (match) {
-        return match[1];
+    if (module) {
+        return moduleLabel(module, t);
     }
 
     // Deliberately NOT falling back to "Dashboard": an unmapped page silently
@@ -46,7 +38,7 @@ const moduleName = computed<string>(() => {
     // mislabelled. The last URL segment is at worst generic, but never wrong.
     const segment = url.split('/').filter(Boolean).pop();
 
-    return segment ? segment.replaceAll('-', ' ') : 'Dashboard';
+    return segment ? segment.replaceAll('-', ' ') : t('Dashboard');
 });
 </script>
 

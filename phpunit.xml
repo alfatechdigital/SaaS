@@ -19,6 +19,10 @@
     </source>
     <php>
         <env name="APP_ENV" value="testing"/>
+        <!-- Pin the supported locales so a developer's `.env` (e.g. the
+             `TENANCY_LOCALES=id` freeze used during the TBU rollout) cannot change
+             what the suite asserts. -->
+        <env name="TENANCY_LOCALES" value="en,id"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
         <!-- Keep tests independent from a developer's .env: payment links are off
              unless a test configures the provider explicitly. -->

@@ -8,8 +8,10 @@ import { edit as profileEdit } from '@/routes/profile';
 import { edit as securityEdit } from '@/routes/security';
 import {
     googleAnalytics as googleAnalyticsRoute,
+    locale as localeRoute,
     publicTemplate as publicTemplateRoute,
 } from '@/routes/settings';
+import { useTranslations } from '@/composables/useTranslations';
 import { index as teamIndex } from '@/routes/team';
 import { edit as whatsappEdit } from '@/routes/whatsapp';
 
@@ -46,10 +48,14 @@ const props = defineProps<{
     publicPageUrl: string;
     googleAnalyticsId: string;
     canUseGoogleAnalytics: boolean;
+    tenantLocale: string;
+    canUpdateLocale: boolean;
 }>();
 
 const page = usePage();
+const { t } = useTranslations();
 const teamSlug = computed(() => page.props.currentTeam?.slug ?? '');
+const locales = computed(() => page.props.locales ?? []);
 const { appearance, resolvedAppearance, updateAppearance } = useAppearance();
 const { limit } = useFeatures();
 const canManageTeam = computed(() => (limit('users') ?? 0) > 1);
@@ -82,6 +88,14 @@ function saveGoogleAnalytics(): void {
             preserveScroll: true,
         },
     );
+}
+
+const localeForm = useForm({ locale: props.tenantLocale });
+
+function saveLocale(): void {
+    localeForm.put(localeRoute.url({ current_team: teamSlug.value }), {
+        preserveScroll: true,
+    });
 }
 
 const mounted = ref(false);
@@ -463,6 +477,83 @@ const systemRows = computed(() => [
                             ? 'Menyimpan...'
                             : 'Simpan template'
                     }}
+                </button>
+            </div>
+        </div>
+
+        <!-- Bahasa bawaan tenant (ADR-18, TBU B5) -->
+        <div
+            class="space-y-5 rounded-2xl border border-slate-100 bg-white p-6 shadow-xs transition-colors dark:border-slate-800 dark:bg-slate-900"
+        >
+            <div class="border-b border-slate-100 pb-4 dark:border-slate-800">
+                <div class="flex items-center gap-2.5">
+                    <span
+                        class="material-symbols-outlined text-[22px] text-sky-600 dark:text-sky-400"
+                        >translate</span
+                    >
+                    <div>
+                        <h2
+                            class="text-base font-bold text-slate-900 dark:text-slate-100"
+                        >
+                            {{ t('Language') }}
+                        </h2>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">
+                            {{
+                                t(
+                                    'Default language for this tenant. Members can override it in their account menu.',
+                                )
+                            }}
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <div
+                v-if="!props.canUpdateLocale"
+                class="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-800 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200"
+            >
+                <span class="material-symbols-outlined text-[18px]">lock</span>
+                <span>
+                    {{ t('Only the owner or an admin can change this.') }}
+                </span>
+            </div>
+
+            <div
+                class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 p-3.5 dark:border-slate-700"
+            >
+                <label
+                    for="tenant_locale"
+                    class="text-xs font-semibold text-slate-600 dark:text-slate-300"
+                >
+                    {{ t('Language') }}
+                </label>
+                <select
+                    id="tenant_locale"
+                    v-model="localeForm.locale"
+                    data-test="tenant-locale"
+                    :disabled="!props.canUpdateLocale || localeForm.processing"
+                    class="h-9 rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-900 disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                >
+                    <option
+                        v-for="option in locales"
+                        :key="option.value"
+                        :value="option.value"
+                    >
+                        {{ option.label }}
+                    </option>
+                </select>
+                <button
+                    type="button"
+                    data-test="save-tenant-locale"
+                    :disabled="
+                        !props.canUpdateLocale ||
+                        localeForm.processing ||
+                        localeForm.locale === props.tenantLocale
+                    "
+                    class="rounded-xl bg-[#1e40af] px-4 py-2 text-xs font-bold text-white transition-all hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+                    @click="saveLocale"
+                >
+                    {{ t('Save') }}
                 </button>
             </div>
         </div>

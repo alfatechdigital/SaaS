@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Link, router } from '@inertiajs/vue3';
+import { Link, router, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import {
     DropdownMenuGroup,
@@ -8,10 +8,12 @@ import {
     DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu';
 import { logout } from '@/routes';
+import { update as profileLocaleUpdate } from '@/routes/profile/locale';
 import { edit as profileEdit } from '@/routes/profile';
 import { edit as securityEdit } from '@/routes/security';
 import { index as teamIndex } from '@/routes/team';
 import { useFeatures } from '@/composables/useFeatures';
+import { useTranslations } from '@/composables/useTranslations';
 import type { Team, User } from '@/types';
 
 /**
@@ -29,7 +31,25 @@ type Props = {
 
 const props = defineProps<Props>();
 
+const page = usePage();
 const { limit } = useFeatures();
+const { t } = useTranslations();
+
+const locales = computed(() => page.props.locales ?? []);
+const currentLocale = computed(() => page.props.locale);
+
+// The user's own override; `null` means "follow the tenant default".
+const userLocale = computed(
+    () => (page.props.auth.user?.locale as string | null | undefined) ?? null,
+);
+
+function setLocale(locale: string | null): void {
+    router.patch(
+        profileLocaleUpdate.url(),
+        { locale },
+        { preserveScroll: true, preserveState: true },
+    );
+}
 
 // Link into the tenant shell's team page; only meaningful while the user has an
 // active team and the plan allows more than one user (F-7).
@@ -47,7 +67,9 @@ const handleLogout = () => {
 <template>
     <DropdownMenuLabel class="p-0 font-normal">
         <div class="flex flex-col px-1 py-1.5 text-left text-sm">
-            <span class="truncate font-medium">{{ user?.name ?? 'Tamu' }}</span>
+            <span class="truncate font-medium">{{
+                user?.name ?? t('Guest')
+            }}</span>
             <span class="text-muted-foreground truncate text-xs">
                 {{ user?.email }}
             </span>
@@ -69,7 +91,7 @@ const handleLogout = () => {
                 <span class="material-symbols-outlined mr-2 text-[18px]"
                     >person</span
                 >
-                Profil Saya
+                {{ t('My profile') }}
             </Link>
         </DropdownMenuItem>
 
@@ -82,7 +104,7 @@ const handleLogout = () => {
                 <span class="material-symbols-outlined mr-2 text-[18px]"
                     >lock</span
                 >
-                Keamanan &amp; Passkey
+                {{ t('Security & passkeys') }}
             </Link>
         </DropdownMenuItem>
 
@@ -91,10 +113,56 @@ const handleLogout = () => {
                 <span class="material-symbols-outlined mr-2 text-[18px]"
                     >group</span
                 >
-                Kelola Tim
+                {{ t('Team') }}
             </Link>
         </DropdownMenuItem>
     </DropdownMenuGroup>
+
+    <template v-if="locales.length > 1">
+        <DropdownMenuSeparator />
+
+        <DropdownMenuLabel class="text-muted-foreground text-xs font-semibold">
+            {{ t('Language') }}
+        </DropdownMenuLabel>
+
+        <DropdownMenuGroup>
+            <DropdownMenuItem
+                v-for="option in locales"
+                :key="option.value"
+                :as-child="true"
+            >
+                <button
+                    type="button"
+                    class="block w-full cursor-pointer text-left"
+                    :data-test="`locale-${option.value}`"
+                    @click="setLocale(option.value)"
+                >
+                    <span class="material-symbols-outlined mr-2 text-[18px]">
+                        {{
+                            option.value === currentLocale
+                                ? 'check_circle'
+                                : 'language'
+                        }}
+                    </span>
+                    {{ option.label }}
+                </button>
+            </DropdownMenuItem>
+
+            <DropdownMenuItem v-if="userLocale" :as-child="true">
+                <button
+                    type="button"
+                    class="block w-full cursor-pointer text-left"
+                    data-test="locale-follow-tenant"
+                    @click="setLocale(null)"
+                >
+                    <span class="material-symbols-outlined mr-2 text-[18px]"
+                        >restart_alt</span
+                    >
+                    {{ t('Use tenant language') }}
+                </button>
+            </DropdownMenuItem>
+        </DropdownMenuGroup>
+    </template>
 
     <DropdownMenuSeparator />
 
@@ -109,7 +177,7 @@ const handleLogout = () => {
             <span class="material-symbols-outlined mr-2 text-[18px]"
                 >logout</span
             >
-            Keluar
+            {{ t('Log out') }}
         </Link>
     </DropdownMenuItem>
 </template>

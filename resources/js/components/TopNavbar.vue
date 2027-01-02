@@ -9,19 +9,8 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { useAppearance } from '@/composables/useAppearance';
 import { useFeatures } from '@/composables/useFeatures';
-import { dashboard } from '@/routes';
-import { index as activityLogsIndex } from '@/routes/activity-logs';
-import { show as billingShow } from '@/routes/billing';
-import { edit as companyProfileEdit } from '@/routes/company-profile';
-import { index as contentsIndex } from '@/routes/contents';
-import { index as customerInvoicesIndex } from '@/routes/customer-invoices';
-import { index as leadsIndex } from '@/routes/leads';
-import { index as portfolioIndex } from '@/routes/portfolio';
-import { index as projectsIndex } from '@/routes/projects';
-import { edit as profileEdit } from '@/routes/profile';
-import { index as teamIndex } from '@/routes/team';
-import { index as transactionsIndex } from '@/routes/transactions';
-import { edit as whatsappEdit } from '@/routes/whatsapp';
+import { useTranslations } from '@/composables/useTranslations';
+import { moduleLabel, MODULES } from '@/lib/modules';
 
 withDefaults(
     defineProps<{
@@ -40,6 +29,7 @@ const emit = defineEmits<{
 const page = usePage();
 const { updateAppearance } = useAppearance();
 const { can: canUseFeature, limit } = useFeatures();
+const { t } = useTranslations();
 
 const searchQuery = ref('');
 
@@ -72,80 +62,27 @@ interface QuickModule {
     requiresMultiUser?: boolean;
 }
 
-const modules = computed<QuickModule[]>(() => {
-    const items: QuickModule[] = [
-        {
-            label: 'Dashboard',
-            href: dashboard({ current_team: teamSlug.value }).url,
-        },
-        {
-            label: 'Proyek',
-            href: projectsIndex.url({ current_team: teamSlug.value }),
-            feature: 'project_management',
-        },
-        {
-            label: 'Leads / CRM',
-            href: leadsIndex.url({ current_team: teamSlug.value }),
-            feature: 'lead_management',
-        },
-        {
-            label: 'Profil Perusahaan',
-            href: companyProfileEdit.url({ current_team: teamSlug.value }),
-            feature: 'company_profile',
-        },
-        {
-            label: 'Portofolio',
-            href: portfolioIndex.url({ current_team: teamSlug.value }),
-            feature: 'company_profile',
-        },
-        {
-            label: 'Konten Medsos',
-            href: contentsIndex.url({ current_team: teamSlug.value }),
-            feature: 'content_planner',
-        },
-        {
-            label: 'Keuangan',
-            href: transactionsIndex.url({ current_team: teamSlug.value }),
-            feature: 'finance',
-        },
-        {
-            label: 'Invoice',
-            href: customerInvoicesIndex.url({ current_team: teamSlug.value }),
-            feature: 'payment_gateway',
-        },
-        {
-            label: 'Log Aktivitas',
-            href: activityLogsIndex.url({ current_team: teamSlug.value }),
-        },
-        {
-            label: 'Kelola Tim',
-            href: teamIndex.url({ current_team: teamSlug.value }),
-            requiresMultiUser: true,
-        },
-        {
-            label: 'Paket saya',
-            href: billingShow.url({ current_team: teamSlug.value }),
-        },
-        {
-            label: 'WhatsApp',
-            href: whatsappEdit.url({ current_team: teamSlug.value }),
-        },
-        { label: 'Profil Saya', href: profileEdit().url },
-    ];
+const modules = computed<QuickModule[]>(() =>
+    MODULES.filter((module) => module.quickNav)
+        .map((module) => ({
+            label: moduleLabel(module, t),
+            href: module.href(teamSlug.value),
+            feature: module.feature,
+            requiresMultiUser: module.requiresMultiUser,
+        }))
+        .filter((module) => {
+            // Entitlement decides what the plan includes; the server still rejects a
+            // direct visit. Hidden here so quick-nav never offers a 403 (F-7).
+            if (module.feature && !canUseFeature(module.feature)) {
+                return false;
+            }
+            if (module.requiresMultiUser && (limit('users') ?? 0) <= 1) {
+                return false;
+            }
 
-    return items.filter((module) => {
-        // Entitlement decides what the plan includes; the server still rejects a
-        // direct visit. Hidden here so quick-nav never offers a 403 (F-7).
-        if (module.feature && !canUseFeature(module.feature)) {
-            return false;
-        }
-        if (module.requiresMultiUser && (limit('users') ?? 0) <= 1) {
-            return false;
-        }
-
-        return true;
-    });
-});
+            return true;
+        }),
+);
 
 const searchResults = computed(() => {
     const query = searchQuery.value.trim().toLowerCase();
@@ -193,7 +130,7 @@ function toggleTheme(): void {
             <button
                 @click="emit('toggle-sidebar')"
                 class="rounded-lg p-2 text-slate-600 transition-colors hover:bg-slate-100 lg:hidden dark:text-slate-300 dark:hover:bg-slate-800"
-                aria-label="Buka Menu"
+                :aria-label="t('Open menu')"
             >
                 <span class="material-symbols-outlined text-[24px]">menu</span>
             </button>
@@ -208,7 +145,7 @@ function toggleTheme(): void {
                     data-test="topnav-breadcrumb-team"
                     class="truncate font-semibold text-slate-900 dark:text-slate-200"
                 >
-                    {{ team?.name ?? 'Tanpa Tim' }}
+                    {{ team?.name ?? t('No team') }}
                 </span>
                 <span
                     class="hidden text-slate-300 sm:inline dark:text-slate-600"
@@ -232,7 +169,7 @@ function toggleTheme(): void {
                 <input
                     v-model="searchQuery"
                     class="h-9 w-full rounded-lg border border-transparent bg-slate-100/80 pr-3 pl-9 text-xs text-slate-900 transition-all placeholder:text-slate-400 focus:bg-white focus:ring-2 focus:ring-blue-600 focus:outline-none sm:text-sm dark:border-slate-700/50 dark:bg-slate-800/90 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:bg-slate-800 dark:focus:ring-blue-500"
-                    placeholder="Cari menu atau modul..."
+                    :placeholder="t('Search menus or modules...')"
                     type="text"
                     data-test="global-search"
                     @keydown.enter.prevent="goToFirstResult"
@@ -269,13 +206,13 @@ function toggleTheme(): void {
                 type="button"
             >
                 <span class="material-symbols-outlined text-[18px]">add</span>
-                <span class="xs:inline hidden">Tambah Cepat</span>
+                <span class="xs:inline hidden">{{ t('Quick add') }}</span>
             </button>
 
             <!-- Theme toggle -->
             <button
                 @click="toggleTheme"
-                aria-label="Ubah tema"
+                :aria-label="t('Change theme')"
                 class="rounded-lg border border-transparent p-2 text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:border-slate-800/80 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
                 type="button"
             >
@@ -325,8 +262,10 @@ function toggleTheme(): void {
                             <div
                                 class="truncate text-[11px] leading-tight text-slate-500 uppercase dark:text-slate-400"
                             >
-                                {{ team?.roleLabel ?? 'Tanpa Tim' }} &bull;
-                                {{ user?.job_title ?? team?.name ?? 'Staff' }}
+                                {{ team?.roleLabel ?? t('No team') }} &bull;
+                                {{
+                                    user?.job_title ?? team?.name ?? t('Staff')
+                                }}
                             </div>
                         </div>
                         <span

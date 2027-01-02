@@ -84,10 +84,10 @@ class HandleInertiaRequests extends Middleware
                 : $this->currentPlan($team),
             // Locale is resolved on the server (ADR-18) and shipped as a prop so
             // the SSR render and the browser render pick the same dictionary.
-            // Guests get the effective locale only — a switcher needs an account
-            // or the guest cookie route (Tahap B).
+            // The option list is public (guest pages have a switcher too via the
+            // cookie route); only `prefs` is account-scoped.
             'locale' => fn (): string => app()->getLocale(),
-            'locales' => fn (): array => $user === null ? [] : Locale::options(),
+            'locales' => fn (): array => Locale::options(),
             // Display preferences, selected one by one on purpose:
             // `current_team.settings` is never shipped to the frontend (it also
             // holds the Google Analytics id). Currency stays IDR (TBU-PDR-09).

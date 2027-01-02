@@ -18,13 +18,16 @@ class LocaleSharedPropsTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_a_guest_only_receives_the_effective_locale(): void
+    public function test_a_guest_receives_the_effective_locale_and_options_but_no_preferences(): void
     {
         $this->get(route('home'))
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->where('locale', 'en')
-                ->where('locales', [])
+                ->where('locales', [
+                    ['value' => 'en', 'label' => 'English'],
+                    ['value' => 'id', 'label' => 'Bahasa Indonesia'],
+                ])
                 ->where('prefs', null));
     }
 

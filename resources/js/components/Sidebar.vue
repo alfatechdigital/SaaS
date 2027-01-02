@@ -9,28 +9,19 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { useAppearance } from '@/composables/useAppearance';
 import { useFeatures } from '@/composables/useFeatures';
-import { usePermission, type PermissionKey } from '@/composables/usePermission';
-import { dashboard } from '@/routes';
-import { index as activityLogsIndex } from '@/routes/activity-logs';
+import { usePermission } from '@/composables/usePermission';
+import { useTranslations } from '@/composables/useTranslations';
+import {
+    moduleForPath,
+    moduleLabel,
+    MODULES,
+    type ModuleDefinition,
+} from '@/lib/modules';
 import { show as billingShow } from '@/routes/billing';
-import { edit as companyProfileEdit } from '@/routes/company-profile';
-import { index as contentsIndex } from '@/routes/contents';
-import { index as customerInvoicesIndex } from '@/routes/customer-invoices';
-import { index as teamIndex } from '@/routes/team';
-import { index as leadsIndex } from '@/routes/leads';
-import { index as portfolioIndex } from '@/routes/portfolio';
-import { index as projectsIndex } from '@/routes/projects';
-import { index as settingsIndex } from '@/routes/settings';
-import { index as transactionsIndex } from '@/routes/transactions';
 
-interface NavItem {
+interface NavItem extends Omit<ModuleDefinition, 'href'> {
     label: string;
-    icon: string;
     href: string;
-    permission?: PermissionKey;
-    feature?: string;
-    requiresMultiUser?: boolean;
-    exact?: boolean;
 }
 
 withDefaults(
@@ -50,6 +41,7 @@ const page = usePage();
 const { can } = usePermission();
 const { can: canUseFeature, limit } = useFeatures();
 const { updateAppearance } = useAppearance();
+const { t } = useTranslations();
 
 const user = computed(() => page.props.auth.user);
 const team = computed(() => page.props.currentTeam);
@@ -62,85 +54,13 @@ const initials = computed(() =>
         .join(''),
 );
 
-const navItems = computed<NavItem[]>(() => [
-    {
-        label: 'Dashboard',
-        icon: 'dashboard',
-        href: dashboard.url({ current_team: teamSlug.value }),
-        exact: true,
-    },
-    {
-        label: 'Proyek',
-        icon: 'folder_open',
-        href: projectsIndex.url({ current_team: teamSlug.value }),
-        feature: 'project_management',
-    },
-    {
-        label: 'Leads / CRM',
-        icon: 'group',
-        href: leadsIndex.url({ current_team: teamSlug.value }),
-        permission: 'canManageLeads',
-        feature: 'lead_management',
-    },
-    {
-        label: 'Profil Perusahaan',
-        icon: 'apartment',
-        href: companyProfileEdit.url({ current_team: teamSlug.value }),
-        permission: 'canManageCompanyProfile',
-        feature: 'company_profile',
-    },
-    {
-        label: 'Portofolio',
-        icon: 'work',
-        href: portfolioIndex.url({ current_team: teamSlug.value }),
-        permission: 'canManagePortfolio',
-        feature: 'company_profile',
-    },
-    {
-        label: 'Konten Medsos',
-        icon: 'share',
-        href: contentsIndex.url({ current_team: teamSlug.value }),
-        permission: 'canManageContent',
-        feature: 'content_planner',
-    },
-    {
-        label: 'Keuangan',
-        icon: 'account_balance_wallet',
-        href: transactionsIndex.url({ current_team: teamSlug.value }),
-        permission: 'canManageFinance',
-        feature: 'finance',
-    },
-    {
-        label: 'Invoice',
-        icon: 'receipt_long',
-        href: customerInvoicesIndex.url({ current_team: teamSlug.value }),
-        permission: 'canManageInvoices',
-        feature: 'payment_gateway',
-    },
-    {
-        label: 'Log Aktivitas',
-        icon: 'history',
-        href: activityLogsIndex.url({ current_team: teamSlug.value }),
-        permission: 'canViewActivityLog',
-    },
-    {
-        label: 'Tim',
-        icon: 'how_to_reg',
-        href: teamIndex.url({ current_team: teamSlug.value }),
-        permission: 'canCreateInvitation',
-        requiresMultiUser: true,
-    },
-    {
-        label: 'Pengaturan',
-        icon: 'settings',
-        href: settingsIndex.url({ current_team: teamSlug.value }),
-    },
-    {
-        label: 'Paket saya',
-        icon: 'workspace_premium',
-        href: billingShow.url({ current_team: teamSlug.value }),
-    },
-]);
+const navItems = computed<NavItem[]>(() =>
+    MODULES.filter((module) => module.sidebar).map((module) => ({
+        ...module,
+        label: moduleLabel(module, t),
+        href: module.href(teamSlug.value),
+    })),
+);
 
 type LockReason = 'role' | 'plan' | 'seat';
 
@@ -172,22 +92,31 @@ const billingHref = computed(() =>
 function lockTitle(item: NavItem): string {
     switch (lockReason(item)) {
         case 'role':
-            return `Akses dibatasi untuk role ${team.value?.roleLabel ?? ''}`;
+            return t('Access is limited for the :role role', {
+                role: team.value?.roleLabel ?? '',
+            });
         case 'seat':
-            return 'Paket ini hanya mendukung satu pengguna. Buka Paket saya untuk upgrade.';
+            return t(
+                'This plan only supports one user. Open My plan to upgrade.',
+            );
         case 'plan':
-            return `Belum termasuk paket ${planName.value}. Buka Paket saya untuk upgrade.`;
+            return t(
+                'Not included in the :plan plan. Open My plan to upgrade.',
+                {
+                    plan: planName.value,
+                },
+            );
         default:
             return '';
     }
 }
 
-function isActive(item: NavItem): boolean {
-    const path = item.href.split('?')[0];
+const activeKey = computed(
+    () => moduleForPath(page.url, teamSlug.value)?.key ?? null,
+);
 
-    return item.exact
-        ? page.url === path
-        : page.url === path || page.url.startsWith(`${path}/`);
+function isActive(item: NavItem): boolean {
+    return activeKey.value === item.key;
 }
 
 function toggleTheme(): void {
@@ -225,12 +154,12 @@ function toggleTheme(): void {
                 <span
                     class="truncate text-base leading-tight font-bold tracking-tight text-[#eef0ff]"
                 >
-                    Alfatech Office
+                    {{ page.props.name }}
                 </span>
                 <span
                     class="truncate text-[11px] font-medium text-[#b8c4ff] dark:text-slate-400"
                 >
-                    PT Alfatech Digital Solutions
+                    {{ team?.name ?? t('No team') }}
                 </span>
             </div>
         </div>
@@ -243,7 +172,7 @@ function toggleTheme(): void {
                 <span
                     class="text-[10px] tracking-wider text-[#dde1ff] uppercase dark:text-slate-400"
                 >
-                    OPERATIONAL PORTAL
+                    {{ t('Operational portal') }}
                 </span>
                 <span class="relative flex h-2 w-2">
                     <span
@@ -355,11 +284,11 @@ function toggleTheme(): void {
                 </span>
                 <span
                     class="text-[11px] font-semibold text-[#dde1ff] dark:hidden dark:text-slate-300"
-                    >Mode Gelap</span
+                    >{{ t('Dark mode') }}</span
                 >
                 <span
                     class="hidden text-[11px] font-semibold text-[#dde1ff] dark:inline dark:text-slate-300"
-                    >Mode Terang</span
+                    >{{ t('Light mode') }}</span
                 >
             </button>
 
@@ -397,7 +326,7 @@ function toggleTheme(): void {
                                 <span
                                     class="py-0.2 rounded bg-white/15 px-1.5 text-[10px] font-bold text-[#dde1ff] uppercase dark:bg-slate-800"
                                 >
-                                    {{ team?.roleLabel ?? 'Tanpa Tim' }}
+                                    {{ team?.roleLabel ?? t('No team') }}
                                 </span>
                                 <span
                                     class="truncate text-[11px] font-normal text-[#b8c4ff] dark:text-slate-400"

@@ -1,7 +1,7 @@
 # Generalisasi Backend Tenant (TBU) — Spesifikasi & Rencana Bertahap
 
 > **Tanggal spec:** 2027-01-01
-> **Status:** 🚧 **Sedang dikerjakan — Tahap A selesai 2027-01-02**, Tahap B–F belum. Belum ada perubahan tampilan: kamus masih kosong, switcher bahasa baru ada di Tahap B.
+> **Status:** 🚧 **Sedang dikerjakan — Tahap A–B selesai 2027-01-02** (A: fondasi bahasa server; B: kamus frontend + shell tenant dwibahasa + switcher). Tahap C–F belum. Halaman modul belum diterjemahkan (Tahap D), jadi UI masih campur bila bahasa default `en`.
 > **Kode pekerjaan:** `TBU` (Tenant Backend untuk Umum)
 > **Konteks:** pasca launching 2027-01-01, masuk **gelombang 2** (lihat [implementation-schedule.md](implementation-schedule.md)).
 > **Inventaris teks & temuan audit pendamping:** [tenant-backend-inventaris-teks.md](tenant-backend-inventaris-teks.md)
@@ -159,7 +159,7 @@ Prop Inertia baru di `HandleInertiaRequests`:
 | Prop | Ke isi | Kapan |
 | --- | --- | --- |
 | `locale` | locale aktif (`en`/`id`) | selalu (termasuk halaman publik) |
-| `locales` | `[{value:'en',label:'English'}, {value:'id',label:'Bahasa Indonesia'}]` | hanya pengguna terautentikasi |
+| `locales` | `[{value:'en',label:'English'}, {value:'id',label:'Bahasa Indonesia'}]` | selalu — daftar bahasa publik, dipakai switcher guest (§5.12) dan menu pengguna |
 | `prefs` | `{ locale, currency, timezone }` dari tenant | hanya pengguna terautentikasi |
 | `terms` | `{ project: "Work", lead: "Inquiries", … }` hasil preset | pengguna terautentikasi; halaman publik memakai `terms` tenant aktif |
 
@@ -392,19 +392,26 @@ Urutan wajib: **A → B → C → D → E → F**. Setiap tahap = satu PR fokus;
 
 **Catatan implementasi:** test baru `tests/Feature/Locale/LocaleResolutionTest.php` dan `LocaleSharedPropsTest.php`. Test regresi yang disesuaikan: `TenantSettingsTest` (default `locale` kini `en`). Verifikasi Tahap A: `php artisan test --filter='Locale|Dictionary'` hijau (18 test), regresi terarah 67 test hijau, PHPStan 0 error, Pint bersih, `npm run types:check`, `npm run build`, `npm run build:ssr` bersih. **Full suite** dijalankan terpisah di akhir sesi (permintaan pemilik produk).
 
-### Tahap B — Kamus frontend & shell tenant (±2 hari)
+### Tahap B — Kamus frontend & shell tenant (±2 hari) — **Selesai 2027-01-02**
 
 **Tujuan:** kerangka aplikasi tenant (sidebar, topbar, layout, menu pengguna) dwibahasa dan definisi menunya satu.
 
-- [ ] B1. `resources/js/lib/modules.ts` (registry tunggal, §5.5).
-- [ ] B2. `Sidebar.vue`, `TopNavbar.vue`, `AdminLayout.vue` membaca registry + `terms` + `t()`.
-- [ ] B3. `UserMenuPanel.vue`, `AppHeader.vue` (bila dipakai), `Modal.vue`, `Breadcrumbs.vue` → `t()`.
-- [ ] B4. Route `PATCH /settings/profile/locale` (preferensi pengguna) + `PUT {current_team}/settings/locale` (default tenant, butuh `UpdateTeam`).
-- [ ] B5. Switcher bahasa di menu pengguna (per pengguna) dan kartu "Bahasa" di `admin/settings/Index.vue` (default tenant).
-- [ ] B6. Test: prop `locale`/`locales`/`prefs` ada di payload; route gating (member tidak bisa ubah default tenant); nilai tak dikenal ditolak validasi.
-- [ ] B7. Route `POST /locale` (guest, throttle) + cookie `locale` + switcher di landing (`Welcome.vue`), layout auth, dan `/platform/login` (§5.12).
+- [x] B1. `resources/js/lib/modules.ts` — registry tunggal `MODULES` + `moduleLabel()` + `moduleForPath()` (longest-prefix, jadi `/settings/billing` terbaca "Paket saya").
+- [x] B2. `Sidebar.vue`, `TopNavbar.vue`, `AdminLayout.vue` membaca registry + `t()`; tiga definisi lama (`navItems`, `modules`, `MODULE_NAMES`) dihapus. `terms` belum ada — parameter itu baru diisi di Tahap C.
+- [x] B3. `UserMenuPanel.vue` → `t()`. `Modal.vue` dan `Breadcrumbs.vue` tidak memuat teks tampil (hanya aria/isi dari props) → tidak ada perubahan; `AppHeader.vue` tidak dipakai shell tenant.
+- [x] B4. Route `PATCH /settings/profile/locale` (`Settings\LocaleController`, `profile.locale.update`) + `PUT {current_team}/settings/locale` (`SettingsController::updateLocale` + `UpdateTenantLocaleRequest`, permission `UpdateTeam`, nama `settings.locale`). Nilai `null` menghapus override pengguna.
+- [x] B5. Switcher bahasa di `UserMenuPanel.vue` (per pengguna + opsi "Pakai bahasa tenant") dan kartu **Bahasa** di `admin/settings/Index.vue` (default tenant, props `tenantLocale` + `canUpdateLocale`).
+- [x] B6. Test: `tests/Feature/Locale/LocalePreferenceTest.php` (set/clear override, nilai asing ditolak, guest ditolak, cookie guest) dan `TenantLocaleSettingTest.php` (owner boleh, member 403, nilai asing ditolak, props kartu). `LocaleSharedPropsTest` disesuaikan: `locales` kini juga dikirim ke guest.
+- [x] B7. Route `POST /locale` (`App\Http\Controllers\LocaleController`, throttle 30/menit) + cookie `locale` (dikecualikan dari enkripsi) + `components/LanguageSwitcher.vue` dipasang di landing (`Welcome.vue`), `layouts/auth/AuthSimpleLayout.vue`, dan `pages/platform/auth/Login.vue`.
 
 **Acceptance:** mengganti bahasa di menu pengguna mengubah seluruh shell tanpa reload penuh dan tersimpan di `users.locale`; menghapus override mengembalikan ke default tenant; tidak ada lagi label modul yang didefinisikan di dua tempat.
+
+**Catatan implementasi:**
+- `locales` (daftar bahasa) di-share ke semua pengunjung — bukan hanya pengguna login — karena switcher guest membutuhkannya; `prefs` tetap hanya untuk pengguna dengan tenant (§5.2).
+- Brand hardcoded `Sidebar.vue` ikut diselesaikan di sini (nama produk dari prop `name`, nama tenant dari `currentTeam`, "Operational Portal" dari kamus) — bagian brand dari C7.
+- `phpunit.xml` mem-pin `TENANCY_LOCALES=en,id` supaya suite tidak bergantung pada `.env` developer (`.env` lokal berisi `en,id`; produksi tetap `id` selama Tahap A–D, §13).
+- Kamus bertambah 36 entri (label 14 modul + teks shell + 3 pesan controller). Verifikasi: test Locale/Dictionary/regresi terarah hijau, PHPStan 0 error, Pint bersih, `npm run types:check`, `npm run build`, `npm run build:ssr` bersih, `vp check` bersih untuk `resources/js`, `lang`, `tests/Fixtures`.
+- **Full suite** tetap ditunda ke akhir sesi.
 
 ### Tahap C — Preset industri & istilah modul (±2 hari)
 
@@ -414,7 +421,7 @@ Urutan wajib: **A → B → C → D → E → F**. Setiap tahap = satu PR fokus;
 - [ ] C4. Menu, breadcrumb, judul halaman modul, dan metrik dashboard memakai `terms`.
 - [ ] C5. Seeder/demo: tenant `alfatech` → `software_house`; dua tenant lain → `general`/`retail_umkm`.
 - [ ] C6. Test: ganti preset → label berubah, `features`/`permissions`/data **tidak** berubah; tenant tanpa setting → `general`.
-- [ ] C7. Slot `tenant`/`member` (menu "Tim", judul halaman, sapaan undangan) + hapus brand hardcoded di `Sidebar.vue` (nama produk dari config, nama tenant dari `currentTeam`, "Operational Portal" dari kamus) (§5.4).
+- [ ] C7. Slot `tenant`/`member` (menu "Tim", judul halaman, sapaan undangan). _(Bagian brand hardcoded `Sidebar.vue` sudah dikerjakan di Tahap B.)_ (§5.4).
 - [ ] C8. Field "jenis usaha" di form registrasi (`CreateNewUser`) → mengisi `teams.settings.industry` (§5.12, TBU-PDR-07).
 
 **Acceptance:** tenant `general` tidak melihat kata "Proyek", "Leads", "CRM", "Portofolio", "Konten Medsos" di menu/breadcrumb/judul modul; tenant `software_house` tetap melihat kosakata lamanya.

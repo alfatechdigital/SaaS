@@ -8,6 +8,7 @@ use App\Enums\PublicTemplate;
 use App\Enums\TeamPermission;
 use App\Http\Requests\Settings\UpdateGoogleAnalyticsRequest;
 use App\Http\Requests\Settings\UpdatePublicTemplateRequest;
+use App\Http\Requests\Settings\UpdateTenantLocaleRequest;
 use App\Support\CurrentTeam;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -64,6 +65,11 @@ class SettingsController extends Controller
             'canUseGoogleAnalytics' => $user !== null
                 && $team->can(Feature::GoogleAnalytics)
                 && $user->hasTeamPermission($team, TeamPermission::UpdateTeam),
+            // Tenant default language (ADR-18). Nothing else reads it from the
+            // settings JSON, so the value is passed explicitly.
+            'tenantLocale' => (string) $team->setting('locale'),
+            'canUpdateLocale' => $user !== null
+                && $user->hasTeamPermission($team, TeamPermission::UpdateTeam),
         ]);
     }
 
@@ -84,6 +90,26 @@ class SettingsController extends Controller
         Inertia::flash('toast', [
             'type' => 'success',
             'message' => __('Template halaman publik diperbarui.'),
+        ]);
+
+        return back();
+    }
+
+    /**
+     * Change the tenant's default language.
+     *
+     * A presentation preference in `teams.settings`, like the public template:
+     * it never touches content, and a member's own override still wins.
+     */
+    public function updateLocale(UpdateTenantLocaleRequest $request): RedirectResponse
+    {
+        $team = $request->team();
+
+        $team->setSetting('locale', $request->validated('locale'));
+
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => __('Language saved.'),
         ]);
 
         return back();

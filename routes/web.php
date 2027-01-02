@@ -7,6 +7,7 @@ use App\Http\Controllers\CustomerInvoiceController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\LeadController;
+use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\Platform\LandingController as PlatformLandingController;
 use App\Http\Controllers\Platform\PlanController;
 use App\Http\Controllers\Platform\TenantBillingController as PlatformTenantBillingController;
@@ -34,6 +35,11 @@ use Illuminate\Support\Facades\Route;
 // Public landing page (tugas 04 Des). Copy and prices are data-driven, so a
 // marketing change never needs a deployment.
 Route::get('/', HomeController::class)->name('home');
+
+// Guest language switch: stores a cookie, nothing else (ADR-18, TBU §5.12).
+Route::post('locale', [LocaleController::class, 'update'])
+    ->middleware('throttle:30,1')
+    ->name('locale.update');
 
 // The operator's login screen. It only marks the session; Fortify still performs
 // the authentication, so two-factor and passkey flows stay in one place.
@@ -88,6 +94,8 @@ Route::prefix('{current_team}')
         Route::get('settings', SettingsController::class)->name('settings.index');
         Route::put('settings/public-template', [SettingsController::class, 'updateTemplate'])->name('settings.public-template');
         Route::put('settings/google-analytics', [SettingsController::class, 'updateGoogleAnalytics'])->name('settings.google-analytics');
+        // Tenant default language; members may still override it for themselves.
+        Route::put('settings/locale', [SettingsController::class, 'updateLocale'])->name('settings.locale');
 
         // The tenant's own WhatsApp Business number (B-3). Configuration only;
         // sending is still gated by the `whatsapp_bot` entitlement.

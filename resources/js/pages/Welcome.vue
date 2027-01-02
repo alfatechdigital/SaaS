@@ -15,6 +15,7 @@ import {
     Users,
     Zap,
 } from 'lucide-vue-next';
+import LanguageSwitcher from '@/components/LanguageSwitcher.vue';
 import { Button } from '@/components/ui/button';
 
 type LandingFeature = { icon: string; title: string; description: string };
@@ -160,6 +161,7 @@ const steps = [
                 </nav>
 
                 <div class="flex items-center gap-2">
+                    <LanguageSwitcher />
                     <a
                         href="/login"
                         class="hidden rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 sm:block"
